@@ -10,6 +10,8 @@ release.
 
 ## Unreleased
 
+## [0.52.0] - 2026-12-06
+
 - Featured post cards show the date badge in the footer instead of at
   the card top.
 - The admin nav version label now reads `ARR v<version>` (product-name
