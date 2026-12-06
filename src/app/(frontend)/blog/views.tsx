@@ -6,6 +6,7 @@ import {
   blogRoot,
   formatDate,
   parentPath,
+  pickFeaturedPost,
 } from '@/lib/blog'
 import { stripMarkdownAttributes } from '@/lib/markdownAttributes'
 import { jsxConverters } from '@/lib/jsx-converters'
@@ -82,7 +83,12 @@ export const BlogIndexView = ({
         />
       ) : null}
       {posts.length ? (
-        <PostList agents={agents} linkLabel={linkLabel} posts={posts} />
+        <PostList
+          agents={agents}
+          featured={pickFeaturedPost(posts)}
+          linkLabel={linkLabel}
+          posts={posts}
+        />
       ) : (
         <p className="empty">{emptyLabel}</p>
       )}

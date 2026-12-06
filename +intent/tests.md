@@ -235,6 +235,42 @@ types:  npx payload generate:types && npx tsc
 - A draft identical to its published version, a published document, and
   anonymous page HTML contain no diff markup.
 
+### A31 Card organism (spec `+wit/specs/common/ux/ui/components/organisms/card/`)
+
+- Each card renders its sections in a fixed order (badge, media, header,
+  body, footer); missing fields omit their section without gaps; a
+  title-only card is valid.
+- The footer link uses the item's or default label and stays pinned to
+  the card's bottom edge.
+- `CardGrid` renders items in order under `.card-grid` plus the consumer
+  class; all styling comes from `.card*` contract classes and theme
+  tokens.
+- Headline, body and media each link to the content in the same tab;
+  "Read more" is an `<a>`, not a button; link text is descriptive
+  (`Read: {title}` pattern).
+- Each card carries `aria-labelledby` referencing its title; every card
+  link has a visible keyboard focus style mirroring hover; tags/filters
+  are separate controls outside the card link.
+
+### A32 PostList organism (spec `+wit/specs/common/ux/ui/components/organisms/post-list/`)
+
+- Each post renders as one card in input order; column layouts 1, 2 and 3
+  are supported via `.post-list-cols-N` and default to 2 columns.
+- Every card shows the same anatomy; excerpts clamp to about the same
+  line count regardless of excerpt length.
+- Optional fields degrade: no cover → no media, no excerpt → meta
+  description → omitted, no author → no byline, unknown author → slug.
+- The byline links to the author archive; the card links to the post path.
+- One featured post renders at the top in the featured layout without
+  duplicating in the list; the featured post is the one tagged
+  `featured`, falling back to the newest post.
+- The index contains only the featured post, filter pills, dated cards
+  and plain pagination — no banners, promos or sticky elements.
+- On mobile the most relevant content renders first and images do not
+  dominate the viewport.
+- Cards use the shared `.card` contract classes — a theme change restyles
+  the list without code changes.
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 
 import { cx } from '@/lib/cx'
 
@@ -10,6 +10,7 @@ import type { IconName } from '../atoms/icon'
 export type CardItem = {
   badge?: string
   description?: string
+  featured?: boolean
   href?: string
   icon?: IconName
   lead?: React.ReactNode
@@ -23,10 +24,12 @@ export type CardItem = {
 
 // Content/product card — CardHeader (icon + title) + optional media,
 // badge, description and link footer, built on the card-section
-// molecules. `.card` contract classes.
+// molecules. Headline, body and media each link to the content and the
+// card is labelled by its title. `.card` contract classes.
 export const Card = ({
   badge,
   description,
+  featured,
   href,
   icon,
   lead,
@@ -36,28 +39,47 @@ export const Card = ({
   meta,
   subtitle,
   title,
-}: CardItem) => (
-  <div className="card">
-    {badge ? <Badge className="card-badge">{badge}</Badge> : null}
-    {mediaSrc ? <CardMedia alt={mediaAlt ?? title} src={mediaSrc} /> : null}
-    <CardHeader icon={icon} lead={lead} subtext={subtitle} title={title} />
-    {description ? (
-      <CardBody>
-        <p className="card-text">{description}</p>
-      </CardBody>
-    ) : null}
-    {href || meta ? (
-      <CardFooter>
-        {meta}
-        {href ? (
-          <Link className="card-link" href={href}>
-            {linkLabel ?? 'Continue'}
-          </Link>
-        ) : null}
-      </CardFooter>
-    ) : null}
-  </div>
-)
+}: CardItem) => {
+  const titleId = useId()
+  return (
+    <div aria-labelledby={titleId} className={cx('card', featured && 'featured')}>
+      {badge ? <Badge className="card-badge">{badge}</Badge> : null}
+      {mediaSrc ? (
+        <CardMedia alt={mediaAlt ?? title} href={href} src={mediaSrc} />
+      ) : null}
+      <CardHeader
+        href={href}
+        icon={icon}
+        lead={lead}
+        subtext={subtitle}
+        title={title}
+        titleId={titleId}
+      />
+      {description ? (
+        <CardBody>
+          {href ? (
+            <Link className="card-body-link" href={href}>
+              <p className="card-text">{description}</p>
+            </Link>
+          ) : (
+            <p className="card-text">{description}</p>
+          )}
+        </CardBody>
+      ) : null}
+      {href || meta ? (
+        <CardFooter>
+          {meta}
+          {href ? (
+            <Link className="card-link" href={href}>
+              {linkLabel ?? 'Read more'}
+              <span className="visually-hidden"> {title}</span>
+            </Link>
+          ) : null}
+        </CardFooter>
+      ) : null}
+    </div>
+  )
+}
 
 // Responsive card grid — auto-fits columns, .card-grid contract class.
 export const CardGrid = ({
