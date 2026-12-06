@@ -20,9 +20,9 @@ release.
   the card top.
 - The admin nav version label now reads `ARR v<version>` (product-name
   casing convention: `+wit/common/conventions/product-names.md`).
-- Links outside slide decks keep their component styling — reveal.css's
-  unscoped `a:link` rule (`color:#000 !important`) is confined to
-  `.reveal` again.
+- Card links keep the card contract styling — reveal.css's unscoped
+  `a:link` rule (`color:#000 !important`) is overridden inside `.card`
+  (it leaks site-wide because slide-deck.css is bundled globally).
 - Cards no longer render a "Continue"/"Read more" action link — the
   excerpt ends with a continue icon, card links are not underlined, and
   the card title keeps its text color. `linkLabel` was removed from
