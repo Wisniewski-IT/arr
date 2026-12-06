@@ -4,10 +4,11 @@ import type { Post } from '@/payload-types'
 import type { AgentRef } from '@/lib/blog'
 import { formatDate, parentPath } from '@/lib/blog'
 import { mediaUrl } from '@/lib/media'
+import { cx } from '@/lib/cx'
 
 import { Avatar } from '../atoms/avatar'
 import { Link } from '../atoms/link'
-import { CardGrid, type CardItem } from './card'
+import { Card, CardGrid, type CardItem } from './card'
 
 // Post -> card mapping; cover/date become media + badge, excerpt the body,
 // and the author becomes a header byline: avatar left, linked name as
@@ -42,20 +43,38 @@ export const postToCardItem = (
   }
 }
 
-// Paginated archive card grid (.post-list over the .card-grid contract).
+// Paginated archive card grid (.post-list over the .card-grid contract);
+// `columns` picks the .post-list-cols-N layout (default 2), `featured`
+// renders one standout card above the grid and excludes it from the list.
 export const PostList = ({
   agents,
   className,
+  columns = 2,
+  featured,
   linkLabel,
   posts,
 }: {
   agents?: Record<string, AgentRef>
   className?: string
+  columns?: 1 | 2 | 3
+  featured?: Post
   linkLabel?: string
   posts: Post[]
 }) => (
-  <CardGrid
-    className={className ?? 'post-list'}
-    items={posts.map((post) => postToCardItem(post, agents, linkLabel))}
-  />
+  <>
+    {featured ? (
+      <div className="post-list-featured">
+        <Card
+          {...postToCardItem(featured, agents, linkLabel)}
+          featured
+        />
+      </div>
+    ) : null}
+    <CardGrid
+      className={cx('post-list', `post-list-cols-${columns}`, className)}
+      items={posts
+        .filter((post) => post.id !== featured?.id)
+        .map((post) => postToCardItem(post, agents, linkLabel))}
+    />
+  </>
 )

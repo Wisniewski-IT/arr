@@ -10,6 +10,8 @@ release.
 
 ## Unreleased
 
+## [0.49.0] - 2026-12-06
+
 ## [0.48.0] - 2026-12-06
 
 ## [0.47.0] - 2026-12-06
@@ -21,6 +23,12 @@ release.
 - The blog filter treats tags and categories identically: pills merge
   both vocabularies by slug and a selected term matches posts carrying
   it in either field.
+- Cards link headline, media and body to the content; cards are labelled
+  by their title (`aria-labelledby`), "Read more" is an anchor with
+  descriptive text, and card links get visible keyboard focus styles.
+- `PostList` gains `columns` (1/2/3, default 2) and `featured` props; the
+  blog index features the post tagged `featured` at the top (falling
+  back to the newest post) and lists the rest in the two-column layout.
 
 ## [0.46.0] - 2026-12-06
 

@@ -7,14 +7,20 @@ type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 export const Heading = ({
   children,
   className,
+  id,
   level = 2,
 }: {
   children: React.ReactNode
   className?: string
+  id?: string
   level?: HeadingLevel
 }) => {
   const Tag = `h${level}` as 'h1'
-  return <Tag className={className}>{children}</Tag>
+  return (
+    <Tag className={className} id={id}>
+      {children}
+    </Tag>
+  )
 }
 
 export const Paragraph = ({
