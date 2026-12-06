@@ -1,3 +1,3 @@
-payload_image_repository: "ghcr.io/manfredwisniewski/arr"
+payload_image_repository: "ghcr.io/wisniewski-it/arr"
 payload_image_tag: "sha-e345eb9"
 payload_image_digest: "sha256:90e941789e1349c6277d7613ea0f5a470a23a6b7c21808350817af25fc9bd205"

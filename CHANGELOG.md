@@ -10,6 +10,11 @@ release.
 
 ## Unreleased
 
+### Added
+
+- Admin navigation shows the running arr version (`arr v<package.json
+  version>`) in the bottom-left controls, immediately above logout.
+
 ## [0.43.0] - 2026-12-04
 
 ## [0.42.0] - 2026-12-04

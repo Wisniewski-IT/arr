@@ -16,15 +16,18 @@ import type {
 import { PREFERENCE_KEYS } from 'payload/shared'
 import React from 'react'
 
+import packageJson from '../../../package.json'
 import { ReviewNavClient } from './review-nav.client'
 import { SettingsMenuButton } from './settings-menu-button.client'
 
 const baseClass = 'nav'
+const arrVersion = packageJson.version
 
 // Vendored DefaultNav (@payloadcms/next ~3.90, dist/elements/Nav/index.js)
-// with two deviations: ReviewNavClient injects the "Review new" frontend
-// link after `media`, and getNavPrefs is reimplemented inline because it
-// is not in the package's public exports. Keep in step on upgrades.
+// with three deviations: ReviewNavClient injects the "Review new" frontend
+// link after `media`, the controls show the arr version above logout, and
+// getNavPrefs is reimplemented inline because it is not in the package's
+// public exports. Keep in step on upgrades.
 export const ReviewNav = async (
   props: { req?: PayloadRequest } & ServerProps,
 ) => {
@@ -188,6 +191,7 @@ export const ReviewNav = async (
         {renderSlot(afterNavLinks)}
         <div className={`${baseClass}__controls`}>
           <SettingsMenuButton settingsMenu={RenderedSettingsMenu} />
+          <div className={`${baseClass}__version`}>arr v{arrVersion}</div>
           {LogoutComponent}
         </div>
       </nav>

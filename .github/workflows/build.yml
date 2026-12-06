@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 env:
-  IMAGE_REPOSITORY: ghcr.io/manfredwisniewski/arr
+  IMAGE_REPOSITORY: ghcr.io/wisniewski-it/arr
 
 permissions:
   contents: read
