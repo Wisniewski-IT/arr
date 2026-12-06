@@ -12,6 +12,14 @@ release.
 
 ## [0.47.0] - 2026-12-06
 
+### Changed
+
+- Admin collection list headers stay sticky at the top while scrolling
+  the list.
+- The blog filter treats tags and categories identically: pills merge
+  both vocabularies by slug and a selected term matches posts carrying
+  it in either field.
+
 ## [0.46.0] - 2026-12-06
 
 ## [0.45.0] - 2026-12-06

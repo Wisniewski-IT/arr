@@ -26,8 +26,9 @@ import { BlogTagFilter } from './tag-filter.client'
 // localized trees served through [[...path]] (/<lang>/blog/…) render the
 // same markup with a different basePath/emptyLabel.
 
-// Tag filter state for the index: `tags` lists every tag in the tree
-// ranked by post count, `selected` the active filter tags (?tags=...).
+// Tag filter state for the index: `tags` lists every filter term (tags
+// and categories merged by slug) ranked by post count, `selected` the
+// active filter terms (?tags=...).
 export type BlogFilter = {
   tags: string[]
   selected: string[]

@@ -15,9 +15,10 @@ export const parsePageParam = (page: string | undefined): number => {
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1
 }
 
-// `?tags=a,b` lists the active tag filters on the blog index. No param
-// (or an empty value) means no filtering - every post is shown and every
-// tag pill is inactive.
+// `?tags=a,b` lists the active filter terms on the blog index. Tags and
+// categories are handled identically — a slug present in either field
+// matches. No param (or an empty value) means no filtering - every post
+// is shown and every pill is inactive.
 export const parseTagsParam = (value?: string | string[]) =>
   value === undefined
     ? []
@@ -94,24 +95,37 @@ export async function getPostsPage({
       ...publishedOnly(draft),
       ...(author ? { author: { equals: author } } : {}),
       ...(category ? { categories: { contains: category } } : {}),
-      ...(includeTags?.length ? { tags: { in: includeTags } } : {}),
+      ...(includeTags?.length ? filterTermsWhere(includeTags) : {}),
       ...(pathPrefix ? pathPrefixWhere(pathPrefix) : {}),
       ...(tag ? { tags: { contains: tag } } : {}),
     },
   })
 }
 
-// Tag pills for the blog index filter, ranked by post count over all
-// published posts under pathPrefix - the order is independent of ?tags,
-// so a toggled pill only flips its active state in place and never
-// moves.
+// Tags and categories share one filter vocabulary: a slug used as both
+// counts and matches once. Filter pills are ranked by post count over
+// all published posts under pathPrefix - the order is independent of
+// ?tags, so a toggled pill only flips its active state in place and
+// never moves.
+export const postFilterTerms = (post: {
+  categories?: null | string[]
+  tags?: null | string[]
+}) => [...new Set([...(post.tags ?? []), ...(post.categories ?? [])])]
+
+export const filterTermsWhere = (terms: string[]): Where => ({
+  or: [
+    { tags: { in: terms } },
+    { categories: { in: terms } },
+  ],
+})
+
 export async function getTags(pathPrefix: string, draft: boolean) {
   const payload = await getPayload({ config: await config })
   const { docs } = await payload.find({
     collection: 'posts',
     draft,
     pagination: false,
-    select: { tags: true },
+    select: { categories: true, tags: true },
     where: {
       ...publishedOnly(draft),
       ...pathPrefixWhere(pathPrefix),
@@ -119,8 +133,8 @@ export async function getTags(pathPrefix: string, draft: boolean) {
   })
   const counts = new Map<string, number>()
   for (const doc of docs as Post[]) {
-    for (const tag of doc.tags ?? []) {
-      counts.set(tag, (counts.get(tag) ?? 0) + 1)
+    for (const term of postFilterTerms(doc)) {
+      counts.set(term, (counts.get(term) ?? 0) + 1)
     }
   }
   const rank = (a: string, b: string) =>

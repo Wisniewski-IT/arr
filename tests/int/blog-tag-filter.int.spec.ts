@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { fitVisibleCount } from '@/app/(frontend)/blog/tag-filter.client'
-import { parseTagsParam } from '@/lib/blog'
+import {
+  filterTermsWhere,
+  parseTagsParam,
+  postFilterTerms,
+} from '@/lib/blog'
 
 
 describe('blog tag filter query', () => {
@@ -13,6 +17,26 @@ describe('blog tag filter query', () => {
       'beta',
       'gamma',
     ])
+  })
+
+  it('merges category and tag slugs per post', () => {
+    expect(
+      postFilterTerms({ categories: ['alpha', 'beta'], tags: ['beta', 'gamma'] }),
+    ).toEqual(['beta', 'gamma', 'alpha'])
+    expect(postFilterTerms({ tags: ['only-tag'] })).toEqual(['only-tag'])
+    expect(postFilterTerms({ categories: ['only-category'] })).toEqual([
+      'only-category',
+    ])
+    expect(postFilterTerms({})).toEqual([])
+  })
+
+  it('matches a selected slug in either tags or categories', () => {
+    expect(filterTermsWhere(['alpha', 'beta'])).toEqual({
+      or: [
+        { tags: { in: ['alpha', 'beta'] } },
+        { categories: { in: ['alpha', 'beta'] } },
+      ],
+    })
   })
 })
 

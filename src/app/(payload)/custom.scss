@@ -3,3 +3,13 @@
   font-size: 12px;
   line-height: 1;
 }
+
+.collection-list {
+  .list-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding-block: calc(var(--base) * 0.5);
+    background-color: var(--theme-bg);
+  }
+}
