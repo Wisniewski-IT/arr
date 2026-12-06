@@ -6,9 +6,9 @@ import { Card, CardGrid } from '@/components/organisms/card'
 
 const item = {
   badge: '6 December 2026',
+  meta: '3 min read',
   description: 'An excerpt.',
   href: '/blog/author/post',
-  linkLabel: 'Continue',
   mediaAlt: 'Cover image',
   mediaSrc: '/media/cover.jpg',
   subtitle: 'The Author',
@@ -25,7 +25,7 @@ describe('card anatomy', () => {
       html.indexOf('card-media'),
       html.indexOf('card-title'),
       html.indexOf('card-text'),
-      html.indexOf('card-link'),
+      html.indexOf('card-footer'),
     ]
     expect(order.every((i) => i >= 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
@@ -45,16 +45,28 @@ describe('card anatomy', () => {
     expect(html).not.toContain('target="_blank"')
   })
 
-  it('renders "Read more" as an anchor with descriptive text', () => {
+  it('ends the body link with a continue icon and has no action link', () => {
     const html = render(<Card {...item} />)
-    expect(html).toContain(`<a class="card-link" href="${item.href}">`)
-    expect(html).toContain(item.linkLabel)
-    expect(html).toContain(
-      `<span class="visually-hidden"> ${item.title}</span>`,
+    expect(html).toContain('card-continue')
+    expect(html.indexOf('card-continue')).toBeGreaterThan(
+      html.indexOf('card-body-link'),
     )
-    expect(render(<Card {...item} linkLabel={undefined} />)).toContain(
-      'Read more',
-    )
+    expect(html).not.toContain('card-link')
+    expect(html).not.toContain('Read more')
+    // no footer when neither meta nor a featured badge is present
+    expect(
+      render(<Card title="T" description="d" href="/x" />),
+    ).not.toContain('card-footer')
+  })
+
+  it('renders the badge inside the footer for featured cards', () => {
+    const html = render(<Card {...item} featured />)
+    expect(html).toContain('card featured')
+    const footer = html.indexOf('card-footer')
+    const badge = html.indexOf('card-badge')
+    const title = html.indexOf('card-title')
+    expect(badge).toBeGreaterThan(title)
+    expect(badge).toBeGreaterThan(footer)
   })
 
   it('degrades to a minimal card for a title-only item', () => {

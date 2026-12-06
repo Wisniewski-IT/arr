@@ -5,7 +5,7 @@ import { cx } from '@/lib/cx'
 import { Badge } from '../atoms/text'
 import { Link } from '../atoms/link'
 import { CardBody, CardFooter, CardHeader, CardMedia } from '../molecules/card-section'
-import type { IconName } from '../atoms/icon'
+import { Icon, type IconName } from '../atoms/icon'
 
 export type CardItem = {
   badge?: string
@@ -14,7 +14,6 @@ export type CardItem = {
   href?: string
   icon?: IconName
   lead?: React.ReactNode
-  linkLabel?: string
   mediaAlt?: string
   mediaSrc?: string
   meta?: React.ReactNode
@@ -23,9 +22,10 @@ export type CardItem = {
 }
 
 // Content/product card — CardHeader (icon + title) + optional media,
-// badge, description and link footer, built on the card-section
-// molecules. Headline, body and media each link to the content and the
-// card is labelled by its title. `.card` contract classes.
+// badge, description and meta footer, built on the card-section
+// molecules. Headline, body and media each link to the content, the body
+// ends with a continue icon, and the card is labelled by its title.
+// `.card` contract classes.
 export const Card = ({
   badge,
   description,
@@ -33,7 +33,6 @@ export const Card = ({
   href,
   icon,
   lead,
-  linkLabel,
   mediaAlt,
   mediaSrc,
   meta,
@@ -43,7 +42,9 @@ export const Card = ({
   const titleId = useId()
   return (
     <div aria-labelledby={titleId} className={cx('card', featured && 'featured')}>
-      {badge ? <Badge className="card-badge">{badge}</Badge> : null}
+      {badge && !featured ? (
+        <Badge className="card-badge">{badge}</Badge>
+      ) : null}
       {mediaSrc ? (
         <CardMedia alt={mediaAlt ?? title} href={href} src={mediaSrc} />
       ) : null}
@@ -59,22 +60,22 @@ export const Card = ({
         <CardBody>
           {href ? (
             <Link className="card-body-link" href={href}>
-              <p className="card-text">{description}</p>
+              <p className="card-text">
+                {description}
+                <Icon className="card-continue" name="chevron-right" />
+              </p>
             </Link>
           ) : (
             <p className="card-text">{description}</p>
           )}
         </CardBody>
       ) : null}
-      {href || meta ? (
+      {meta || (featured && badge) ? (
         <CardFooter>
-          {meta}
-          {href ? (
-            <Link className="card-link" href={href}>
-              {linkLabel ?? 'Read more'}
-              <span className="visually-hidden"> {title}</span>
-            </Link>
+          {featured && badge ? (
+            <Badge className="card-badge">{badge}</Badge>
           ) : null}
+          {meta}
         </CardFooter>
       ) : null}
     </div>
