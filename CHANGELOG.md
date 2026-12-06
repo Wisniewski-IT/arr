@@ -10,6 +10,10 @@ release.
 
 ## Unreleased
 
+## [0.54.0] - 2026-12-06
+
+## [0.53.0] - 2026-12-06
+
 ## [0.52.0] - 2026-12-06
 
 - Featured post cards show the date badge in the footer instead of at
