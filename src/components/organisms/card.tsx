@@ -42,9 +42,6 @@ export const Card = ({
   const titleId = useId()
   return (
     <div aria-labelledby={titleId} className={cx('card', featured && 'featured')}>
-      {badge && !featured ? (
-        <Badge className="card-badge">{badge}</Badge>
-      ) : null}
       {mediaSrc ? (
         <CardMedia alt={mediaAlt ?? title} href={href} src={mediaSrc} />
       ) : null}
@@ -70,11 +67,9 @@ export const Card = ({
           )}
         </CardBody>
       ) : null}
-      {meta || (featured && badge) ? (
+      {badge || meta ? (
         <CardFooter>
-          {featured && badge ? (
-            <Badge className="card-badge">{badge}</Badge>
-          ) : null}
+          {badge ? <Badge className="card-badge">{badge}</Badge> : null}
           {meta}
         </CardFooter>
       ) : null}

@@ -19,6 +19,7 @@ import 'vanilla-cookieconsent/dist/cookieconsent.css'
 import './consent.css'
 import './styles.css'
 import { ChatWidget } from './chat-widget'
+import { DiffToggle } from './diff-toggle'
 import { ThemeSwitcher } from './theme-switcher'
 import { getThemeVariants } from './theme-variants'
 
@@ -187,6 +188,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         {variants.length ? (
           <ThemeSwitcher variants={variants.map((v) => v.name)} />
         ) : null}
+        <DiffToggle />
       </body>
     </html>
   )
