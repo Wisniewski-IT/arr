@@ -191,7 +191,7 @@ export const ReviewNav = async (
         {renderSlot(afterNavLinks)}
         <div className={`${baseClass}__controls`}>
           <SettingsMenuButton settingsMenu={RenderedSettingsMenu} />
-          <div className={`${baseClass}__version`}>arr v{arrVersion}</div>
+          <div className={`${baseClass}__version`}>ARR v{arrVersion}</div>
           {LogoutComponent}
         </div>
       </nav>

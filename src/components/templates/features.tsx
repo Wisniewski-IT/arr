@@ -12,7 +12,6 @@ type FeatureItem = {
   description?: string
   href?: string
   icon?: string
-  linkLabel?: string
   title?: string
 }
 
@@ -37,7 +36,6 @@ async function getFeatures(): Promise<CardItem[]> {
         description: item.description,
         href: item.href,
         icon: item.icon as CardItem['icon'],
-        linkLabel: item.linkLabel,
         title: item.title as string,
       }))
   } catch {

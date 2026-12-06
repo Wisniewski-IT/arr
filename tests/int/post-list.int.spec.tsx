@@ -66,7 +66,7 @@ describe('featured post', () => {
     expect(html.indexOf('post-list-featured')).toBeLessThan(
       html.indexOf('card-grid'),
     )
-    expect(html.match(/Featured post/g)?.length).toBe(2) // title + link label text
+    expect(html.match(/Featured post/g)?.length).toBe(1) // once, in the featured headline
     expect(html).toContain('Regular post')
   })
 

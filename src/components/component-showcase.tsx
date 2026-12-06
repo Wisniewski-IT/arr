@@ -424,7 +424,6 @@ export const ComponentShowcase = ({ media, themeControls }: { media?: Media | nu
           description: 'Karte mit IconBox, Titel, Text und Link.',
           href: '#elemente',
           icon: 'info',
-          linkLabel: 'Details',
           title: 'Karte eins',
         },
         {

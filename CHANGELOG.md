@@ -10,6 +10,17 @@ release.
 
 ## Unreleased
 
+- Featured post cards show the date badge in the footer instead of at
+  the card top.
+- The admin nav version label now reads `ARR v<version>` (product-name
+  casing convention: `+wit/common/conventions/product-names.md`).
+- Cards no longer render a "Continue"/"Read more" action link — the
+  excerpt ends with a continue icon, card links are not underlined, and
+  the card title keeps its text color. `linkLabel` was removed from
+  `CardItem`, `PostList` and the blog views.
+
+## [0.51.0] - 2026-12-06
+
 ## [0.50.0] - 2026-12-06
 
 ## [0.49.0] - 2026-12-06

@@ -30,7 +30,7 @@ test.describe('Admin Panel', () => {
   test('shows the deployed version above logout', async () => {
     await page.goto('http://localhost:3000/admin')
     const version = page.locator('.nav__version')
-    await expect(version).toHaveText(`arr v${packageJson.version}`)
+    await expect(version).toHaveText(`ARR v${packageJson.version}`)
     await expect(page.locator('.nav__version + .nav__log-out')).toBeVisible()
   })
 

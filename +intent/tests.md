@@ -224,7 +224,7 @@ types:  npx payload generate:types && npx tsc
 
 ### A30 Admin deployed version
 
-- `/admin` renders `arr v<package.json version>` in the bottom-left nav
+- `/admin` renders `ARR v<package.json version>` in the bottom-left nav
   controls, immediately before the logout link.
 
 ### A29 Preview word diff
@@ -240,14 +240,15 @@ types:  npx payload generate:types && npx tsc
 - Each card renders its sections in a fixed order (badge, media, header,
   body, footer); missing fields omit their section without gaps; a
   title-only card is valid.
-- The footer link uses the item's or default label and stays pinned to
-  the card's bottom edge.
+- The footer shows meta (and the badge for featured cards) and stays
+  pinned to the card's bottom edge; there is no dedicated continue/read-
+  more link — the body text ends with a continue icon.
 - `CardGrid` renders items in order under `.card-grid` plus the consumer
   class; all styling comes from `.card*` contract classes and theme
   tokens.
 - Headline, body and media each link to the content in the same tab;
-  "Read more" is an `<a>`, not a button; link text is descriptive
-  (`Read: {title}` pattern).
+  card links are not underlined and the title keeps text color; link
+  text is descriptive (title, alt text, excerpt).
 - Each card carries `aria-labelledby` referencing its title; every card
   link has a visible keyboard focus style mirroring hover; tags/filters
   are separate controls outside the card link.

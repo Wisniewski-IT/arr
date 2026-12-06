@@ -16,7 +16,6 @@ import { Card, CardGrid, type CardItem } from './card'
 export const postToCardItem = (
   post: Post,
   agents?: Record<string, AgentRef>,
-  linkLabel = 'Continue',
 ): CardItem => {
   const media =
     post.cover && typeof post.cover === 'object' ? post.cover : undefined
@@ -33,7 +32,6 @@ export const postToCardItem = (
     lead: post.author ? (
       <Avatar name={name} size="lg" src={author?.avatarUrl} />
     ) : undefined,
-    linkLabel,
     mediaAlt: media?.alt ?? post.title,
     mediaSrc: mediaUrl(media, 'card', 640),
     subtitle: post.author ? (
@@ -51,30 +49,25 @@ export const PostList = ({
   className,
   columns = 2,
   featured,
-  linkLabel,
   posts,
 }: {
   agents?: Record<string, AgentRef>
   className?: string
   columns?: 1 | 2 | 3
   featured?: Post
-  linkLabel?: string
   posts: Post[]
 }) => (
   <>
     {featured ? (
       <div className="post-list-featured">
-        <Card
-          {...postToCardItem(featured, agents, linkLabel)}
-          featured
-        />
+        <Card {...postToCardItem(featured, agents)} featured />
       </div>
     ) : null}
     <CardGrid
       className={cx('post-list', `post-list-cols-${columns}`, className)}
       items={posts
         .filter((post) => post.id !== featured?.id)
-        .map((post) => postToCardItem(post, agents, linkLabel))}
+        .map((post) => postToCardItem(post, agents))}
     />
   </>
 )

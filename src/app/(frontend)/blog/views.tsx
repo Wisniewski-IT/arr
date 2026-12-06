@@ -42,7 +42,6 @@ export const BlogIndexView = ({
   emptyLabel = 'No posts found.',
   filter,
   intro,
-  linkLabel,
   posts,
   totalPages,
 }: {
@@ -52,7 +51,6 @@ export const BlogIndexView = ({
   emptyLabel?: string
   filter?: BlogFilter
   intro?: Page
-  linkLabel?: string
   posts: Post[]
   totalPages: number
 }) => {
@@ -86,7 +84,6 @@ export const BlogIndexView = ({
         <PostList
           agents={agents}
           featured={pickFeaturedPost(posts)}
-          linkLabel={linkLabel}
           posts={posts}
         />
       ) : (
@@ -103,7 +100,6 @@ export const AuthorArchiveView = ({
   basePath,
   current,
   emptyLabel = 'No posts found.',
-  linkLabel,
   posts,
   totalPages,
 }: {
@@ -112,7 +108,6 @@ export const AuthorArchiveView = ({
   basePath: string
   current: number
   emptyLabel?: string
-  linkLabel?: string
   posts: Post[]
   totalPages: number
 }) => (
@@ -134,7 +129,6 @@ export const AuthorArchiveView = ({
             slug: agent.slug,
           },
         }}
-        linkLabel={linkLabel}
         posts={posts}
       />
     ) : (
