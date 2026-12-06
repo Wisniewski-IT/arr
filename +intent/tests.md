@@ -219,6 +219,11 @@ types:  npx payload generate:types && npx tsc
   width. When the next pill would wrap, it is omitted from the row and a
   `+` pill is rendered instead; opening `+` reveals the remaining pills.
 
+### A30 Admin deployed version
+
+- `/admin` renders `arr v<package.json version>` in the bottom-left nav
+  controls, immediately before the logout link.
+
 ### A29 Preview word diff
 
 - An editor previewing a draft page, post or job sees word-level changes since

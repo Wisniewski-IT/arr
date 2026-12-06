@@ -1,4 +1,6 @@
 import { test, expect, Page } from '@playwright/test'
+
+import packageJson from '../../package.json'
 import { login } from '../helpers/login'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
 
@@ -23,6 +25,13 @@ test.describe('Admin Panel', () => {
     await expect(page).toHaveURL('http://localhost:3000/admin')
     const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
     await expect(dashboardArtifact).toBeVisible()
+  })
+
+  test('shows the deployed version above logout', async () => {
+    await page.goto('http://localhost:3000/admin')
+    const version = page.locator('.nav__version')
+    await expect(version).toHaveText(`arr v${packageJson.version}`)
+    await expect(page.locator('.nav__version + .nav__log-out')).toBeVisible()
   })
 
   test('can navigate to list view', async () => {

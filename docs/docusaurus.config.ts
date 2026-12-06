@@ -161,7 +161,7 @@ const config: Config = {
           position: 'right',
         },
         {
-          href: 'https://github.com/ManfredWisniewski/arr',
+          href: 'https://github.com/Wisniewski-IT/arr',
           label: 'GitHub',
           position: 'right',
         },
