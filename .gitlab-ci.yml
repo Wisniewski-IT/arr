@@ -13,7 +13,6 @@
 #      job creates/updates all of them on every push to main (or run
 #      scripts/ensure-gitlab-schedules.ps1 once by hand):
 #        main-to-wip           5 4 * * *            daily safety net
-#        tasks-archive         0 2 * * *            daily archive
 #        weekly-dailies        0 3 * * 0            Sunday, next week's dailies
 #        open-work-to-main-pr  0 5,7,9,11,13,15 * * *  work→main MR opener
 #        persona-janitor         30 4 * * *            stale persona sync
@@ -65,7 +64,6 @@ ensure-schedules:
       existing=$(curl -sf -H "$auth" "$api?per_page=100")
       printf '%s\n' \
         'main-to-wip|5 4 * * *' \
-        'tasks-archive|0 2 * * *' \
         'weekly-dailies|0 3 * * 0' \
         'open-work-to-main-pr|0 5,7,9,11,13,15 * * *' \
         'persona-janitor|30 4 * * *' \
@@ -258,32 +256,6 @@ open-work-to-main-pr:
         -d "target_branch=main" \
         --data-urlencode "title=Merge work into main ($(date -u +'%Y-%m-%d %H:%M UTC'))" \
         --data-urlencode "description=Scheduled merge of \`work\` ($ahead commits ahead) into \`main\`."
-
-tasks-archive:
-  # Archives finished tasks from +team/+tasks/<persona>.md into
-  # <persona>.history.md; runs on wip and commits back to wip, which then
-  # triggers wip-to-work. Convention: +wit/common/conventions/tasks.md
-  image: python:3.12-alpine
-  variables:
-    GIT_SUBMODULE_STRATEGY: recursive
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_TASK == "tasks-archive"
-    - if: $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api" || $CI_PIPELINE_SOURCE == "trigger"
-      when: manual
-  script:
-    - git checkout -B wip origin/wip
-    - |
-      if [ -d "+wit/agents/skills" ]; then
-        bash scripts/sync-agent-skills.sh sync
-      fi
-    - python scripts/archive-done-tasks.py
-    - |
-      git add '+team/+tasks/' 2>/dev/null || true
-      git add '.agents/skills/' 2>/dev/null || true
-      git add 'skills-lock.json' 2>/dev/null || true
-      git diff --cached --quiet && exit 0
-      git commit -m "chore: archive done tasks and sync agent skills"
-      git push origin HEAD:wip
 
 weekly-dailies:
   # Creates the coming week's daily logs in +team/+coordination/ on Sunday —

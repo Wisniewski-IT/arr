@@ -29,7 +29,6 @@ $ErrorActionPreference = 'Stop'
 
 $schedules = [ordered]@{
     'main-to-wip'          = '5 4 * * *'
-    'tasks-archive'        = '0 2 * * *'
     'weekly-dailies'       = '0 3 * * 0'
     'open-work-to-main-pr' = '0 5,7,9,11,13,15 * * *'
     'persona-janitor'      = '30 4 * * *'

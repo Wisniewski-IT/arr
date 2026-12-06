@@ -213,8 +213,11 @@ types:  npx payload generate:types && npx tsc
 - `/blog` and `/<lang>/blog` without a `tags` query render all published
   posts, including `daily`/`diary`/`update` posts, with every tag pill
   inactive.
-- `?tags=a,b` renders only posts carrying at least one selected tag; the
-  selected pills are active and pagination keeps the `tags` query.
+- `?tags=a,b` renders only posts carrying at least one selected term in
+  `tags` or `categories`; the selected pills are active and pagination
+  keeps the `tags` query.
+- Filter pills list tag and category slugs together; a slug used as both
+  renders once, and selecting it matches posts using it in either field.
 - The first filter row shows as many tag pills as fit in the available
   width. When the next pill would wrap, it is omitted from the row and a
   `+` pill is rendered instead; opening `+` reveals the remaining pills.
