@@ -188,6 +188,16 @@ hr {
   max-width: 90rem;
 }
 
+/* reveal.css ships an unscoped `a:link { color:#000 !important;
+   font-weight:700; text-decoration:underline }` rule that leaks onto
+   every link on the site — confine it to decks. Needs !important +
+   higher specificity to beat the bundled rule. */
+body a:link:not(.reveal *) {
+  color: inherit !important;
+  font-weight: inherit !important;
+  text-decoration: inherit !important;
+}
+
 .slide-deck {
   position: relative;
   margin: var(--space-md, 1rem) 0;
