@@ -190,9 +190,10 @@ hr {
 
 /* reveal.css ships an unscoped `a:link { color:#000 !important;
    font-weight:700; text-decoration:underline }` rule that leaks onto
-   every link on the site — confine it to decks. Needs !important +
-   higher specificity to beat the bundled rule. */
-body a:link:not(.reveal *) {
+   every link on the site. Scoped to cards: (0,2,1)+!important beats
+   the reveal rule (0,1,1)+!important in every browser — a :not()-based
+   scope would fail where complex :not() selectors are unsupported. */
+.card a:link {
   color: inherit !important;
   font-weight: inherit !important;
   text-decoration: inherit !important;
