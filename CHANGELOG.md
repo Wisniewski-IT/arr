@@ -10,6 +10,8 @@ release.
 
 ## Unreleased
 
+## [0.44.0] - 2026-12-06
+
 ### Added
 
 - Admin navigation shows the running arr version (`arr v<package.json
