@@ -114,6 +114,18 @@ describe('preview word diff', () => {
     ).resolves.toBe(doc)
   })
 
+  it('does not annotate a draft without a published version', async () => {
+    const doc = {
+      content: richText('Alpha omega.'),
+      id: 99999999,
+      _status: 'draft',
+    }
+
+    await expect(
+      withPublishedWordDiff('pages', doc, ['content']),
+    ).resolves.toBe(doc)
+  })
+
   it('leaves content without diff annotations unmarked', () => {
     const html = render(richText('Alpha omega.'))
 

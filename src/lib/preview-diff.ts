@@ -8,7 +8,8 @@ export type DiffCollection = 'jobs' | 'pages' | 'posts'
 
 // Loads the latest published version behind a draft document and returns
 // a copy of the draft with the selected rich-text fields annotated against
-// it. Unpublished drafts have an empty baseline, so every word is an addition.
+// it. Drafts without a published baseline return unchanged — the diff is
+// only meaningful against a previous version (new content is not "changed").
 export async function withPublishedWordDiff<
   Doc extends { id: number; _status?: null | string },
 >(
@@ -32,10 +33,10 @@ export async function withPublishedWordDiff<
       'version._status': { equals: 'published' },
     },
   })
-  const baseline = (docs[0]?.version ?? {}) as unknown as Record<
-    string,
-    unknown
-  >
+  if (!docs[0]?.version) {
+    return doc
+  }
+  const baseline = docs[0].version as unknown as Record<string, unknown>
   const source = doc as unknown as Record<string, unknown>
   const result: Record<string, unknown> = { ...doc }
 

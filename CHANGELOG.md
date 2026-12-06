@@ -10,6 +10,8 @@ release.
 
 ## Unreleased
 
+## [0.55.0] - 2026-12-06
+
 ## [0.54.0] - 2026-12-06
 
 ## [0.53.0] - 2026-12-06
@@ -23,6 +25,16 @@ release.
 - Card links keep the card contract styling — reveal.css's unscoped
   `a:link` rule (`color:#000 !important`) is overridden inside `.card`
   (it leaks site-wide because slide-deck.css is bundled globally).
+- Draft previews collapse removed diff entries to a `[ - ]` marker on
+  the red diff background — click to expand, click again to collapse.
+- Draft previews show word-diff markup only when a published version
+  exists — drafts of never-published pages, posts and jobs render
+  without diff highlighting instead of marking every word as added.
+- Author bylines link the avatar to the author archive as well — it
+  shares the name's link and stays out of keyboard/AT order as a
+  redundant duplicate.
+- The date badge sits in the card footer on every card — previously
+  only featured cards moved it off the card top.
 - Cards no longer render a "Continue"/"Read more" action link — the
   excerpt ends with a continue icon, card links are not underlined, and
   the card title keeps its text color. `linkLabel` was removed from

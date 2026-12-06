@@ -21,7 +21,6 @@ describe('card anatomy', () => {
   it('renders sections in fixed order and labels the card by its title', () => {
     const html = render(<Card {...item} />)
     const order = [
-      html.indexOf('card-badge'),
       html.indexOf('card-media'),
       html.indexOf('card-title'),
       html.indexOf('card-text'),
@@ -53,20 +52,22 @@ describe('card anatomy', () => {
     )
     expect(html).not.toContain('card-link')
     expect(html).not.toContain('Read more')
-    // no footer when neither meta nor a featured badge is present
+    // no footer when neither badge nor meta is present
     expect(
       render(<Card title="T" description="d" href="/x" />),
     ).not.toContain('card-footer')
   })
 
-  it('renders the badge inside the footer for featured cards', () => {
-    const html = render(<Card {...item} featured />)
-    expect(html).toContain('card featured')
-    const footer = html.indexOf('card-footer')
-    const badge = html.indexOf('card-badge')
-    const title = html.indexOf('card-title')
-    expect(badge).toBeGreaterThan(title)
-    expect(badge).toBeGreaterThan(footer)
+  it('renders the badge inside the footer before meta', () => {
+    for (const featured of [false, true]) {
+      const html = render(<Card {...item} featured={featured} />)
+      const footer = html.indexOf('card-footer')
+      const badge = html.indexOf('card-badge')
+      const title = html.indexOf('card-title')
+      expect(badge).toBeGreaterThan(title)
+      expect(badge).toBeGreaterThan(footer)
+      expect(badge).toBeLessThan(html.indexOf(item.meta))
+    }
   })
 
   it('degrades to a minimal card for a title-only item', () => {

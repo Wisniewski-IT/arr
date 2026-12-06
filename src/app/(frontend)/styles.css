@@ -314,6 +314,18 @@ ins {
 
 del {
   background: rgb(220 38 38 / 18%);
+  cursor: pointer;
+}
+
+/* removed diff entries collapse to a marker; a click expands the full
+   removed text, another click collapses it (DiffToggle) */
+del:not(.diff-expanded) {
+  font-size: 0;
+}
+
+del:not(.diff-expanded)::before {
+  content: '[ - ]';
+  font-size: var(--font-size-sm, 0.875rem);
 }
 
 /* draft-review banner — floats above content for editors on draft pages */

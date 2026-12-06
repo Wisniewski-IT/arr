@@ -232,6 +232,11 @@ types:  npx payload generate:types && npx tsc
 - An editor previewing a draft page, post or job sees word-level changes since
   the last published version inline: added words use insertion markup, removed
   words use deletion markup, and unchanged words/punctuation render unmarked.
+  The diff applies only when a previous published version exists — a draft of
+  never-published content renders without any diff markup.
+- Removed entries render collapsed as a `[ - ]` marker on the red diff
+  background; a click expands the full removed text and a further click
+  collapses it again.
 - A draft identical to its published version, a published document, and
   anonymous page HTML contain no diff markup.
 
@@ -261,7 +266,8 @@ types:  npx payload generate:types && npx tsc
   line count regardless of excerpt length.
 - Optional fields degrade: no cover → no media, no excerpt → meta
   description → omitted, no author → no byline, unknown author → slug.
-- The byline links to the author archive; the card links to the post path.
+- The byline's avatar and name link to the author archive; the card links
+  to the post path.
 - One featured post renders at the top in the featured layout without
   duplicating in the list; the featured post is the one tagged
   `featured`, falling back to the newest post.
