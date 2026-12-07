@@ -77,14 +77,6 @@ release.
   blog index features the post tagged `featured` at the top (falling
   back to the newest post) and lists the rest in the two-column layout.
 
-### Changed
-
-- Admin collection list headers stay sticky at the top while scrolling
-  the list.
-- The blog filter treats tags and categories identically: pills merge
-  both vocabularies by slug and a selected term matches posts carrying
-  it in either field.
-
 ## [0.46.0] - 2026-12-06
 
 ## [0.45.0] - 2026-12-06
