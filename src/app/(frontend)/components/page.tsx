@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import type { Media } from '@/payload-types'
@@ -16,6 +16,7 @@ import { getThemeVariants } from '../theme-variants'
 // fixture props under the pushed theme. Static segment wins over the
 // [[...path]] catch-all; a content page at /components would be shadowed.
 // The `showcase` template renders the same gallery as a real page.
+import { getPayload } from '@/lib/payload'
 export default async function ComponentsPage() {
   if (process.env.NODE_ENV === 'production') {
     notFound()

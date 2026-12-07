@@ -1,4 +1,4 @@
-import { getPayload, type Where } from 'payload'
+import { type Where } from 'payload'
 
 import type { Media, Page, Post } from '@/payload-types'
 import config from '@/payload.config'
@@ -6,6 +6,7 @@ import config from '@/payload.config'
 // Shared queries for the /blog routes. Taxonomy is data: agent profiles
 // live in the `structures` doc "agents", optional term labels in
 // "taxonomies" — both pushed from <site>/+structure/*.yml.
+import { getPayload } from '@/lib/payload'
 export const POSTS_PER_PAGE = 12
 
 // ?page= parser shared by all blog routes — Number() alone would pass
@@ -95,9 +96,17 @@ export async function getPostsPage({
       ...publishedOnly(draft),
       ...(author ? { author: { equals: author } } : {}),
       ...(category ? { categories: { contains: category } } : {}),
-      ...(includeTags?.length ? filterTermsWhere(includeTags) : {}),
-      ...(pathPrefix ? pathPrefixWhere(pathPrefix) : {}),
       ...(tag ? { tags: { contains: tag } } : {}),
+      // flat sibling `and`/`or` keys are silently mishandled by the query
+      // combination — nest the `or` inside the `and` list instead
+      ...(includeTags?.length || pathPrefix
+        ? {
+            and: [
+              ...(includeTags?.length ? [filterTermsWhere(includeTags)] : []),
+              ...(pathPrefix ? (pathPrefixWhere(pathPrefix).and ?? []) : []),
+            ],
+          }
+        : {}),
     },
   })
 }

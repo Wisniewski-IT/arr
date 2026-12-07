@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import type { Media } from '@/payload-types'
@@ -10,6 +10,7 @@ import type { TemplateProps } from './default'
 
 // Component gallery template — renders every atom/molecule/organism with
 // fixture props (theme logo doubles as media fixture). Demo template.
+import { getPayload } from '@/lib/payload'
 export const ShowcaseTemplate = async ({ page }: TemplateProps) => {
   let media: Media | null = null
   try {

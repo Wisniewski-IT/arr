@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import type { Job } from '@/payload-types'
@@ -13,6 +13,7 @@ import {
 import { jobsPluginOptions } from '@/plugins/jobs'
 
 import type { TemplateProps } from './default'
+import { getPayload } from '@/lib/payload'
 
 // T006 — public job list (spec +wit/specs/arr/jobs/, FR-006/FR-007,
 // NFR-001/NFR-004/NFR-007). Rendered two ways: as the `jobs-list` page

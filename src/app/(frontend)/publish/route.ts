@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 
 import config from '@/payload.config'
 import {
@@ -8,6 +8,7 @@ import {
   type ReviewCollection,
 } from '@/lib/review'
 import { getRequestSiteUrl } from '@/lib/site'
+import { getPayload } from '@/lib/payload'
 
 // POST /publish — confirms the displayed document's latest draft version
 // (spec +wit/specs/arr/preview-confirm/, FR-002/FR-003). Session-only:

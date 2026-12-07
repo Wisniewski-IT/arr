@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import config from '@/payload.config'
@@ -12,6 +12,7 @@ import { TextBlock } from '../molecules/text-block'
 import { Sidebar } from '../organisms/sidebar'
 import type { TemplateProps } from './default'
 
+import { getPayload } from '@/lib/payload'
 async function getNavigation(): Promise<NavItem[]> {
   try {
     const draft = await getRequestDraft()

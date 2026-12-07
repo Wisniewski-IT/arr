@@ -33,8 +33,10 @@ fi
 if [[ "${SKIP_GHCR_LOGIN:-0}" == "1" ]]; then
   echo "Using the existing Docker credentials for ghcr.io..."
 else
-  read -r -s -p "GitHub token: " GHCR_TOKEN
-  printf '\n'
+  if [[ -z "${GHCR_TOKEN:-}" ]]; then
+    read -r -s -p "GitHub token: " GHCR_TOKEN
+    printf '\n'
+  fi
   trap 'unset GHCR_TOKEN' EXIT
 
   printf '%s' "$GHCR_TOKEN" | docker login ghcr.io \
@@ -61,10 +63,14 @@ fi
 
 # Test the exact artifact that will be deployed — the digest-pinned pushed
 # manifest, not a separately built look-alike.
-echo "Testing the published image (${IMAGE_REPOSITORY}@${DIGEST})..."
-docker pull "${IMAGE_REPOSITORY}@${DIGEST}"
-PAYLOAD_IMAGE_UNDER_TEST="${IMAGE_REPOSITORY}@${DIGEST}" \
-  ./scripts/test-image.sh
+if [[ "${SKIP_TEST:-0}" == "1" ]]; then
+  echo "Skipping the image smoke test (SKIP_TEST=1)"
+else
+  echo "Testing the published image (${IMAGE_REPOSITORY}@${DIGEST})..."
+  docker pull "${IMAGE_REPOSITORY}@${DIGEST}"
+  PAYLOAD_IMAGE_UNDER_TEST="${IMAGE_REPOSITORY}@${DIGEST}" \
+    ./scripts/test-image.sh
+fi
 
 cat > "$DIGEST_FILE" <<EOF
 payload_image_repository: "$IMAGE_REPOSITORY"

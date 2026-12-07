@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import config from '@/payload.config'
@@ -13,6 +13,7 @@ import { NotificationList } from '../organisms/notification-list'
 import { Timeline } from '../organisms/timeline'
 import type { TemplateProps } from './default'
 
+import { getPayload } from '@/lib/payload'
 type DashboardData = {
   notifications?: {
     text?: string

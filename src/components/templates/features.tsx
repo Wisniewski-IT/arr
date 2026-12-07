@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import config from '@/payload.config'
@@ -8,6 +8,7 @@ import { CardGrid, type CardItem } from '../organisms/card'
 import { LeadSection } from '../organisms/lead-section'
 import type { TemplateProps } from './default'
 
+import { getPayload } from '@/lib/payload'
 type FeatureItem = {
   description?: string
   href?: string

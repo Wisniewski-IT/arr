@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { getPayload } from 'payload'
+
 
 import config from '@/payload.config'
 import { getSiteUrl } from '@/lib/site'
@@ -7,6 +7,7 @@ import { getSiteUrl } from '@/lib/site'
 // Next serialises <loc> verbatim, so stored fields reaching the URL must
 // be XML-escaped (field validation is the primary control; this is the
 // belt-and-suspenders layer for pre-existing rows).
+import { getPayload } from '@/lib/payload'
 const escapeXml = (value: string) =>
   value
     .replace(/&/g, '&amp;')

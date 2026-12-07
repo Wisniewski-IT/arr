@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 
 import config from '@/payload.config'
 
@@ -9,6 +9,7 @@ import { jobsPluginOptions } from '@/plugins/jobs'
 // detail page; honeypot + server-side validation mirror the WP plugin's
 // apply form. All writes go through the local API (the collections'
 // public create access is closed).
+import { getPayload } from '@/lib/payload'
 const DUPLICATE_WINDOW_MS = 10 * 60 * 1000
 
 const str = (v: FormDataEntryValue | null) =>

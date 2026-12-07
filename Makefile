@@ -46,7 +46,7 @@ FONT_ARGS_wit := $(FONT_ARGS_plex)
 FONT_ARGS_manni := $(FONT_ARGS_plex)
 FONT_ARGS := $(FONT_ARGS_$(THEME)) $(FONT_VARS_$(THEME))
 
-.PHONY: publish publish-site publish-local dev preflight tokens theme site sync biti-ports biti-port
+.PHONY: publish publish-site publish-local dev dev-local preflight tokens theme site sync biti-ports biti-port
 
 publish:
 ifeq ($(SITE),)
@@ -87,10 +87,17 @@ biti-ports:
 biti-port:
 	python scripts/check_biti_ports.py --apply
 
-# Local dev server (hot reload) on :3000 — docker compose when Docker is
-# installed, else a local PostgreSQL (auto-installed/started by the script,
-# matching DATABASE_URI in .env) + next dev.
+# Dev server on the test vhost (devansible): copies the working tree —
+# feature branches and uncommitted changes included — runs migrations,
+# integration tests and the production-image smoke test, then serves the
+# dev site on the LAN (http://devansible.wit:3000) with demo content.
 dev:
+	bash ./scripts/test-vhost.sh
+	@echo "dev site: http://devansible.wit:3000"
+
+# Legacy local dev server (hot reload) on localhost:3000 — docker compose
+# when Docker is installed, else a local PostgreSQL + next dev.
+dev-local:
 	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1
 
 # Same push pipeline against the local stack. localhost, not 127.0.0.1:

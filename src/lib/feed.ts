@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 
 import config from '@/payload.config'
 
@@ -7,6 +7,7 @@ import { getAgents, pathPrefixWhere } from './blog'
 // Shared builders for the blog feed endpoints (/rss.xml, /feed,
 // /index.xml → RSS 2.0; /atom.xml → Atom). Published posts only — feeds
 // never go through draft mode.
+import { getPayload } from '@/lib/payload'
 export const FEED_POST_LIMIT = 50
 
 export type FeedItem = {
