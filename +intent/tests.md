@@ -312,6 +312,12 @@ types:  npx payload generate:types && npx tsc
   mermaid load on demand only — missing their CSS on non-presentation pages is
   fixed. (A-SC-006)
 
+### A35 Docs main-site return
+
+- The docs navbar shows a chevron-left control immediately before the ARR logo;
+  it links to the instance root `/` with a localized accessible label, while
+  the ARR logo itself keeps linking to the docs landing page.
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`

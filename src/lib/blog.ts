@@ -1,3 +1,5 @@
+import { postFilterTermsTag } from '@/lib/cache-tags'
+import { cachedDerivation } from '@/lib/derived-cache'
 import { type Where } from 'payload'
 
 import type { Media, Page, Post } from '@/payload-types'
@@ -137,7 +139,7 @@ export const pickFeaturedPost = <T extends { tags?: null | string[] }>(
 ): T | undefined => posts.find((p) => p.tags?.includes(FEATURED_TAG)) ?? posts[0]
 
 
-export async function getTags(pathPrefix: string, draft: boolean) {
+async function scanFilterTerms(pathPrefix: string, draft: boolean) {
   const payload = await getPayload({ config: await config })
   const { docs } = await payload.find({
     collection: 'posts',
@@ -158,6 +160,21 @@ export async function getTags(pathPrefix: string, draft: boolean) {
   const rank = (a: string, b: string) =>
     (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b)
   return [...counts.keys()].sort(rank)
+}
+
+// Derived register entry (+wit/specs/arr/webapp T008): published reads are
+// served from the framework cache keyed by language tree — the ranking
+// changes only when posts are published/unpublished/deleted, and the
+// write-path hooks invalidate the group tag then. Draft reads bypass.
+export async function getTags(pathPrefix: string, draft: boolean) {
+  if (draft) {
+    return scanFilterTerms(pathPrefix, draft)
+  }
+  return cachedDerivation(
+    ['post-filter-terms', pathPrefix],
+    [postFilterTermsTag],
+    () => scanFilterTerms(pathPrefix, false),
+  )
 }
 
 // Optional intro/meta source for a blog index: a `pages` doc at the index

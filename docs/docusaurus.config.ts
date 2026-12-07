@@ -132,6 +132,19 @@ const config: Config = {
       },
       items: [
         {
+          // back to the arr main site — the docs are served inside the
+          // app at /docs, so href '/' leaves the docs base path
+          type: 'html',
+          position: 'left',
+          className: 'navbar-back-home',
+          value:
+            '<a href="/" title="Back to website" aria-label="Back to website">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
+            'stroke="currentColor" stroke-width="2.5" stroke-linecap="round" ' +
+            'stroke-linejoin="round" style="display:block">' +
+            '<polyline points="15 18 9 12 15 6"></polyline></svg></a>',
+        },
+        {
           type: 'docSidebar',
           sidebarId: 'editorSidebar',
           docsPluginId: 'editor',

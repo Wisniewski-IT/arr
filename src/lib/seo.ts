@@ -7,6 +7,8 @@ import { getSiteUrl } from '@/lib/site'
 // Translation contract: the root tree is the site's default language
 // (theme.meta.lang); translations mirror it under /<lang>/… — the same
 // convention the */blog/** sync route and isLangBlogPath already use.
+import { collectionLangsTag } from '@/lib/cache-tags'
+import { cachedDerivation } from '@/lib/derived-cache'
 import { getPayload } from '@/lib/payload'
 const LANG_PREFIX = /^\/([a-z]{2})(?=\/|$)/
 
@@ -32,7 +34,13 @@ type DocCollection = 'pages' | 'posts'
 
 // Language codes present on docs of a collection — every /<xx>/ first
 // segment counts as a language tree by site convention.
-async function collectionLangs(
+//
+// Derived register entry (+wit/specs/arr/webapp T008): the scan itself is
+// unchanged but published reads are served from the framework cache
+// (`unstable_cache` + group tag) instead of hitting the database on every
+// request — write-path hooks invalidate the tag on publish/unpublish/
+// delete. Draft reads bypass the cache: editing must always see live data.
+async function scanCollectionLangs(
   collection: DocCollection,
   draft: boolean,
 ): Promise<Set<string>> {
@@ -53,6 +61,22 @@ async function collectionLangs(
     }
   }
   return langs
+}
+
+async function collectionLangs(
+  collection: DocCollection,
+  draft: boolean,
+): Promise<Set<string>> {
+  if (draft) {
+    // draft reads never cache — editing/preview must reflect live data
+    return scanCollectionLangs(collection, draft)
+  }
+  const langs = await cachedDerivation(
+    ['collection-langs', collection],
+    [collectionLangsTag(collection)],
+    async () => [...(await scanCollectionLangs(collection, false))].sort(),
+  )
+  return new Set(langs)
 }
 
 // Canonical + hreflang alternates for a stored doc path: /<lang>/<rest>

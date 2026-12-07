@@ -12,6 +12,17 @@ release.
 
 ### Added
 
+- feat: chevron-left control beside the docs ARR logo — returns from `/docs`
+  to the public frontend `/`; the docs logo itself still opens the docs landing
+  page
+- perf: derived-data register for blog/seo scans — `collectionLangs` and
+  post filter-term rankings now serve published reads from the framework
+  cache (`unstable_cache` + group tags) instead of scanning collections on
+  every request; write-path hooks invalidate on publish/unpublish/delete.
+  Draft reads bypass the cache (arr/webapp T007–T009)
+- fix: dev-server hydration on remote vhosts — `devansible.wit` added to
+  `allowedDevOrigins`; without it the Next dev server blocks all JS chunks
+  for that origin and no client component ever hydrates (static pages)
 - feat: "Back to Website" link in the admin nav — jumps from the Payload admin
   back to the public frontend `/` (vendored nav component)
 - feat: dev-platform admin auto-login — `admin.autoLogin` active only when

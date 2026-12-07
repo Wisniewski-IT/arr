@@ -13,6 +13,11 @@ import {
   resubmitSitemapAfterChange,
   resubmitSitemapAfterDelete,
 } from '../hooks/resubmitSitemap'
+import {
+  invalidateDerivedAfterChange,
+  invalidateDerivedAfterDelete,
+  pagesDerivedTags,
+} from '../hooks/invalidateDerived'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -32,8 +37,8 @@ export const Pages: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [resubmitSitemapAfterChange],
-    afterDelete: [resubmitSitemapAfterDelete],
+    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(pagesDerivedTags)],
+    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(pagesDerivedTags)],
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToContent],
     beforeChange: [enforceEditorPublish],
