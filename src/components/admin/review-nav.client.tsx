@@ -19,9 +19,10 @@ const baseClass = 'nav'
 
 type NavEntity = NavGroupType['entities'][number]
 
-// Mirrors Payload's DefaultNavClient (@payloadcms/next ~3.90) with one
-// addition: a "Review new" link to the frontend /review index is inserted
-// directly after the `media` collection entry. Keep in step on upgrades.
+// Mirrors Payload's DefaultNavClient (@payloadcms/next ~3.90) with two
+// additions: a "Review new" link to the frontend /review index is inserted
+// directly after the `media` collection entry, and a "Back to Website" link to the
+// public frontend is appended below the groups. Keep in step on upgrades.
 export const ReviewNavClient = ({
   canReview,
   groups,
@@ -126,6 +127,14 @@ export const ReviewNavClient = ({
           })}
         </NavGroup>
       ))}
+      <NextLink
+        className={`${baseClass}__link`}
+        href="/"
+        id="nav-website"
+        prefetch={false}
+      >
+        <span className={`${baseClass}__link-label`}>Back to Website</span>
+      </NextLink>
     </Fragment>
   )
 }

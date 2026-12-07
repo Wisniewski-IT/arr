@@ -88,6 +88,21 @@ The result is a populated demo instance at `http://<host>:3000` —
 homepage, blog, jobs (`/karriere`), the styleguide (`/styleguide`) and
 these docs (`/docs`) — plus the Payload admin at `/admin`.
 
+### Admin auto-login (development platforms only)
+
+On the demo/test server the admin needs no login: opening `/admin`
+lands directly in the dashboard. The mechanism is Payload's
+`admin.autoLogin`, active only when `PAYLOAD_DEV_AUTOLOGIN=1` is set —
+the compose dev stacks (including the vhost dev container) set it,
+production images never do. The script seeds the dev user
+(`local@test.com` / `notapassword`, the same credentials as local
+development) that the auto-login signs in as.
+
+Local `npm run dev` on the host does not set the variable, so the
+login form appears there — log in with the seeded credentials after
+running `scripts/seed-admin.ts` (see `scripts/dev.ps1`), or export
+`PAYLOAD_DEV_AUTOLOGIN=1` to opt in.
+
 Overrides: `TEST_VHOST_SSH` (ssh target, default `root@devansible.wit`)
 and `ARR_TEST_DIR` (remote workdir, default `/opt/arr`).
 

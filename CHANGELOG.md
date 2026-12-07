@@ -10,6 +10,15 @@ release.
 
 ## Unreleased
 
+### Added
+
+- feat: "Back to Website" link in the admin nav — jumps from the Payload admin
+  back to the public frontend `/` (vendored nav component)
+- feat: dev-platform admin auto-login — `admin.autoLogin` active only when
+  `PAYLOAD_DEV_AUTOLOGIN=1` (set in docker-compose dev stacks); the vhost
+  flow seeds the dev user (`scripts/test-vhost.sh`), so /admin opens
+  logged-in on development platforms. Production images are unaffected.
+
 ### Fixed
 
 - Blog tag/category filtering dropped its constraint silently: flat

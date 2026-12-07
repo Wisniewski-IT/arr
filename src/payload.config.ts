@@ -35,6 +35,18 @@ export default buildConfig({
       // we don't use the admin OG image, so disable the endpoint.
       defaultOGImageType: 'off',
     },
+    // dev platforms (compose dev stacks incl. the test vhost) opt in via
+    // PAYLOAD_DEV_AUTOLOGIN=1 — never set in production: the admin then
+    // logs in automatically with the seeded dev user. Production images
+    // run without the variable and are unaffected.
+    ...(process.env.PAYLOAD_DEV_AUTOLOGIN === '1'
+      ? {
+          autoLogin: {
+            email: process.env.PAYLOAD_SEED_ADMIN_EMAIL ?? 'local@test.com',
+            password: process.env.PAYLOAD_SEED_ADMIN_PASSWORD ?? 'notapassword',
+          },
+        }
+      : {}),
   },
   collections: [Users, Media, Pages, Posts, Structures],
   globals: [Theme],

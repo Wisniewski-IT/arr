@@ -77,9 +77,21 @@ async function fetchRemote(url: string): Promise<{ buffer: Buffer; mimetype: str
   const pathname = new URL(url).pathname.replace(/^\//, '')
   const candidates = [pathname, pathname.replace(/^media\//, '')]
   for (const sourcePath of [...new Set(candidates)]) {
-    const res = await fetch(
-      `${W1T_MEDIA_API}?where[sourcePath][equals]=${encodeURIComponent(sourcePath)}&limit=1`,
-    )
+    // the upstream can answer transient gateway errors under load — retry
+    // with a short backoff before giving up on this candidate
+    let res: Response | undefined
+    for (let attempt = 0; attempt < 3; attempt++) {
+      res = await fetch(
+        `${W1T_MEDIA_API}?where[sourcePath][equals]=${encodeURIComponent(sourcePath)}&limit=1`,
+      )
+      if (res.ok) {
+        break
+      }
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)))
+    }
+    if (!res?.ok) {
+      continue
+    }
     const doc = (await res.json()) as { docs?: { url?: string }[] }
     const fileUrl = doc.docs?.[0]?.url
     if (!fileUrl) {

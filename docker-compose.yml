@@ -15,6 +15,7 @@ services:
       - .env
     environment:
       DATABASE_URI: postgresql://payload_test:payload_test@postgres:5432/payload_test
+      PAYLOAD_DEV_AUTOLOGIN: "1"
 
   postgres:
     restart: always
