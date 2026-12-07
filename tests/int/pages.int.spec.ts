@@ -177,6 +177,52 @@ describe('Pages', () => {
     expect(serialized).toContain('{preview=}')
   })
 
+  it('applies link attributes when emphasis continues after the link', async () => {
+    const page = await payload.create({
+      collection: 'pages',
+      data: {
+        title: 'Formatted link previews',
+        slug: 'formatted-link-previews',
+        path: '/formatted-link-previews',
+        markdownRaw:
+          '*Warum:* [term](/faq/glossar#x)*{preview} gleich mit.* ' +
+          '[target](/y)*{target="_blank"} weiter.* ' +
+          '[code](/z)`{preview}`.\n',
+        sourcePath: 'formatted-link-previews_webtext.md',
+      },
+    })
+    createdIds.push(page.id)
+
+    const children = page.content?.root?.children ?? []
+    const paragraph = children[0] as
+      | {
+          children?: {
+            fields?: { preview?: boolean | string; target?: string }
+            format?: number
+            text?: string
+            type?: string
+          }[]
+        }
+      | undefined
+    const nodes = paragraph?.children ?? []
+    const links = nodes.filter((n) => n.type === 'link')
+
+    expect(links).toHaveLength(3)
+    expect(links[0]?.fields?.preview).toBe(true)
+    expect(links[1]?.fields?.target).toBe('_blank')
+    expect(links[2]?.fields?.preview).toBeUndefined()
+
+    const trailing = nodes.find(
+      (n) => n.type === 'text' && n.text?.includes('gleich mit.'),
+    )
+    expect(trailing?.format).not.toBe(0)
+
+    const serialized = JSON.stringify(children)
+    expect(serialized).not.toContain('{preview} gleich mit.')
+    expect(serialized).not.toContain('{target=\\"_blank\\"} weiter.')
+    expect(serialized).toContain('{preview}')
+  })
+
   it('regenerates content when markdownRaw changes', async () => {
     const page = await payload.create({
       collection: 'pages',

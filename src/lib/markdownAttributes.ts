@@ -18,12 +18,12 @@
 // text) and returns the ids in document order; applyHeadingAnchors stamps
 // them onto the serialized heading nodes as an extra `id` key.
 // applyLinkAttributes runs after conversion and works at the node level: a
-// `{target="…"}`/`{preview…}` attribute survives markdown import as an
-// unformatted text node directly following its link node — it is stripped
+// `{target="…"}`/`{preview…}` attribute survives markdown import as a
+// text node directly following its link node — it is stripped
 // from the text and stamped onto the link's `fields` (`target`/`preview`).
 // Several attributes may chain (`{preview}{target="_blank"}`). This needs
 // no fence/code tracking: inside code there are no link nodes, and
-// inline-code text carries format != 0. The frontend JSX converters
+// inline-code text carries the code format bit. The frontend JSX converters
 // render `id` / `target` as the matching element attributes and `preview`
 // as a RichTooltip.
 //
@@ -38,6 +38,7 @@ const HEADING_ANCHOR = /[ \t]*\{#([a-z0-9][a-z0-9-]*)\}[ \t]*$/
 const FENCE = /^[ \t]*(`{3,}|~{3,})/
 
 const LINK_TARGETS = new Set(['_blank', '_self', '_parent', '_top'])
+const TEXT_FORMAT_CODE = 1 << 4
 const LINK_TARGET_ATTR =
   /^\{:?target=(?:"([^"]+)"|'([^']+)'|([A-Za-z_][A-Za-z0-9_-]*))\}/
 const LINK_PREVIEW_ATTR =
@@ -105,20 +106,25 @@ export const applyHeadingAnchors = (
   walk(editorState.root?.children)
 }
 
-// Stamps link/autolink `fields` from unformatted attribute text nodes
-// directly following the node and removes the consumed markup.
+// Stamps link/autolink `fields` from attribute text nodes directly
+// following the node and removes the consumed markup.
 // `{target="…"}` only accepts the four browsing-context keywords;
 // `{preview}` stamps `true`, `{preview="…"}` the literal text — anything
 // else stays literal so a typo is visible in the draft preview.
 export const applyLinkAttributes = (editorState: {
   root?: { children?: SerializedNode[] }
-}): void => {
+}): boolean => {
+  let changed = false
   const walk = (nodes: SerializedNode[] | undefined) => {
     for (let i = 0; i < (nodes?.length ?? 0); i++) {
       const node = nodes![i]!
       if (node.type === 'link' || node.type === 'autolink') {
         const next = nodes![i + 1]
-        if (next?.type !== 'text' || next.format !== 0) {
+        const nextFormat = typeof next?.format === 'number' ? next.format : 0
+        if (
+          next?.type !== 'text' ||
+          (nextFormat & TEXT_FORMAT_CODE) !== 0
+        ) {
           walk(node.children)
           continue
         }
@@ -154,12 +160,14 @@ export const applyLinkAttributes = (editorState: {
             nodes!.splice(i + 1, 1)
           }
           node.fields = fields
+          changed = true
         }
       }
       walk(node.children)
     }
   }
   walk(editorState.root?.children)
+  return changed
 }
 
 // Strips attribute markup for render paths that do not go through Lexical

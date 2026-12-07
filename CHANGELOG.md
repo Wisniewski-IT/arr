@@ -10,6 +10,11 @@ release.
 
 ## Unreleased
 
+- Link preview and target attributes are consumed when emphasis resumes
+  immediately after the link; inline-code attributes still stay literal.
+
+## [0.58.0] - 2026-12-07
+
 ## [0.57.0] - 2026-12-07
 
 ## [0.56.0] - 2026-12-06
