@@ -1,9 +1,10 @@
-import { getPayload } from 'payload'
+
 
 import config from '@/payload.config'
 
 import { annotateWordDiff } from './word-diff'
 
+import { getPayload } from '@/lib/payload'
 export type DiffCollection = 'jobs' | 'pages' | 'posts'
 
 // Loads the latest published version behind a draft document and returns

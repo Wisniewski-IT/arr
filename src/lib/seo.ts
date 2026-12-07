@@ -1,4 +1,4 @@
-import { getPayload, type Where } from 'payload'
+import { type Where } from 'payload'
 
 import config from '@/payload.config'
 import { blogRoot, pathPrefixWhere } from '@/lib/blog'
@@ -7,6 +7,7 @@ import { getSiteUrl } from '@/lib/site'
 // Translation contract: the root tree is the site's default language
 // (theme.meta.lang); translations mirror it under /<lang>/… — the same
 // convention the */blog/** sync route and isLangBlogPath already use.
+import { getPayload } from '@/lib/payload'
 const LANG_PREFIX = /^\/([a-z]{2})(?=\/|$)/
 
 const publishedOnly = (draft: boolean): Where =>

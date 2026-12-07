@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import type { Media } from '@/payload-types'
@@ -12,6 +12,7 @@ import type { TemplateProps } from './default'
 
 // Token families as shipped by the biti wit theme build
 // (biti/tokens/build/css/wit-light.css — names verified against the CSS).
+import { getPayload } from '@/lib/payload'
 const SCALE_STEPS = [
   '25',
   '50',

@@ -10,6 +10,29 @@ release.
 
 ## Unreleased
 
+### Fixed
+
+- Blog tag/category filtering dropped its constraint silently: flat
+  sibling `and`/`or` keys in the same Payload `where` object are
+  mishandled by query combination, so a filtered index returned all
+  posts. `getPostsPage` now nests the filter `or` inside the `and` list.
+
+### Added
+
+- Request-serving data access now funnels through an instrumented
+  `getPayload` wrapper (`src/lib/payload.ts`) counting per-request query
+  round trips and rows — the measurement harness for the webapp
+  performance budgets (`+wit/specs/arr/webapp/`)
+- CI gate `scripts/check-webapp-gate.mjs` (wired into `npm run lint`)
+  fails on new unpaginated scans, serial awaits in converters and static
+  heavy-library imports; existing violations are grandfathered per spec
+  task until their migration lands
+- `scripts/build-test-image.sh` builds and publishes feature-branch
+  images for the local test server: single-arch (fast, no QEMU), branch-
+  derived tag `test-<branch>-<sha>`, non-interactive when ghcr.io
+  credentials already exist (`GHCR_TOKEN` env or docker login);
+  `scripts/publish-ghcr.sh` additionally honors `SKIP_TEST=1`
+
 ## [0.61.0] - 2026-12-07
 
 ## [0.60.0] - 2026-12-07

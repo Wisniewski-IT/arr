@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation.js'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import type { Job, Page } from '@/payload-types'
@@ -18,6 +18,7 @@ import { jobsPluginOptions } from '@/plugins/jobs'
 
 import { LangBlog, isLangBlogPath, langBlogMetadata } from './lang-blog'
 
+import { getPayload } from '@/lib/payload'
 type Props = {
   params: Promise<{ path?: string[] }>
   searchParams: Promise<{

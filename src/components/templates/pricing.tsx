@@ -1,4 +1,4 @@
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import config from '@/payload.config'
@@ -11,6 +11,7 @@ import { PricingCard } from '../organisms/pricing-card'
 import { Heading } from '../atoms/text'
 import type { TemplateProps } from './default'
 
+import { getPayload } from '@/lib/payload'
 type PricingData = {
   faq?: { content?: string; title?: string }[]
   plans?: {

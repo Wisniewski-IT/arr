@@ -1,5 +1,5 @@
 import Script from 'next/script'
-import { getPayload } from 'payload'
+
 import React from 'react'
 
 import type { Media, Theme } from '@/payload-types'
@@ -22,6 +22,7 @@ import { ChatWidget } from './chat-widget'
 import { DiffToggle } from './diff-toggle'
 import { ThemeSwitcher } from './theme-switcher'
 import { getThemeVariants } from './theme-variants'
+import { getPayload } from '@/lib/payload'
 
 async function getTheme(): Promise<null | Theme> {
   try {

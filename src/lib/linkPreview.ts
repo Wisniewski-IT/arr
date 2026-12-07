@@ -1,4 +1,4 @@
-import { getPayload, type Where } from 'payload'
+import { type Where } from 'payload'
 
 import type { Page, Post } from '@/payload-types'
 import config from '@/payload.config'
@@ -9,6 +9,7 @@ import config from '@/payload.config'
 // that {#anchor} id — headline is the heading text, body the text up to
 // the next heading. Without a fragment the doc's meta description (posts:
 // excerpt first) is the body, its title the headline.
+import { getPayload } from '@/lib/payload'
 const PREVIEW_MAX = 320
 
 type LexNode = {

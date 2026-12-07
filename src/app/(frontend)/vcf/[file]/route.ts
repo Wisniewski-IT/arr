@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises'
 import path from 'path'
 
-import { getPayload } from 'payload'
+
 
 import config from '@/payload.config'
 
@@ -9,6 +9,7 @@ import config from '@/payload.config'
 // (see rewrites). Resolved via the content-repo sourcePath so a
 // re-uploaded file is served even when Payload dedupes the stored
 // filename (name-1.vcf, ...) — the newest doc wins.
+import { getPayload } from '@/lib/payload'
 const SOURCE_REPO = 'witconsult.de'
 
 type Props = {

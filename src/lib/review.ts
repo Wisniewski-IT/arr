@@ -1,5 +1,5 @@
 import { draftMode, headers } from 'next/headers'
-import { getPayload, type TypedUser, type Where } from 'payload'
+import { type TypedUser, type Where } from 'payload'
 
 import type { Job, Page, Post, Structure } from '@/payload-types'
 import config from '@/payload.config'
@@ -7,6 +7,7 @@ import config from '@/payload.config'
 // Shared queries for the preview-confirm flow (spec
 // +wit/specs/arr/preview-confirm/): session detection, draft-context
 // resolution and the pending-review set.
+import { getPayload } from '@/lib/payload'
 export const REVIEW_COLLECTIONS = [
   'pages',
   'posts',
