@@ -127,6 +127,7 @@ export const pickFeaturedPost = <T extends { tags?: null | string[] }>(
   posts: T[],
 ): T | undefined => posts.find((p) => p.tags?.includes(FEATURED_TAG)) ?? posts[0]
 
+
 export async function getTags(pathPrefix: string, draft: boolean) {
   const payload = await getPayload({ config: await config })
   const { docs } = await payload.find({
