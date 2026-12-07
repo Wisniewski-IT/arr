@@ -86,6 +86,9 @@ $SSH "$VHOST" "cd '$REMOTE_DIR' \
      done \
   && curl -sf http://127.0.0.1:3000/api/health >/dev/null"
 
+step "Seeding the dev admin user (idempotent; powers the auto-login)"
+$SSH "$VHOST" "docker exec -w /app -e PAYLOAD_SEED_ADMIN_EMAIL=local@test.com -e PAYLOAD_SEED_ADMIN_PASSWORD=notapassword arr-payload-dev   npx tsx scripts/seed-admin.ts >/dev/null && echo seeded"
+
 step "Building the docs site (public/docs/ is image-only, dev serves source)"
 $SSH "$VHOST" "docker exec -w /app arr-payload-dev sh -c 'npm --prefix docs ci --legacy-peer-deps --ignore-scripts && npm run docs:build'"
 

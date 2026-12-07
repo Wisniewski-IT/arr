@@ -12,3 +12,8 @@ items:
     children:
       - {label: Contact, path: /contact}
       - {label: Privacy, path: /contact/privacy}
+  - label: Intern
+    children:
+      - {label: Admin, path: /admin}
+      - {label: Docs, path: /docs}
+      - {label: Styleguide, path: /styleguide}
