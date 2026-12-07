@@ -13,6 +13,11 @@ import {
   resubmitSitemapAfterChange,
   resubmitSitemapAfterDelete,
 } from '../hooks/resubmitSitemap'
+import {
+  invalidateDerivedAfterChange,
+  invalidateDerivedAfterDelete,
+  postsDerivedTags,
+} from '../hooks/invalidateDerived'
 
 // Blog posts synced from <site>/blog/<agent>/*_webtext*.md. Taxonomy
 // (author, categories, tags) is plain data owned by the content repo;
@@ -35,8 +40,8 @@ export const Posts: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [resubmitSitemapAfterChange],
-    afterDelete: [resubmitSitemapAfterDelete],
+    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(postsDerivedTags)],
+    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(postsDerivedTags)],
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToContent],
     beforeChange: [enforceEditorPublish],

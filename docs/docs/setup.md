@@ -98,6 +98,14 @@ production images never do. The script seeds the dev user
 (`local@test.com` / `notapassword`, the same credentials as local
 development) that the auto-login signs in as.
 
+Note the real semantics: Payload implements auto-login inside the JWT
+auth strategy, so on a host with the variable set **every** API request
+resolves as the seeded editor — the instance is effectively wide open.
+That is acceptable for a disposable LAN demo VM (and exactly why the
+variable must never reach production), but it also means the integration
+suite would test a corrupted auth context — test runs therefore strip
+the variable (`PAYLOAD_DEV_AUTOLOGIN=0`, see `test-vhost.sh`).
+
 Local `npm run dev` on the host does not set the variable, so the
 login form appears there — log in with the seeded credentials after
 running `scripts/seed-admin.ts` (see `scripts/dev.ps1`), or export

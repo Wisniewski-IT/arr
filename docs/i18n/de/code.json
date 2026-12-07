@@ -329,6 +329,10 @@
     "description": "The sentence used to display when a page has been last updated, and by who",
     "message": "Letztes Update{atDate}{byUser}"
   },
+  "theme.navbar.homeLink.ariaLabel": {
+    "description": "The ARIA label for the link back to the main arr page",
+    "message": "Zur Hauptseite"
+  },
   "theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": {
     "description": "The ARIA label of the button to collapse the mobile dropdown navbar item",
     "message": "Dropdown einklappen"

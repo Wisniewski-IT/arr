@@ -69,7 +69,7 @@ step "Applying migrations (prevents parallel schema-push races on a fresh DB)"
 $SSH "$VHOST" "cd '$REMOTE_DIR' && docker compose run --rm payload sh -c 'npm ci && npm run payload -- migrate'"
 
 step "Running integration tests (Postgres via compose, deps in named volume)"
-$SSH "$VHOST" "cd '$REMOTE_DIR' && docker compose run --rm payload npm run test:int"
+$SSH "$VHOST" "cd '$REMOTE_DIR' && docker compose run --rm -e PAYLOAD_DEV_AUTOLOGIN=0 payload npm run test:int"
 
 step "Running production image smoke test (builds the image)"
 $SSH "$VHOST" "cd '$REMOTE_DIR' && ./scripts/test-image.sh"
