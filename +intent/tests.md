@@ -278,6 +278,40 @@ types:  npx payload generate:types && npx tsc
 - Cards use the shared `.card` contract classes — a theme change restyles
   the list without code changes.
 
+### A33 HTTP cache contract (spec `+wit/specs/arr/caching/`)
+
+- Every row of the spec's contract table holds on the production image, asserted
+  by the CI header-matrix test (`scripts/test-image.sh` host or vitest):
+  public pages `Cache-Control` per rendering strategy, media fingerprinted URLs
+  immutable / transitional 1h revalidating, feeds and sitemap per their classes,
+  preview/review/publish/admin never cached, `_next/static` `immutable`. (A-SC-002)
+- Publishing a document makes the change visible on the affected document page,
+  indexes, feeds and sitemap within 5 minutes (sitemap 1h) — demonstrably
+  without a restart. (A-SC-001)
+- Conditional `GET` with a matching validator on media/feed routes answers `304`
+  without body bytes; validators change exactly when content changes. (A-SC-004)
+- Requests with admin session or draft cookies never receive shared-cacheable or
+  stale responses; `Set-Cookie` never appears on cacheable responses. (A-SC-003)
+- arr adds no application-level `Vary`; framework RSC variance is documented. (A-NFR-001)
+- Legacy media URLs without fingerprint keep serving the current file content. (A-FR-007)
+
+### A34 Webapp performance budgets (spec `+wit/specs/arr/webapp/`)
+
+- Route types stay within round-trip budgets on a cache-miss render at reference
+  production volume ×10: document page 6, blog index 8, homepage 1, feed 4,
+  sitemap 10 — measured by the instrumented helpers in CI. (A-SC-001, A-SC-004)
+- No request-serving code path uses unpaginated full-collection scans
+  (`pagination: false` equivalents); the CI static gate fails on new occurrences
+  and on serial per-item awaits in converters. (A-SC-002)
+- Derived data (collectionLangs, tag rankings, alternates, agent profiles, link
+  previews) is not recomputed per request; a publish event is the only trigger
+  that refreshes it. (A-SC-003)
+- Conditional `GET` answers `304` without a full render — validator derivation
+  cost is demonstrably below full-render cost. (A-SC-005)
+- Initial client JS for document/blog routes ≤ 200 KB compressed; reveal.js and
+  mermaid load on demand only — missing their CSS on non-presentation pages is
+  fixed. (A-SC-006)
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`
