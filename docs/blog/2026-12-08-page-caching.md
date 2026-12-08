@@ -45,4 +45,4 @@ the consent decision is evaluated where the consent cookie is readable
 anyway. No analytics script ever loads without consent — unchanged.
 
 The full comparison measurements are documented under
-[Performance testing](/docs/performance-testing).
+[Performance testing](/dev/performance-testing).

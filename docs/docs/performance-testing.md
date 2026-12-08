@@ -11,12 +11,12 @@ before/after comparison protocol.
 **Server layer — instrumented round trips.** `src/lib/payload.ts` wraps
 Payload data access with counters (`runWithMetrics`): how many database
 round trips and rows a code path costs. Integration tests assert on these
-directly (e.g. a document with 20 link previews resolves in at most 2
+directly (for example a document with 20 link previews resolves in at most 2
 queries). This layer proves efficiency per render and is the primary
 evidence for the `+wit/specs/arr/webapp` budgets.
 
 **User-facing layer — lab page speed.** The `webtests` runner (in the
-`wit_pytools` repository, nothing to install in arr) wraps sitespeed.io
+`wit_pytools` repository, nothing to install in ARR) wraps sitespeed.io
 and Lighthouse: repeated throttled page loads with per-page medians of
 LCP, FCP, CLS, TBT, TTFB, page weight and request count. This layer
 proves what a visitor actually gets — and it is the before/after evidence

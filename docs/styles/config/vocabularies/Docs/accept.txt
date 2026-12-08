@@ -12,3 +12,9 @@ browsable
 [Ss]tyleguide
 vhost
 workdir
+prerendering
+uncached
+postgres
+sitespeed
+webapp
+diffable
