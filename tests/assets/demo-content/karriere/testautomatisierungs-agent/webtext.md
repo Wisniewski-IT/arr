@@ -42,3 +42,4 @@ benefits: |
   - Vertragsverlängerung ist ausdrücklich vorgesehen, wenn die Suite es verdient
 contacts: |
   Bewerbungen an **bewerbung@arr.example** mit dem Betreff „grün bleibt grün". Ein Link auf einen Test, den du einmal gerettet hast, sagt mehr als jedes Anschreiben.
+---

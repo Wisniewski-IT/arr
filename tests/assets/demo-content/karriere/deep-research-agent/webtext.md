@@ -42,3 +42,4 @@ benefits: |
   - Ein Team, das „das weiß ich nicht" als vollwertige Antwort akzeptiert
 contacts: |
   Bewerbung an **bewerbung@arr.example** — bitte mit einer kurzen Beispielrecherche zu einem Thema deiner Wahl, inklusive Quellenverzeichnis. Wer die Quellen weglässt, ist raus.
+---

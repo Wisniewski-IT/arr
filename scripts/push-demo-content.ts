@@ -241,7 +241,7 @@ async function collectAndUpload(markdown: string): Promise<string> {
 
 // ------------------------------------------------------------- upserts
 async function upsertByPath(
-  collection: 'pages' | 'posts',
+  collection: 'jobs' | 'pages' | 'posts',
   routePath: string,
   data: Record<string, unknown>,
 ) {
@@ -378,7 +378,42 @@ for (const file of files) {
   const { data: fm, body } = parseWebtext(file)
   const markdownRaw = await collectAndUpload(body.trim())
 
-  if (segments[0] === 'blog' || segments[1] === 'blog') {
+  if (segments[0] === 'karriere') {
+    // jobs demo content (spec +wit/specs/arr/jobs/): structured fields
+    // come from frontmatter, the five rich-text sections are pushed as
+    // markdown into the `<name>Raw` fields and converted server-side by
+    // the markdownToSections hook.
+    const sections: Record<string, unknown> = {}
+    for (const key of ['description', 'responsibilities', 'qualifications', 'benefits', 'contacts']) {
+      const md = str(fm[key])
+      if (md) {
+        sections[`${key}Raw`] = await collectAndUpload(md.trim())
+      }
+    }
+    const kind = await upsertByPath('jobs', routePath, {
+      title: str(fm.title) ?? slug,
+      slug,
+      path: routePath,
+      employmentType: strArray(fm.employmentType),
+      employmentBeginning: str(fm.employmentBeginning),
+      employmentDuration: str(fm.employmentDuration),
+      industry: str(fm.industry),
+      jobLocation: fm.jobLocation,
+      workHours: str(fm.workHours),
+      baseSalary: fm.baseSalary,
+      datePosted: str(fm.datePosted),
+      validThrough: str(fm.validThrough),
+      hiringOrganization: fm.hiringOrganization,
+      applicationEmail: str(fm.applicationEmail),
+      categories: strArray(fm.categories),
+      meta: { description: str(fm.meta_description) },
+      ...sections,
+      sourcePath: rel,
+      sourceRepo: SOURCE_REPO,
+      _status: 'published',
+    })
+    bump('jobs', kind)
+  } else if (segments[0] === 'blog' || segments[1] === 'blog') {
     const kind = await upsertByPath('posts', routePath, {
       title: str(fm.title) ?? slug,
       slug,
