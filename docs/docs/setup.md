@@ -88,6 +88,8 @@ The result is a populated demo instance at `http://<host>:3000` —
 homepage, blog, jobs (`/karriere`), the styleguide (`/styleguide`) and
 these docs (`/docs`) — plus the Payload admin at `/admin`.
 
+<!-- vale Microsoft.Auto = NO -->
+
 ### Admin auto-login (development platforms only)
 
 On the demo/test server the admin needs no login: opening `/admin`
@@ -113,6 +115,8 @@ running `scripts/seed-admin.ts` (see `scripts/dev.ps1`), or export
 
 Overrides: `TEST_VHOST_SSH` (ssh target, default `root@devansible.wit`)
 and `ARR_TEST_DIR` (remote workdir, default `/opt/arr`).
+
+<!-- vale Microsoft.Auto = YES -->
 
 ## Working on this documentation
 

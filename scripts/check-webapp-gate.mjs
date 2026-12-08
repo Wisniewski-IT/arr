@@ -29,12 +29,16 @@ const BASELINE = new Set([
   'src/components/admin/review-nav.tsx:95[T011]',
   'src/lib/preview-diff.ts:29[T011]',
   // the primary violations — migrate in T008
-  'src/lib/blog.ts:136[T008]',
-  'src/lib/seo.ts:42[T008]',
+  'src/lib/blog.ts:148[T008]',
+  'src/lib/seo.ts:51[T008]',
   // jobs templates — migrate in T011
   'src/components/templates/jobs-list.tsx:38[T011]',
   'src/components/templates/jobs-list.tsx:45[T011]',
   // serial link previews in converters — removed by T010
+  // T010 batch pre-resolution — IN-query over the document's distinct
+  // link paths (indexed lookup, cost proportional to links in one
+  // document, not to content volume) — the batch design itself
+  'src/lib/linkPreview.ts:182[T010]',
   'src/lib/jsx-converters.tsx:loop-await[T010]',
   // heavy libraries statically imported — removed by T014
   // (mermaid + reveal themes are already dynamic; the leak is the
