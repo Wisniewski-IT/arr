@@ -36,3 +36,8 @@ export const invalidateDerivedAfterDelete: (tags: string[]) => CollectionAfterDe
 
 export const postsDerivedTags = [collectionLangsTag('posts'), postFilterTermsTag]
 export const pagesDerivedTags = [collectionLangsTag('pages')]
+// jobs invalidation is forward-looking per the spec register (alternates
+// derivation triggers on pages/posts/jobs writes): no jobs-derived entry
+// exists yet — when the alternates migration completes (webapp T012),
+// the wiring is already correct.
+export const jobsDerivedTags = [collectionLangsTag('jobs')]

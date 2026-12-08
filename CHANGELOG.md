@@ -15,6 +15,14 @@ release.
 - feat: chevron-left control beside the docs ARR logo — returns from `/docs`
   to the public frontend `/`; the docs logo itself still opens the docs landing
   page
+- perf: batched link previews — documents with `{preview}` links now
+  resolve all previews in at most two queries regardless of link count
+  (was: up to two per link, serial); render entries go through the new
+  RichContent wrapper (arr/webapp T010)
+- fix: derived-cache correctness review — invalidation uses blocking
+  `{ expire: 0 }` revalidation (the 'max' profile served stale data on the
+  read after publish); 24 h TTL fallback per arr/caching A-FR-004; jobs
+  hooks wired; test suite insulated against the dev auto-login auth bypass
 - perf: derived-data register for blog/seo scans — `collectionLangs` and
   post filter-term rankings now serve published reads from the framework
   cache (`unstable_cache` + group tags) instead of scanning collections on

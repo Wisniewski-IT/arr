@@ -10,7 +10,7 @@ import { revalidateTag } from 'next/cache'
 // `derived:*` tags cover the write-time-derived register entries
 // (+wit/specs/arr/webapp WEBAPP-FR-004): request paths read the cached
 // derivation instead of scanning source collections.
-export const collectionLangsTag = (collection: 'pages' | 'posts') =>
+export const collectionLangsTag = (collection: 'pages' | 'posts' | 'jobs') =>
   `derived:collection-langs:${collection}`
 
 export const postFilterTermsTag = 'derived:post-filter-terms'
@@ -27,7 +27,14 @@ const isMissingCache = (error: unknown) =>
 export function invalidateTags(tags: string[]): void {
   for (const tag of tags) {
     try {
-      revalidateTag(tag, 'max')
+      // { expire: 0 } — blocking revalidate, not the 'max' profile: 'max'
+      // serves STALE content on the read after publish while revalidating
+      // in the background (one-year window per the Next 16 docs), which
+      // breaks write-then-inspect freshness for derived data. Derived
+      // recomputation is a single bounded scan, so correctness costs
+      // nothing. Route-level invalidation (caching T008/T009) may pick a
+      // different profile per group when it lands.
+      revalidateTag(tag, { expire: 0 })
     } catch (error) {
       if (!isMissingCache(error)) {
         console.warn(`[cache] revalidateTag failed for "${tag}"`, error)

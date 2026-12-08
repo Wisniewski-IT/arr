@@ -1,4 +1,3 @@
-import { RichText } from '@payloadcms/richtext-lexical/react'
 import React from 'react'
 
 import type { Job } from '@/payload-types'
@@ -8,7 +7,7 @@ import {
   jobLocationLabel,
   jobToJsonLd,
 } from '@/lib/jobs'
-import { jsxConverters } from '@/lib/jsx-converters'
+import { RichContent } from '@/lib/jsx-converters'
 import { getSiteUrl } from '@/lib/site'
 import { jobsPluginOptions } from '@/plugins/jobs'
 
@@ -28,7 +27,7 @@ const section = (
   job[name] ? (
     <section className={`job-detail__${name}`}>
       <h2>{label}</h2>
-      <RichText converters={jsxConverters} data={job[name]!} />
+      <RichContent data={job[name]!} />
     </section>
   ) : null
 

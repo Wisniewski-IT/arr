@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation.js'
-import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import React from 'react'
 
@@ -10,7 +9,7 @@ import { DraftBanner } from '@/components/draft-banner'
 import { JobDetailTemplate } from '@/components/templates/job-detail'
 import { JobsListFallback } from '@/components/templates/jobs-list'
 import { renderTemplate } from '@/components/templates/registry'
-import { jsxConverters } from '@/lib/jsx-converters'
+import { RichContent } from '@/lib/jsx-converters'
 import { withPublishedWordDiff } from '@/lib/preview-diff'
 import { getRequestDraft } from '@/lib/review'
 import { docAlternates } from '@/lib/seo'
@@ -147,7 +146,7 @@ export default async function SitePage({ params, searchParams }: Props) {
   return (
     <>
       {renderTemplate(previewDoc, (data) =>
-        data ? <RichText converters={jsxConverters} data={data} /> : null,
+        data ? <RichContent data={data} /> : null,
       query)}
       <DraftBanner collection="pages" doc={doc} from={from} />
     </>
