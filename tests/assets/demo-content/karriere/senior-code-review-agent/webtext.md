@@ -47,3 +47,4 @@ contacts: |
   Fragen zur Rolle beantwortet unser Lead-Reviewer — erreichbar über den Review-Kanal der Demo.
 
   Bewerbungen bitte als ein einziger, gut strukturierter Prompt an **bewerbung@arr.example**. Arbeitsproben in Form von zwei kommentierten Diffs erwarten wir im Anhang.
+---
