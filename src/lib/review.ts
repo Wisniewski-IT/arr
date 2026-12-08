@@ -34,16 +34,17 @@ export async function getViewer(): Promise<null | TypedUser> {
 export const isEditor = (user: null | TypedUser | undefined) =>
   user?.role === 'editor'
 
-// Draft reads are served in Next Draft Mode (/preview entry) and to any
-// authenticated session — mirrors publishedOrAuthenticated: a logged-in
-// reviewer always sees the latest version, so the draft banner can signal
-// pending content without a Draft Mode cookie.
+// Draft reads are served in Draft Mode. Since the proxy/draft-probe pair
+// (+wit/specs/arr/caching) equips every editor session with the bypass
+// cookie, `draftMode().isEnabled` alone is the correct answer for both
+// audiences — and the ONLY cache-compatible one: the old fallback of
+// auth-checking every request read headers() unconditionally, which opts
+// all renders into dynamic rendering and makes page-level caching
+// impossible. FR-001 is preserved through the bypass, not through a
+// per-render auth lookup.
 export async function getRequestDraft(): Promise<boolean> {
   const { isEnabled } = await draftMode()
-  if (isEnabled) {
-    return true
-  }
-  return Boolean(await getViewer())
+  return isEnabled
 }
 
 export type PendingDoc = {

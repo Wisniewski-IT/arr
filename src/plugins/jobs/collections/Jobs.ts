@@ -77,8 +77,8 @@ export const Jobs: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(jobsDerivedTags)],
-    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(jobsDerivedTags)],
+    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(jobsDerivedTags, 'jobs')],
+    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(jobsDerivedTags, 'jobs')],
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToSections(MARKDOWN_SECTIONS)],
     beforeChange: [enforceEditorPublish],

@@ -10,6 +10,7 @@ import {
 import { RichContent } from '@/lib/jsx-converters'
 import { getSiteUrl } from '@/lib/site'
 import { jobsPluginOptions } from '@/plugins/jobs'
+import { JobAppliedOrForm } from './job-applied.client'
 
 // T008/T009/T014 — public job detail (spec +wit/specs/arr/jobs/,
 // FR-008/FR-009, NFR-001/NFR-004). Renders populated sections only, the
@@ -33,10 +34,8 @@ const section = (
 
 export const JobDetailTemplate = async ({
   job,
-  applied,
 }: {
   job: Job
-  applied?: boolean
 }) => {
   const baseUrl = await getSiteUrl()
   const jsonLd = jobToJsonLd(job, { baseUrl })
@@ -94,11 +93,8 @@ export const JobDetailTemplate = async ({
 
       <section className="job-detail__apply" id="bewerbung">
         <h2>Bewerben</h2>
-        {applied ? (
-          <p className="job-detail__applied" role="status">
-            Vielen Dank — Ihre Bewerbung ist eingegangen.
-          </p>
-        ) : (
+        {/* applied state resolved client-side — see JobAppliedOrForm */}
+        <JobAppliedOrForm>
           <form
             action={jobsPluginOptions.applyPath}
             encType="multipart/form-data"
@@ -143,7 +139,7 @@ export const JobDetailTemplate = async ({
             </p>
             <button type="submit">Bewerbung senden</button>
           </form>
-        )}
+        </JobAppliedOrForm>
       </section>
     </article>
   )

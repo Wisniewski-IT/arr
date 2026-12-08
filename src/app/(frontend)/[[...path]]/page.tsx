@@ -66,6 +66,24 @@ const findJob = cache(async (route: string, draft: boolean) => {
   return docs[0] as Job | undefined
 })
 
+// ISR with a 24 h TTL backstop (staleness budget, +wit/specs/arr/caching):
+// publish-driven revalidatePath invalidation is the primary freshness
+// mechanism; the TTL only bounds staleness when invalidation misses.
+// Renders that use Request-time APIs (filtered listing branches) stay
+// dynamic regardless — the export is inert for them.
+export const revalidate = 86400
+
+// Runtime ISR registration (+wit/specs/arr/caching): without a
+// generateStaticParams export, Next classifies the segment as a dynamic
+// function route and on-demand renders are never cached (docs:
+// generate-static-params "all paths at runtime"). The list is empty
+// because content is pushed at runtime — no database exists at build
+// time. dynamicParams stays true: every content path generates on first
+// hit and serves from cache afterwards.
+export async function generateStaticParams() {
+  return []
+}
+
 export async function generateMetadata({ params }: Props) {
   const { path = [] } = await params
   const draft = await getRequestDraft()
@@ -94,13 +112,19 @@ export async function generateMetadata({ params }: Props) {
   }
 }
 
+// Page-level caching (+wit/specs/arr/caching): `searchParams` is a
+// Request-time API — merely awaiting it opts the render into dynamic
+// rendering. The resolution is therefore branch-local: query-driven
+// listing views (lang blogs, jobs list, filterable templates) resolve it
+// and stay dynamic by design; plain content renders never touch it and
+// remain ISR-cacheable. Draft renders are cache-bypassed by the framework
+// anyway, so `from` (a review-flow param) resolves only in draft context.
 export default async function SitePage({ params, searchParams }: Props) {
   const { path = [] } = await params
-  const query = await searchParams
-  const { applied, from, page, tags } = query
   const draft = await getRequestDraft()
 
   if (isLangBlogPath(path)) {
+    const { from, page, tags } = await searchParams
     return (
       <LangBlog
           draft={draft}
@@ -122,7 +146,9 @@ export default async function SitePage({ params, searchParams }: Props) {
       jobsPluginOptions.enabled !== false &&
       route === jobsPluginOptions.basePath
     ) {
-      const fallback = await JobsListFallback({ searchParams: query })
+      const fallback = await JobsListFallback({
+        searchParams: await searchParams,
+      })
       if (fallback) {
         return fallback
       }
@@ -138,14 +164,19 @@ export default async function SitePage({ params, searchParams }: Props) {
       'qualifications',
       'responsibilities',
     ])
+    const from = draft ? (await searchParams).from : undefined
     return (
       <>
-        <JobDetailTemplate applied={applied === '1'} job={previewJob} />
+        <JobDetailTemplate job={previewJob} />
         <DraftBanner collection="jobs" doc={job} from={from} />
       </>
     )
   }
 
+  // filterable templates (jobs-list) are query-driven — dynamic by design;
+  // every other template renders without ever resolving searchParams.
+  const query = doc.template === 'jobs-list' ? await searchParams : undefined
+  const from = draft ? (await searchParams).from : undefined
   const previewDoc = await withPublishedWordDiff('pages', doc, ['content'])
   return (
     <>

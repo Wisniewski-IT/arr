@@ -44,6 +44,45 @@ async function loadNextCache(): Promise<NextCache | null> {
   return nextCache
 }
 
+// Route-level invalidation (arr/caching T009): publish/unpublish/delete
+// invalidates the document's own route plus its dependency group — index
+// listings, feeds and the sitemap. Same lazy-import constraint and
+// failure semantics as invalidateTags: outside the server it is a
+// semantic no-op, genuine failures warn without breaking the write.
+export async function invalidatePaths(paths: string[]): Promise<void> {
+  const cache = await loadNextCache()
+  if (!cache) {
+    return
+  }
+  for (const path of paths) {
+    try {
+      // revalidatePath marks the entry stale; regeneration is lazy on the
+      // next visit — write cost stays constant regardless of group size.
+      cache.revalidatePath(path)
+    } catch (error) {
+      if (!isMissingCache(error)) {
+        console.warn(`[cache] revalidatePath failed for "${path}"`, error)
+      }
+    }
+  }
+}
+
+// The invalidation dependency group for a document path: the document
+// route itself, the index listings that can reference it, the feeds and
+// the sitemap. Lang-tree posts invalidate only their own tree's index.
+export function dependencyGroup(collection: 'jobs' | 'pages' | 'posts', docPath: string): string[] {
+  const group = [docPath]
+  if (collection === 'posts') {
+    const blogIndex = docPath.match(/^\/((?:[a-z]{2}\/)?blog)\//)?.[1]
+    group.push(`/${blogIndex ?? 'blog'}`, '/rss.xml', '/atom.xml', '/index.xml', '/feed')
+  }
+  if (collection === 'jobs') {
+    group.push('/karriere')
+  }
+  group.push('/sitemap.xml')
+  return [...new Set(group)]
+}
+
 export async function invalidateTags(tags: string[]): Promise<void> {
   const cache = await loadNextCache()
   if (!cache) {

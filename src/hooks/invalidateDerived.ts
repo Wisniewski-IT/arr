@@ -1,6 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'payload'
 
-import { collectionLangsTag, invalidateTags, postFilterTermsTag } from '../lib/cache-tags'
+import { collectionLangsTag, dependencyGroup, invalidatePaths, invalidateTags, postFilterTermsTag } from '../lib/cache-tags'
 
 // Write-time invalidation for the derived register (+wit/specs/arr/webapp
 // T007, arr/caching T009): publish/unpublish/delete of a document
@@ -16,20 +16,43 @@ type VersionedDoc = { _status?: string | null }
 const touchesPublished = (doc?: VersionedDoc | null, previousDoc?: VersionedDoc | null) =>
   doc?._status === 'published' || previousDoc?._status === 'published'
 
-export const invalidateDerivedAfterChange: (tags: string[]) => CollectionAfterChangeHook =
-  (tags) =>
+export const invalidateDerivedAfterChange: (
+  tags: string[],
+  collection?: 'jobs' | 'pages' | 'posts',
+) => CollectionAfterChangeHook =
+  (tags, collection) =>
   async ({ doc, previousDoc }) => {
     if (touchesPublished(doc, previousDoc)) {
-      await invalidateTags(tags)
+      const pathGroup = collection && typeof doc?.path === 'string'
+        ? dependencyGroup(collection, doc.path)
+        : []
+      // previous path too when the route moved (path edit on publish)
+      const previousPath = (previousDoc as { path?: unknown } | undefined)?.path
+      if (collection && typeof previousPath === 'string' && previousPath !== doc.path) {
+        pathGroup.push(...dependencyGroup(collection, previousPath))
+      }
+      await Promise.all([
+        invalidateTags(tags),
+        pathGroup.length ? invalidatePaths([...new Set(pathGroup)]) : Promise.resolve(),
+      ])
     }
     return doc
   }
 
-export const invalidateDerivedAfterDelete: (tags: string[]) => CollectionAfterDeleteHook =
-  (tags) =>
+export const invalidateDerivedAfterDelete: (
+  tags: string[],
+  collection?: 'jobs' | 'pages' | 'posts',
+) => CollectionAfterDeleteHook =
+  (tags, collection) =>
   async ({ doc }) => {
     if (touchesPublished(doc)) {
-      await invalidateTags(tags)
+      const pathGroup = collection && typeof doc?.path === 'string'
+        ? dependencyGroup(collection, doc.path)
+        : []
+      await Promise.all([
+        invalidateTags(tags),
+        pathGroup.length ? invalidatePaths(pathGroup) : Promise.resolve(),
+      ])
     }
     return doc
   }

@@ -5,7 +5,20 @@ templates, collections, config (`src/`, `next.config.ts`, `package.json`,
 `Dockerfile`, …). Anything listed here goes live only after an image
 rebuild + redeploy. Content, theme and structure pushes are not tracked.
 
-Add entries under `## Unreleased`; move them into a dated section on
+Add entries under `## Unreleased
+
+### Performance
+
+- ISR page caching on content routes: pages, job details and blog
+  articles now serve cached renders (`s-maxage=86400,
+  stale-while-revalidate`) — first hit renders, subsequent hits are
+  served from cache (~10-60x faster measured on the production image).
+  Publish hooks invalidate affected paths; editor sessions bypass all
+  cache layers via Draft Mode. Requires `SITE_URL` configured, otherwise
+  renders stay uncached. Consent-gated analytics injection moved to the
+  browser so renders carry no per-visitor variance
+  (+wit/specs/arr/caching/).
+`; move them into a dated section on
 release.
 
 ## Unreleased

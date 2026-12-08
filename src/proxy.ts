@@ -1,37 +1,39 @@
-import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
 
-// Payload buffers JSON request bodies unbounded before access control
-// (addDataAndFileToRequest -> req.text()). Reject oversized bodies here;
-// proxyClientMaxBodySize in next.config.ts additionally caps the actual
-// stream for chunked requests without Content-Length. Multipart media
-// uploads stream through Payload's file handler instead — they get a
-// higher ceiling than JSON bodies.
-const MAX_JSON_BODY = 1_048_576
-const MAX_UPLOAD_BODY = 8_388_608
-
+// Editor-bypass enforcement (+wit/specs/arr/caching, preview-confirm
+// FR-001): page renders are ISR-cached for anonymous visitors, but an
+// editor session MUST always see draft content. The framework mechanism
+// is the Draft Mode bypass cookie — requests carrying it skip every cache
+// layer. An editor who logs in via /admin does not automatically have it,
+// so the first frontend request carrying a payload-token without the
+// bypass cookie is redirected once through /draft-probe, which performs
+// the real auth check and either enables Draft Mode (editor) or sets a
+// session-scoped probe marker (anyone else — prevents redirect loops).
+//
+// Cookie presence is the only signal here — no validation in the proxy
+// (per the proxy guide: optimistic checks only, no slow data access).
 export function proxy(request: NextRequest) {
-  const length = Number(request.headers.get('content-length') ?? 0)
-  const isUpload = request.headers
-    .get('content-type')
-    ?.startsWith('multipart/form-data')
-  const max = isUpload ? MAX_UPLOAD_BODY : MAX_JSON_BODY
-  if (Number.isFinite(length) && length > max) {
-    return new NextResponse('Payload Too Large', { status: 413 })
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return NextResponse.next()
   }
-  const response = NextResponse.next()
-  // Media files carry no cache headers from Payload — without them every
-  // page load re-downloads. Content changes get fresh filenames (Payload
-  // dedupes to name-1.ext), so long immutable caching is safe.
-  if (request.nextUrl.pathname.startsWith('/api/media/file/')) {
-    response.headers.set(
-      'Cache-Control',
-      'public, max-age=31536000, immutable',
-    )
+  const hasToken = request.cookies.has('payload-token')
+  const hasBypass = request.cookies.has('__prerender_bypass')
+  const probed = request.cookies.has('editor-probe')
+  if (!hasToken || hasBypass || probed) {
+    return NextResponse.next()
   }
-  return response
+  const back = request.nextUrl.pathname + request.nextUrl.search
+  const url = request.nextUrl.clone()
+  url.pathname = '/draft-probe'
+  url.search = `?back=${encodeURIComponent(back)}`
+  return NextResponse.redirect(url)
 }
 
 export const config = {
-  matcher: ['/api/:path*'],
+  matcher: [
+    // frontend pages only — never the api, admin, preview/probe endpoints
+    // themselves, media, docs assets or framework internals.
+    '/((?!api|admin|draft-probe|preview|_next|docs|media|.*\..*).*)',
+  ],
 }

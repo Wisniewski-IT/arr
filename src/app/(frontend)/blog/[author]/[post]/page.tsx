@@ -21,6 +21,18 @@ type Props = {
 const findPost = (author: string, post: string, draft: boolean) =>
   getPostByPath(`/blog/${author}/${post}`, draft)
 
+// ISR with a 24 h TTL backstop (staleness budget, +wit/specs/arr/caching):
+// publish-driven revalidatePath invalidation is the primary freshness
+// mechanism; the TTL only bounds staleness when invalidation misses.
+// Renders that use Request-time APIs (filtered listing branches) stay
+// dynamic regardless — the export is inert for them.
+export const revalidate = 86400
+
+// Runtime ISR registration — see the catch-all page for rationale.
+export async function generateStaticParams() {
+  return []
+}
+
 export async function generateMetadata({ params }: Props) {
   const { author, post } = await params
   const draft = await getRequestDraft()
@@ -40,8 +52,11 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function BlogPost({ params, searchParams }: Props) {
   const { author, post } = await params
-  const { from } = await searchParams
   const draft = await getRequestDraft()
+  // `from` is a review-flow param — draft renders are cache-bypassed
+  // anyway, so searchParams resolves only in draft context; the published
+  // render must not touch the Request-time API (arr/caching).
+  const from = draft ? (await searchParams).from : undefined
   const doc = await findPost(author, post, draft)
   if (!doc) {
     notFound()
