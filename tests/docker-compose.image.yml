@@ -4,7 +4,7 @@ services:
       context: ..
     image: ${PAYLOAD_IMAGE_UNDER_TEST:-arr:image-test}
     ports:
-      - '127.0.0.1:${PAYLOAD_TEST_PORT:-3011}:3000'
+      - '0.0.0.0:${PAYLOAD_TEST_PORT:-3011}:3000'
     environment:
       DATABASE_URL: postgresql://payload_test:payload_test@postgres:5432/payload_test
       PAYLOAD_SECRET: image-test-secret-not-for-production
