@@ -6,13 +6,13 @@ import type { Media, Theme } from '@/payload-types'
 import config from '@/payload.config'
 
 import { ConsentManager } from '@/components/organisms/consent-manager'
+import { GtagLoader } from '@/components/organisms/gtag-loader.client'
 import { mapNavItems, type NavItem } from '@/components/molecules/nav-item'
 import {
   type FooterData,
   SiteFooter,
 } from '@/components/organisms/site-footer'
 import { SiteHeader } from '@/components/organisms/site-header'
-import { ANALYTICS_CATEGORY, hasConsent } from '@/lib/consent'
 import { getRequestDraft } from '@/lib/review'
 
 import 'vanilla-cookieconsent/dist/cookieconsent.css'
@@ -114,12 +114,12 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
     /^(G|GT|AW|DC)-[A-Z0-9]+$/i.test(theme.tracking.google)
       ? theme.tracking.google
       : undefined
-  // D12 hard gate: gtag is emitted only when the visitor's consent
-  // cookie already grants `analytics`; first accept injects the tag
-  // live via ConsentManager, withdrawal reloads
-  const analyticsConsented = gaId
-    ? await hasConsent(ANALYTICS_CATEGORY)
-    : false
+  // D12 hard gate preserved client-side (+wit/specs/arr/caching): the
+  // server render must not read the consent cookie — a cookie read opts
+  // every page into dynamic rendering. GtagLoader evaluates consent in
+  // the browser before injecting anything; first accept still injects
+  // live via ConsentManager, withdrawal reloads.
+  const gtagClientId = gaId
   const privacyPath = theme?.consent?.privacyPath ?? '/datenschutz'
   // dev-only theme variants (empty in production / without biti build)
   const variants = getThemeVariants()
@@ -136,18 +136,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         {theme?.favicon && typeof theme.favicon === 'object'
           ? <link href={(theme.favicon as Media).url ?? ''} rel="icon" />
           : null}
-        {gaId && analyticsConsented ? (
-          <>
-            <Script
-              id="gtag-src"
-              src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-              strategy="afterInteractive"
-            />
-            <Script id="gtag-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${gaId}')`}
-            </Script>
-          </>
-        ) : null}
+        {gtagClientId ? <GtagLoader gaId={gtagClientId} /> : null}
         {theme?.cssLight ? (
           <style dangerouslySetInnerHTML={{ __html: theme.cssLight }} />
         ) : null}

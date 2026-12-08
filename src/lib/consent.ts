@@ -1,27 +1,11 @@
 import { cookies } from 'next/headers'
 
-// vanilla-cookieconsent stores the visitor's choices in a first-party
-// JSON cookie — the same object the lib writes client-side, readable
-// server-side so the SSR pass can decide whether gated scripts may be
-// emitted at all (D12 hard gate).
-export const CONSENT_COOKIE = 'cc_cookie'
-export const ANALYTICS_CATEGORY = 'analytics'
+import {
+  CONSENT_COOKIE,
+  parseConsent,
+} from '@/lib/consent-shared'
 
-const parseConsent = (raw: string | undefined) => {
-  if (!raw) {
-    return undefined
-  }
-  try {
-    const value = JSON.parse(decodeURIComponent(raw)) as {
-      categories?: unknown
-    }
-    return Array.isArray(value?.categories)
-      ? (value.categories as string[])
-      : undefined
-  } catch {
-    return undefined
-  }
-}
+export { ANALYTICS_CATEGORY, CONSENT_COOKIE, parseConsent } from '@/lib/consent-shared'
 
 // True when the consent cookie already grants `category` — treated as
 // no-consent on any parse failure (never emit trackers on doubt).

@@ -40,8 +40,8 @@ export const Posts: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(postsDerivedTags)],
-    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(postsDerivedTags)],
+    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(postsDerivedTags, 'posts')],
+    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(postsDerivedTags, 'posts')],
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToContent],
     beforeChange: [enforceEditorPublish],

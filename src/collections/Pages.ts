@@ -37,8 +37,8 @@ export const Pages: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(pagesDerivedTags)],
-    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(pagesDerivedTags)],
+    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(pagesDerivedTags, 'pages')],
+    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(pagesDerivedTags, 'pages')],
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToContent],
     beforeChange: [enforceEditorPublish],
