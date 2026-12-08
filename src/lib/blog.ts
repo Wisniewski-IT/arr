@@ -1,6 +1,7 @@
 import { postFilterTermsTag } from '@/lib/cache-tags'
 import { cachedDerivation } from '@/lib/derived-cache'
 import { type Where } from 'payload'
+import { cache } from 'react'
 
 import type { Media, Page, Post } from '@/payload-types'
 import config from '@/payload.config'
@@ -179,7 +180,11 @@ export async function getTags(pathPrefix: string, draft: boolean) {
 
 // Optional intro/meta source for a blog index: a `pages` doc at the index
 // path (e.g. /blog or /de/blog) supplies copy above the post list.
-export async function getIntroPage(path: string, draft: boolean) {
+// React cache() — per-request memoization (+wit/specs/arr/webapp T006,
+// A-FR-001): generateMetadata and render share these resolutions within
+// one request; the same-arg find executes once, not twice. No
+// cross-request caching — freshness unaffected.
+export const getIntroPage = cache(async (path: string, draft: boolean) => {
   const payload = await getPayload({ config: await config })
   const { docs } = await payload.find({
     collection: 'pages',
@@ -191,9 +196,9 @@ export async function getIntroPage(path: string, draft: boolean) {
     },
   })
   return docs[0] as Page | undefined
-}
+})
 
-export async function getPostByPath(path: string, draft: boolean) {
+export const getPostByPath = cache(async (path: string, draft: boolean) => {
   const payload = await getPayload({ config: await config })
   const { docs } = await payload.find({
     collection: 'posts',
@@ -205,7 +210,7 @@ export async function getPostByPath(path: string, draft: boolean) {
     },
   })
   return docs[0] as Post | undefined
-}
+})
 
 async function findStructure(name: string, draft: boolean) {
   try {
@@ -225,7 +230,7 @@ async function findStructure(name: string, draft: boolean) {
   }
 }
 
-export async function getAgents(draft: boolean): Promise<AgentProfile[]> {
+export const getAgents = cache(async (draft: boolean): Promise<AgentProfile[]> => {
   const data = (await findStructure('agents', draft)) as
     | { agents?: unknown }
     | unknown[]
@@ -252,7 +257,7 @@ export async function getAgents(draft: boolean): Promise<AgentProfile[]> {
       },
     ]
   })
-}
+})
 
 export async function getAgent(slug: string, draft: boolean) {
   return (await getAgents(draft)).find((agent) => agent.slug === slug)

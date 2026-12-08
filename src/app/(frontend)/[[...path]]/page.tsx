@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation.js'
 
-import React from 'react'
+import React, { cache } from 'react'
 
 import type { Job, Page } from '@/payload-types'
 import config from '@/payload.config'
@@ -29,7 +29,11 @@ type Props = {
   }>
 }
 
-async function findPage(route: string, draft: boolean) {
+// React cache() — per-request memoization (+wit/specs/arr/webapp T006,
+// A-FR-001): generateMetadata and the page render resolve the same
+// document; within one request the find executes once, not twice. No
+// cross-request caching — freshness is unaffected.
+const findPage = cache(async (route: string, draft: boolean) => {
   const payload = await getPayload({ config: await config })
   const { docs } = await payload.find({
     collection: 'pages',
@@ -41,11 +45,11 @@ async function findPage(route: string, draft: boolean) {
     },
   })
   return docs[0] as Page | undefined
-}
+})
 
 // Jobs plugin (spec +wit/specs/arr/jobs/, FR-008): detail routes resolve
 // the same way pages do — by the document's own `path` field.
-async function findJob(route: string, draft: boolean) {
+const findJob = cache(async (route: string, draft: boolean) => {
   if (jobsPluginOptions.enabled === false) {
     return undefined
   }
@@ -60,7 +64,7 @@ async function findJob(route: string, draft: boolean) {
     },
   })
   return docs[0] as Job | undefined
-}
+})
 
 export async function generateMetadata({ params }: Props) {
   const { path = [] } = await params
