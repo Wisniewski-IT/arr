@@ -10,6 +10,10 @@ release.
 
 ## Unreleased
 
+### Performance
+
+- Per-request memoization of document resolutions — `generateMetadata` and the page render no longer run the same find twice within one request (pages, jobs, blog intro/posts, agent profiles).
+
 ### Added
 
 - feat: chevron-left control beside the docs ARR logo — returns from `/docs`
