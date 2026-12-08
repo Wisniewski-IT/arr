@@ -1,0 +1,17 @@
+# w1t.org production — representative page types for the pre/post-ISR
+# comparison. Measured over the public internet from the same machine,
+# before (label w1t-pre-isr) and after deploying the caching image.
+/
+/blog
+/blog/manfred/one-iac-repository
+/blog/trurl/arr-preview-confirm
+/de/blog
+/faq
+/team/crew
+/team/manfred
+/team/workflows
+/karriere
+/contact
+/contact/privacy
+/de
+/de/faq
