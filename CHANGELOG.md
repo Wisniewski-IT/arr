@@ -10,6 +10,11 @@ release.
 
 ## Unreleased
 
+### Fixed
+
+- Production image build: the migration entrypoint bundle broke when collection hooks statically imported `next/cache` — Next server internals cannot be esbuild-bundled or executed outside the Next runtime. `next/cache` is now lazy-loaded at runtime and marked external in the migration bundle.
+
+
 ### Performance
 
 - Per-request memoization of document resolutions — `generateMetadata` and the page render no longer run the same find twice within one request (pages, jobs, blog intro/posts, agent profiles).

@@ -18,18 +18,18 @@ const touchesPublished = (doc?: VersionedDoc | null, previousDoc?: VersionedDoc 
 
 export const invalidateDerivedAfterChange: (tags: string[]) => CollectionAfterChangeHook =
   (tags) =>
-  ({ doc, previousDoc }) => {
+  async ({ doc, previousDoc }) => {
     if (touchesPublished(doc, previousDoc)) {
-      invalidateTags(tags)
+      await invalidateTags(tags)
     }
     return doc
   }
 
 export const invalidateDerivedAfterDelete: (tags: string[]) => CollectionAfterDeleteHook =
   (tags) =>
-  ({ doc }) => {
+  async ({ doc }) => {
     if (touchesPublished(doc)) {
-      invalidateTags(tags)
+      await invalidateTags(tags)
     }
     return doc
   }

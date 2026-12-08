@@ -296,3 +296,6 @@ next-env.d.ts
 # Vale style packages (synced by `vale sync`); keep config/ committed
 /docs/styles/Microsoft/
 /docs/styles/write-good/
+
+# Performance test results
+/perf-results/

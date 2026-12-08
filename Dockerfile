@@ -67,7 +67,7 @@ RUN npx esbuild src/migrations/*.ts \
   --bundle \
   --platform=node \
   --format=esm \
-  --external:sharp \
+  --external:sharp --external:next/cache \
   --banner:js='import { createRequire as __seedCreateRequire } from "module"; const require = __seedCreateRequire(import.meta.url);' \
   --outdir=migrations
 
@@ -75,7 +75,7 @@ RUN npx esbuild scripts/migrate.ts \
   --bundle \
   --platform=node \
   --format=esm \
-  --external:sharp \
+  --external:sharp --external:next/cache \
   --banner:js='import { createRequire as __seedCreateRequire } from "module"; const require = __seedCreateRequire(import.meta.url);' \
   --outfile=migrate.js
 
@@ -83,7 +83,7 @@ RUN npx esbuild scripts/seed-admin.ts \
   --bundle \
   --platform=node \
   --format=esm \
-  --external:sharp \
+  --external:sharp --external:next/cache \
   --banner:js='import { createRequire as __seedCreateRequire } from "module"; const require = __seedCreateRequire(import.meta.url);' \
   --outfile=seed-admin.js
 
