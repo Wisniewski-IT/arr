@@ -12,6 +12,11 @@ import {
   resubmitSitemapAfterChange,
   resubmitSitemapAfterDelete,
 } from '../../../hooks/resubmitSitemap'
+import {
+  invalidateDerivedAfterChange,
+  invalidateDerivedAfterDelete,
+  jobsDerivedTags,
+} from '../../../hooks/invalidateDerived'
 
 import { markdownToSections } from '../hooks/markdownSections'
 
@@ -72,8 +77,8 @@ export const Jobs: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [resubmitSitemapAfterChange],
-    afterDelete: [resubmitSitemapAfterDelete],
+    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(jobsDerivedTags)],
+    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(jobsDerivedTags)],
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToSections(MARKDOWN_SECTIONS)],
     beforeChange: [enforceEditorPublish],

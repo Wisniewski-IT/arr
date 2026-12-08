@@ -7,6 +7,7 @@ import type {
   SerializedTextNode,
   SerializedUploadNode,
 } from '@payloadcms/richtext-lexical'
+import { RichText } from '@payloadcms/richtext-lexical/react'
 import type {
   JSXConverterArgs,
   JSXConvertersFunction,
@@ -21,7 +22,12 @@ import { Figure } from '@/components/molecules/figure'
 import { RichTooltip } from '@/components/organisms/rich-tooltip'
 import { WitSpace, type WitSpaceAuthor } from '@/components/organisms/wit-space'
 import { getAgents, getMediaUrl } from '@/lib/blog'
-import { getLinkPreview } from '@/lib/linkPreview'
+import {
+  collectPreviewHrefs,
+  getLinkPreview,
+  type LinkPreviewStore,
+  warmLinkPreviews,
+} from '@/lib/linkPreview'
 
 // Heading nodes may carry an explicit anchor id (markdown `{#some-id}`,
 // stamped by the markdownToContent hook — see lib/markdownAttributes.ts);
@@ -174,10 +180,13 @@ const WitSpaceScene = async ({
 // editor's newTab flag. `fields.preview` (markdown `{preview}` /
 // `{preview="…"}`) wraps the link in a RichTooltip — `true` fetches the
 // preview from the linked doc, a string is shown verbatim.
-const link = async ({
-  node,
-  nodesToJSX,
-}: JSXConverterArgs<SerializedAutoLinkNode | SerializedLinkNode>) => {
+const link = async (
+  {
+    node,
+    nodesToJSX,
+  }: JSXConverterArgs<SerializedAutoLinkNode | SerializedLinkNode>,
+  previewStore?: LinkPreviewStore,
+) => {
   const children = nodesToJSX({ nodes: node.children })
   let href = node.fields.url ?? ''
   if ('linkType' in node.fields && node.fields.linkType === 'internal') {
@@ -209,7 +218,7 @@ const link = async ({
     return <RichTooltip content={preview}>{anchor}</RichTooltip>
   }
   if (preview === true) {
-    const found = await getLinkPreview(href, await getRequestDraft())
+    const found = await getLinkPreview(href, await getRequestDraft(), previewStore)
     if (found) {
       return (
         <RichTooltip content={found.text} headline={found.headline}>
@@ -221,14 +230,44 @@ const link = async ({
   return anchor
 }
 
-export const jsxConverters: JSXConvertersFunction<DefaultNodeTypes> = ({
-  defaultConverters,
-}) => ({
-  ...defaultConverters,
-  heading,
-  text,
-  upload,
-  autolink: link,
-  link,
-  blocks: { Code, witSpace: WitSpaceScene },
-})
+// Converters are created per render: the factory closes over the batch
+// preview store so the link converter resolves {preview} links without
+// any per-link query. `jsxConverters` (no store) remains for call sites
+// without batching — previews then resolve individually.
+export const createJsxConverters = (
+  previewStore?: LinkPreviewStore,
+): JSXConvertersFunction<DefaultNodeTypes> =>
+  ({ defaultConverters }) => ({
+    ...defaultConverters,
+    heading,
+    text,
+    upload,
+    autolink: (args) => link(args, previewStore),
+    link: (args) => link(args, previewStore),
+    blocks: { Code, witSpace: WitSpaceScene },
+  })
+
+export const jsxConverters: JSXConvertersFunction<DefaultNodeTypes> =
+  createJsxConverters()
+
+// Batched render entry (+wit/specs/arr/webapp T010): pre-scans the document
+// for preview-enabled links and resolves all of them in at most two
+// queries before the first node converts — round trips are independent of
+// the number of {preview} links (A-SC-003). Render RichContent everywhere
+// instead of bare RichText with jsxConverters.
+export const RichContent = async ({
+  data,
+}: {
+  data: Parameters<typeof RichText>[0]['data']
+}) => {
+  const root = data as { root?: { children?: unknown[] } } | null | undefined
+  const children = (root?.root?.children ?? []) as Parameters<
+    typeof collectPreviewHrefs
+  >[0]
+  const hrefs = collectPreviewHrefs(children)
+  const previewStore: LinkPreviewStore = new Map()
+  if (hrefs.length) {
+    await warmLinkPreviews(hrefs, await getRequestDraft(), previewStore)
+  }
+  return <RichText converters={createJsxConverters(previewStore)} data={data} />
+}

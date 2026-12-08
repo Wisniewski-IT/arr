@@ -22,7 +22,11 @@ export async function cachedDerivation<T>(
     return fn()
   }
   try {
-    const result = await unstable_cache(fn, keyParts, { tags })()
+    // revalidate: TTL fallback per arr/caching A-FR-004 — if tag
+    // invalidation ever misses (direct-DB write, script-process write,
+    // failed revalidation), entries still expire within the spec's 24 h
+    // framework backstop instead of serving stale data forever.
+    const result = await unstable_cache(fn, keyParts, { tags, revalidate: 86400 })()
     cacheAvailable = true
     return result
   } catch (error) {

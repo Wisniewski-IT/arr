@@ -1,4 +1,3 @@
-import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import type { Page, Post } from '@/payload-types'
 import type { AgentProfile, AgentRef } from '@/lib/blog'
@@ -9,7 +8,7 @@ import {
   pickFeaturedPost,
 } from '@/lib/blog'
 import { stripMarkdownAttributes } from '@/lib/markdownAttributes'
-import { jsxConverters } from '@/lib/jsx-converters'
+import { RichContent } from '@/lib/jsx-converters'
 
 import { asSlideOptions } from '@/lib/slides'
 
@@ -70,7 +69,7 @@ export const BlogIndexView = ({
   return (
     <article className="page blog-index">
       {intro?.content ? (
-        <RichText converters={jsxConverters} data={intro.content} />
+        <RichContent data={intro.content} />
       ) : null}
       {filter?.tags.length ? (
         <BlogTagFilter
@@ -198,7 +197,7 @@ export const PostArticle = ({
         <>
           {cover ? <Figure media={cover} /> : null}
           {doc.content ? (
-            <RichText converters={jsxConverters} data={doc.content} />
+            <RichContent data={doc.content} />
           ) : null}
         </>
       )}
