@@ -1,5 +1,3 @@
-import { revalidateTag } from 'next/cache'
-
 // Cache-tag namespace — Next.js cache tags are arr's surrogate-key
 // mechanism (+wit/specs/arr/caching A-FR-001). Tags are grouped per
 // derivation domain: a write to the source collection invalidates the
@@ -24,7 +22,33 @@ export const postFilterTermsTag = 'derived:post-filter-terms'
 const isMissingCache = (error: unknown) =>
   error instanceof Error && error.message.includes('incrementalCache missing')
 
-export function invalidateTags(tags: string[]): void {
+// `next/cache` must be lazy-loaded: statically importing it pulls Next
+// server internals into any bundling/runtime context that merely loads
+// the Payload config (the migration bundle — esbuild-inlined CJS breaks
+// outside the Next runtime). In the Next server the import resolves
+// natively; in migration/script contexts it either loads harmlessly or
+// rejects — both land in the graceful path below. The import is marked
+// external in the migration bundle (Dockerfile) so it stays a runtime
+// resolution.
+type NextCache = typeof import('next/cache')
+let nextCache: NextCache | null | undefined
+
+async function loadNextCache(): Promise<NextCache | null> {
+  if (nextCache === undefined) {
+    try {
+      nextCache = await import('next/cache')
+    } catch {
+      nextCache = null
+    }
+  }
+  return nextCache
+}
+
+export async function invalidateTags(tags: string[]): Promise<void> {
+  const cache = await loadNextCache()
+  if (!cache) {
+    return
+  }
   for (const tag of tags) {
     try {
       // { expire: 0 } — blocking revalidate, not the 'max' profile: 'max'
@@ -34,7 +58,7 @@ export function invalidateTags(tags: string[]): void {
       // recomputation is a single bounded scan, so correctness costs
       // nothing. Route-level invalidation (caching T008/T009) may pick a
       // different profile per group when it lands.
-      revalidateTag(tag, { expire: 0 })
+      cache.revalidateTag(tag, { expire: 0 })
     } catch (error) {
       if (!isMissingCache(error)) {
         console.warn(`[cache] revalidateTag failed for "${tag}"`, error)
