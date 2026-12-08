@@ -23,6 +23,8 @@ release.
 
 ## Unreleased
 
+## [0.62.0] - 2026-12-08
+
 ### Fixed
 
 - Production image build: the migration entrypoint bundle broke when collection hooks statically imported `next/cache` — Next server internals cannot be esbuild-bundled or executed outside the Next runtime. `next/cache` is now lazy-loaded at runtime and marked external in the migration bundle.
