@@ -20,7 +20,13 @@ export const Link = ({
 }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => {
   const target_ = target ?? (/^https?:\/\//.test(href) ? '_blank' : undefined)
   const rel_ = rel ?? (target_ === '_blank' ? 'noopener noreferrer' : undefined)
-  const Tag = /^https?:\/\//.test(href) ? 'a' : NextLink
+  // fragment-only hrefs never go through client routing: next/link would
+  // intercept the click as a soft navigation and refetch the page's RSC
+  // payload — pointless for a same-page anchor, and harmful when the
+  // refetch resolves differently than the initial render (a draft-only
+  // page refetched without the editor's bypass context soft-navigates
+  // into the anonymous 404). Plain anchors scroll natively.
+  const Tag = /^https?:\/\//.test(href) || href.startsWith('#') ? 'a' : NextLink
   return (
     <Tag
       className={className}
