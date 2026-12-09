@@ -7,7 +7,9 @@ rebuild + redeploy. Content, theme and structure pushes are not tracked.
 
 Add entries under `## Unreleased`.
 
-## Unreleased
+## [Unreleased]
+
+## [0.72.0] - 2026-12-09
 
 ### Added
 
