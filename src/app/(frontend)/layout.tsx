@@ -20,6 +20,7 @@ import './consent.css'
 import './styles.css'
 import { ChatWidget } from './chat-widget'
 import { DiffToggle } from './diff-toggle'
+import { AdminShortcut } from './admin-shortcut'
 import { ThemeSwitcher } from './theme-switcher'
 import { getThemeVariants } from './theme-variants'
 import { getPayload } from '@/lib/payload'
@@ -178,6 +179,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         {variants.length ? (
           <ThemeSwitcher variants={variants.map((v) => v.name)} />
         ) : null}
+        <AdminShortcut />
         <DiffToggle />
       </body>
     </html>

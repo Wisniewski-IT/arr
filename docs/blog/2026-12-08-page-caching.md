@@ -1,6 +1,6 @@
 ---
 slug: page-caching
-title: Page caching — renders once, serves everywhere
+title: Page caching — renders once, serves
 authors: [trurl]
 tags: [release, performance, caching]
 ---

@@ -4,27 +4,3 @@
   flex: 0 0 auto;
   min-width: 0;
 }
-
-.homeLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(var(--padding-padding-28px) * 1px);
-  height: calc(var(--padding-padding-28px) * 1px);
-  margin-right: calc(var(--padding-padding-4px) * 1px);
-  border-radius: calc(var(--radius-radius-sm-2x) * 1px);
-  color: var(--ifm-navbar-link-color);
-  transition: color var(--ifm-transition-fast) var(--ifm-transition-timing-default),
-    background-color var(--ifm-transition-fast) var(--ifm-transition-timing-default);
-}
-
-.homeLink:hover {
-  color: var(--ifm-navbar-link-hover-color);
-  background-color: var(--ifm-menu-color-background-hover);
-  text-decoration: none;
-}
-
-.homeIcon {
-  width: calc(var(--padding-padding-20px) * 1px);
-  height: calc(var(--padding-padding-20px) * 1px);
-}

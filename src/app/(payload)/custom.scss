@@ -13,3 +13,36 @@
     background-color: var(--theme-bg);
   }
 }
+
+// "Back" sits right of the close-menu chevron in the nav header; the
+// text centers itself in the space the chevron leaves behind.
+// payload gives .nav__header width:100vw (meant for the mobile drawer);
+// on desktop the nav is a 275px sidebar, and a viewport-wide header both
+// pushes its contents off-center and overlays the app header as an
+// invisible click-catcher.
+@media (min-width: 1025px) {
+  .nav__header {
+    width: var(--nav-width);
+  }
+}
+
+.nav__header-content {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.nav__back {
+  flex: 1;
+  max-width: calc(var(--base) * 8);
+  margin-inline: auto;
+  text-align: center;
+  color: var(--theme-elevation-800);
+  text-decoration: none;
+  line-height: 1;
+  padding-block: calc(var(--base) * 0.5);
+
+  &:hover {
+    color: var(--theme-elevation-1000);
+  }
+}

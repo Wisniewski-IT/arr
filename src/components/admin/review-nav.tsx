@@ -199,6 +199,10 @@ export const ReviewNav = async (
       <div className={`${baseClass}__header`}>
         <div className={`${baseClass}__header-content`}>
           <NavHamburger baseClass={baseClass} />
+          {/* leaving the admin entirely — plain anchor, full navigation */}
+          <a className={`${baseClass}__back`} href="/" id="nav-website">
+            Homepage
+          </a>
         </div>
       </div>
     </NavWrapper>

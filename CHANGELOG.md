@@ -9,12 +9,29 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+### Added
+
+- Admin nav: "Homepage" link in the nav header next to the close-menu
+  chevron (centered, width-capped, confined to the sidebar width on
+  desktop) — replaces the "Back to Website" entry at the bottom of the
+  nav groups; plain anchor since leaving the admin needs a full
+  navigation
+
+### Fixed
+
+- Docs navbar: removed the duplicate back chevron ("Back to main page")
+  in front of the logo — the "Back to website" navbar item remains
+
 ## [0.73.0] - 2026-12-09
 
 ## [0.72.0] - 2026-12-09
 
 ### Added
 
+- Editor shortcut: triple-clicking the site logo on the homepage within
+  1.5 s navigates to `/admin` (easter-egg pattern — no keyboard or
+  accessibility surface; capture-phase interception keeps normal logo
+  behavior intact for single/double clicks and on all deeper pages)
 - Built-in `/styleguide` route: every site now serves the living
   styleguide (theme colors, typography, elements, component gallery)
   without needing a content page — all values are CSS-var driven, so it
