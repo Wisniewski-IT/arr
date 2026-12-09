@@ -1,6 +1,6 @@
 {
   "name": "arr",
-  "version": "0.73.0",
+  "version": "0.74.0",
   "description": "Payload CMS application image for witconsult.de, deployed via wit.docker_apps",
   "license": "MIT",
   "type": "module",
