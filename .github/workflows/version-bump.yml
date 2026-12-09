@@ -68,5 +68,5 @@ jobs:
           fi
           git add package.json package-lock.json
           git commit -m "chore(release): v${v}"
-          git tag "v${v}"
+          git tag -a "v${v}" -m "v${v}"
           git push origin HEAD:main --follow-tags
