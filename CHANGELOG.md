@@ -5,7 +5,20 @@ templates, collections, config (`src/`, `next.config.ts`, `package.json`,
 `Dockerfile`, …). Anything listed here goes live only after an image
 rebuild + redeploy. Content, theme and structure pushes are not tracked.
 
-Add entries under `## Unreleased
+Add entries under `## Unreleased`.
+
+## Unreleased
+
+### Added
+
+- Built-in `/styleguide` route: every site now serves the living
+  styleguide (theme colors, typography, elements, component gallery)
+  without needing a content page — all values are CSS-var driven, so it
+  always renders in the site's own pushed theme. A content page at
+  `/styleguide` (template `styleguide`) still wins and supplies its
+  intro markdown. Rendered dynamically at runtime — build-time
+  prerendering would freeze the theme logo fixture empty since no
+  database exists at build time.
 
 ### Performance
 

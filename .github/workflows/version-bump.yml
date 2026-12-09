@@ -2,7 +2,15 @@ name: version-bump
 
 # Every push to main is a release: bump package.json/-lock per the
 # conventional-commit level since the last tag, rotate CHANGELOG.md,
-# tag vX.Y.Z and push — the v* tag then triggers the image build.
+# tag vX.Y.Z and push. Release builds (docker image, artifacts) trigger
+# on the v* tag — see the project's build workflow.
+#
+# Inert in repositories without a package.json (knowledge/documentation
+# repos): the job detects the missing file and skips cleanly.
+#
+# Convention: +wit/development/conventions/git.md (conventional commits
+# map to the bump level), changelog format per
+# +wit/common/conventions/changelog.md.
 on:
   push:
     branches: [main]
@@ -18,11 +26,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Skip release commits
+      - name: Skip release commits and non-node repos
         id: check
         run: |
           msg="$(git log -1 --pretty=%s)"
           if [[ "$msg" == chore\(release\)* ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ ! -f package.json ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -61,12 +72,16 @@ jobs:
           npm version "$BUMP" --no-git-tag-version
           v="$(node -p "require('./package.json').version")"
           # Move the accumulated Unreleased entries under the new version
-          # heading (convention: common/conventions/changelog.md)
-          if grep -q '^## Unreleased$' CHANGELOG.md; then
-            sed -i "0,/^## Unreleased$/s//## Unreleased\n\n## [${v}] - $(date +%F)/" CHANGELOG.md
+          # heading (convention: common/conventions/changelog.md). Accepts
+          # both heading forms: '## Unreleased' and '## [Unreleased]'.
+          if grep -qE '^## \[?Unreleased\]?$' CHANGELOG.md; then
+            sed -i -E "0,/^## \[?Unreleased\]?$/s//## [Unreleased]\n\n## [${v}] - $(date +%F)/" CHANGELOG.md
             git add CHANGELOG.md
           fi
           git add package.json package-lock.json
           git commit -m "chore(release): v${v}"
+          # annotated, not lightweight: --follow-tags only pushes
+          # annotated tags; a lightweight tag would stay in the runner
+          # and every future bump would scan the full history again
           git tag -a "v${v}" -m "v${v}"
           git push origin HEAD:main --follow-tags
