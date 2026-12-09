@@ -92,8 +92,6 @@ import {
   TimePicker,
   Timeline,
   Tooltip,
-  WitCube,
-  WitSpaceSmall,
 } from '@/components/organisms'
 
 import { DrawerDemo } from './drawer-demo'
@@ -839,13 +837,5 @@ export const ComponentShowcase = ({ media, themeControls }: { media?: Media | nu
         width: 960,
       }}
     />
-
-    <Heading level={3}>Wit signature (organisms)</Heading>
-    <WitCube size={240} />
-    <WitSpaceSmall size={320} />
-
-    <Paragraph>
-      SiteHeader, SiteFooter and the theme toggle frame this page.
-    </Paragraph>
   </>
 )

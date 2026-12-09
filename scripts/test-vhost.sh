@@ -63,7 +63,7 @@ step "Writing test .env on the vhost (no local secrets are copied)"
 $SSH "$VHOST" "printf 'PAYLOAD_SECRET=test-secret-not-for-production\nDATABASE_URI=postgresql://payload_test:payload_test@postgres:5432/payload_test\n' > '$REMOTE_DIR/.env'"
 
 step "Resetting the test database schema"
-$SSH "$VHOST" "cd '$REMOTE_DIR' && docker compose up -d postgres && docker compose exec -T postgres psql -U payload_test -d payload_test -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'"
+$SSH "$VHOST" "cd '$REMOTE_DIR' && docker compose up -d --wait postgres && docker compose exec -T postgres psql -U payload_test -d payload_test -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'"
 
 step "Applying migrations (prevents parallel schema-push races on a fresh DB)"
 $SSH "$VHOST" "cd '$REMOTE_DIR' && docker compose run --rm payload sh -c 'npm ci && npm run payload -- migrate'"

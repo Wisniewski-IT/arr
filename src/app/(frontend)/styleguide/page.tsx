@@ -21,7 +21,10 @@ import { getRequestDraft } from '@/lib/review'
 // is low-traffic and cheap to render; correctness beats caching here.
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: 'Styleguide' }
+export const metadata = {
+  robots: { follow: false },
+  title: 'Styleguide',
+}
 
 export default async function StyleguidePage() {
   const draft = await getRequestDraft()

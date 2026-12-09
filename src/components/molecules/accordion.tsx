@@ -6,7 +6,7 @@ import { Icon } from '../atoms/icon'
 
 export type AccordionItem = {
   content: React.ReactNode
-  title: string
+  title: React.ReactNode
 }
 
 // Expandable sections — native <details> per item, chevron rotates on
@@ -19,8 +19,8 @@ export const Accordion = ({
   items: AccordionItem[]
 }) => (
   <div className={cx('accordion', className)}>
-    {items.map((item) => (
-      <details className="accordion-item" key={item.title}>
+    {items.map((item, index) => (
+      <details className="accordion-item" key={index}>
         <summary className="accordion-header">
           {item.title}
           <Icon className="accordion-chevron" name="chevron-down" />

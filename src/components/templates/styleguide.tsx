@@ -4,6 +4,7 @@ import React from 'react'
 import type { Media } from '@/payload-types'
 import config from '@/payload.config'
 
+import { Accordion } from '../molecules/accordion'
 import { ColorSwatch } from '../atoms/color-swatch'
 import { Heading } from '../atoms/text'
 import { TypePreview } from '../atoms/type-preview'
@@ -131,16 +132,36 @@ export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) =>
 
       <section className="styleguide-section styleguide-colors">
         <Heading level={2}>Colors</Heading>
-        {COLOR_FAMILIES.map((family) => (
-          <div className="styleguide-swatch-group" key={family.label}>
-            <Heading level={3}>{family.label}</Heading>
-            <div className="styleguide-swatch-grid">
-              {family.tokens.map((token) => (
-                <ColorSwatch key={token} token={token} />
-              ))}
-            </div>
-          </div>
-        ))}
+        <Accordion
+          items={COLOR_FAMILIES.map((family) => {
+            // the family's `-main` token is the representative swatch;
+            // typography colors have none — their `-body` token is the
+            // representative one; anything else falls back to first
+            const main =
+              family.tokens.find((t) => t.endsWith('-main')) ??
+              family.tokens.find((t) => t.endsWith('-body')) ??
+              family.tokens[0]
+            return {
+              content: (
+                <div className="styleguide-swatch-grid">
+                  {family.tokens.map((token) => (
+                    <ColorSwatch key={token} token={token} />
+                  ))}
+                </div>
+              ),
+              title: (
+                <span className="color-swatch">
+                  <span
+                    aria-hidden="true"
+                    className="color-swatch-box"
+                    style={{ background: `var(--${main})` }}
+                  />
+                  {family.label}
+                </span>
+              ),
+            }
+          })}
+        />
       </section>
 
       <section className="styleguide-section styleguide-typography">
