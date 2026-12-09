@@ -199,6 +199,22 @@ hr {
   text-decoration: inherit !important;
 }
 
+/* card headlines and author bylines are text, not links: both anchor
+   (title to the content, author name to the author archive) for
+   clickability, but the design contract is default text color in every
+   state — link, visited and hover alike (the theme colors
+   a/a:visited/a:hover as links; .card a:link above only covers the
+   unvisited state). Same !important specificity pattern as the reveal
+   workaround above. */
+.card-headline-link:link,
+.card-headline-link:visited,
+.card-headline-link:hover,
+.card-subtext a:link,
+.card-subtext a:visited,
+.card-subtext a:hover {
+  color: inherit !important;
+}
+
 .slide-deck {
   position: relative;
   margin: var(--space-md, 1rem) 0;
