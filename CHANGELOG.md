@@ -9,6 +9,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.73.0] - 2026-12-09
+
 ## [0.72.0] - 2026-12-09
 
 ### Added
