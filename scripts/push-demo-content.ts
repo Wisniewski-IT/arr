@@ -349,11 +349,22 @@ const cssDark = readFileSync(
   path.join(REPO_ROOT, 'biti/tokens/build/css/arr-dark.css'),
   'utf8',
 )
-// the arr token build already carries the demo typography; only the
-// uploaded font-face rules are appended here
+// wit-style typography for the demo: the arr token build ships Roboto
+// as the change-font-here placeholder — the demo overrides the three
+// typeface vars with the current wit style (IBM Plex Sans body, Outfit
+// display/heading, matching the wit theme). Values unquoted, exactly as
+// the token build emits them; the font files ship in assets/fonts and
+// are uploaded above, so the faces resolve.
+const typefaceOverrides = `:root{
+--typography-typeface-change-font-here-body: IBM Plex Sans;
+--typography-typeface-change-font-here-display: Outfit;
+--typography-typeface-change-font-here-heading: Outfit;
+}`
+// the arr token build already carries the demo typography apart from
+// the typeface overrides; the uploaded font-face rules are appended here
 const theme: Record<string, unknown> = {
   cssDark,
-  cssLight: `${cssLight}\n${fontRules.join('\n')}`,
+  cssLight: `${cssLight}\n${typefaceOverrides}\n${fontRules.join('\n')}`,
   meta: { siteName: site.site_name, lang: site.lang },
 }
 for (const field of ['logo', 'favicon'] as const) {

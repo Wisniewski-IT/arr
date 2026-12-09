@@ -311,7 +311,9 @@ hr {
 .theme-switcher {
   position: fixed;
   right: var(--space-md, 1rem);
-  bottom: var(--space-md, 1rem);
+  /* 15vh clears the fixed toast zone at the bottom-right (showcase
+     toast fixture, live notifications) instead of overlapping it */
+  bottom: 15vh;
   z-index: 50;
   display: flex;
   align-items: center;
@@ -529,3 +531,8 @@ del:not(.diff-expanded)::before {
   cursor: default;
 }
 
+/* Styleguide — font names in the typography accordion titles stay
+   normal-weight inside the bold summary */
+.styleguide-fontname {
+  font-weight: normal;
+}

@@ -9,6 +9,7 @@ import { ColorSwatch } from '../atoms/color-swatch'
 import { Heading } from '../atoms/text'
 import { TypePreview } from '../atoms/type-preview'
 import { ComponentShowcase } from '../component-showcase'
+import { RichTooltip } from '../organisms/rich-tooltip'
 import type { TemplateProps } from './default'
 
 // Token families as shipped by the biti wit theme build
@@ -115,19 +116,42 @@ const SAMPLE_CHARSET = 'Ää Öö Üü ß Áá Éé Íí Óó Úú Ææ Œœ Å�
 // so the page reflects whichever theme the site pushed. Demo template.
 export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) => {
   let media: Media | null = null
+  let themeCss = ''
+  let siteName: string | undefined
   try {
     const payload = await getPayload({ config: await config })
     const theme = await payload.findGlobal({ slug: 'theme' })
     if (theme?.logo && typeof theme.logo === 'object') {
       media = theme.logo as Media
     }
+    themeCss = typeof theme?.cssLight === 'string' ? theme.cssLight : ''
+    siteName =
+      typeof theme?.meta?.siteName === 'string'
+        ? theme.meta.siteName
+        : undefined
   } catch {
     media = null
   }
 
+  // resolve the concrete font name behind a typeface token from the
+  // pushed theme CSS (`--<token>: IBM Plex Sans`) — undefined when the
+  // theme is unreadable or the token absent
+  // last match wins — the pushed CSS may carry the same var more than
+  // once (theme build plus later overrides), and CSS cascade semantics
+  // give the last declaration precedence
+  const fontName = (token: string) =>
+    [
+      ...themeCss.matchAll(
+        new RegExp(`--${token}:\\s*([^;\\n]+)`, 'g'),
+      ),
+    ]
+      .at(-1)?.[1]?.trim()
+
   return (
     <article className="page styleguide" data-template="styleguide">
-      <Heading level={1}>{page.title}</Heading>
+      <Heading level={1}>
+        {siteName ? `Styleguide for: ${siteName}` : page.title}
+      </Heading>
       {renderBody(page.content)}
 
       <section className="styleguide-section styleguide-colors">
@@ -166,21 +190,113 @@ export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) =>
 
       <section className="styleguide-section styleguide-typography">
         <Heading level={2}>Typography</Heading>
-        {TYPEFACES.map((typeface) => (
-          <div className="styleguide-typeface" key={typeface.family}>
-            <Heading level={3}>{typeface.label}</Heading>
-            <TypePreview family={typeface.family} sample={SAMPLE_ASCII} />
-            <TypePreview family={typeface.family} sample={SAMPLE_CHARSET} />
-          </div>
-        ))}
+        <Accordion
+          items={[
+            {
+              content: (
+                <>
+                  <Heading level={3}>A living document</Heading>
+                  <p>
+                    This styleguide is <strong>generated from the design
+                    tokens</strong> of the site it runs on — nothing here is
+                    a screenshot or a mockup. Every swatch, typeface and
+                    component is rendered live, which means the page is
+                    always <em>exactly</em> as current as the theme itself.
+                  </p>
+                  <p>
+                    The demo site exists to make that tangible. It carries a
+                    small but complete set of content — pages, articles,
+                    jobs and structures — so the templates render{' '}
+                    <RichTooltip
+                      content="Four paragraphs of running text with two heading levels, inline formatting and every list type — rendered in the site typefaces."
+                      headline="Text example"
+                    >
+                      <a href="#text-example">realistic results</a>
+                    </RichTooltip>{' '}
+                    instead of empty shells. When a token changes, the
+                    change is visible here within one publish cycle.
+                  </p>
+                  <Heading level={4}>What the demo covers</Heading>
+                  <p>
+                    The component gallery below exercises every atom,
+                    molecule and organism the template system provides. The
+                    fixtures deliberately use <code>fragment</code> links and
+                    neutral sample data, so exploring the page never
+                    navigates away and never touches real content.
+                  </p>
+                  <ul>
+                    <li>Color tokens, grouped by family</li>
+                    <li>Typography specimens in the site typefaces</li>
+                    <li>
+                      Components from button to slide deck
+                      <ul>
+                        <li>atoms and molecules first</li>
+                        <li>organisms last</li>
+                      </ul>
+                    </li>
+                  </ul>
+                  <Heading level={4}>How to read it</Heading>
+                  <p>
+                    Work through the sections in order, or jump straight to
+                    the component gallery — both approaches work. Because
+                    the same template serves every site, differences between
+                    two installations are <strong>data, not code</strong>. If
+                    you evaluate a theme change, the recommended sequence is:
+                  </p>
+                  <ol>
+                    <li>Check the color families against the brand</li>
+                    <li>Read the typography specimens at real sizes</li>
+                    <li>Scan the components for contrast and spacing</li>
+                  </ol>
+                </>
+              ),
+              title: 'Text example',
+            },
+          ]}
+        />
+        <Accordion
+          items={TYPEFACES.map((typeface) => {
+            const font = fontName(typeface.family)
+            return {
+              content: (
+                <>
+                  <TypePreview family={typeface.family} sample={SAMPLE_ASCII} />
+                  <TypePreview
+                    family={typeface.family}
+                    sample={SAMPLE_CHARSET}
+                  />
+                </>
+              ),
+              title: font ? (
+                <>
+                  {typeface.label}
+                  {': '}
+                  <span className="styleguide-fontname">{font}</span>
+                </>
+              ) : (
+                typeface.label
+              ),
+            }
+          })}
+        />
 
-        <Heading level={3}>Headings</Heading>
-        <Heading level={1}>Heading level 1</Heading>
-        <Heading level={2}>Heading level 2</Heading>
-        <Heading level={3}>Heading level 3</Heading>
-        <Heading level={4}>Heading level 4</Heading>
-        <Heading level={5}>Heading level 5</Heading>
-        <Heading level={6}>Heading level 6</Heading>
+        <Accordion
+          items={[
+            {
+              content: (
+                <>
+                  <Heading level={1}>Heading Level 1</Heading>
+                  <Heading level={2}>Heading Level 2</Heading>
+                  <Heading level={3}>Heading Level 3</Heading>
+                  <Heading level={4}>Heading Level 4</Heading>
+                  <Heading level={5}>Heading Level 5</Heading>
+                  <Heading level={6}>Heading Level 6</Heading>
+                </>
+              ),
+              title: 'Heading Levels',
+            },
+          ]}
+        />
 
         <Heading level={3}>Body text</Heading>
         <p>

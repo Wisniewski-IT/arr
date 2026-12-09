@@ -111,7 +111,12 @@ export const ComponentShowcase = ({ media, themeControls }: { media?: Media | nu
     <Heading level={2}>Heading 2</Heading>
     <Heading level={3}>Heading 3</Heading>
     <Heading level={4}>Heading 4</Heading>
-    <Paragraph>Paragraph — Fließtext mit normalem Satzbild.</Paragraph>
+    <Paragraph>
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+      eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim
+      ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut
+      aliquip ex ea commodo consequat.
+    </Paragraph>
     <Paragraph>
       Badge: <Badge>Neu</Badge> <Badge>SEO</Badge>
     </Paragraph>

@@ -46,7 +46,7 @@ FONT_ARGS_wit := $(FONT_ARGS_plex)
 FONT_ARGS_manni := $(FONT_ARGS_plex)
 FONT_ARGS := $(FONT_ARGS_$(THEME)) $(FONT_VARS_$(THEME))
 
-.PHONY: publish publish-site publish-local dev dev-local preflight tokens theme site sync biti-ports biti-port
+.PHONY: publish publish-site publish-local dev dev-sync dev-local preflight tokens theme site sync biti-ports biti-port
 
 publish:
 ifeq ($(SITE),)
@@ -94,6 +94,14 @@ biti-port:
 dev:
 	bash ./scripts/test-vhost.sh
 	@echo "dev site: http://devansible.wit:3000"
+
+# Fast iteration: sync the working tree onto the running dev site's
+# bind-mounted checkout — next dev hot-reloads, no image build, no
+# pipeline. Requires a running dev site (make dev once first). Use
+# `make dev-sync restart=1` after dependency/config changes; rerun the
+# full `make dev` for schema, token or content changes.
+dev-sync:
+	bash ./scripts/dev-sync.sh $(if $(restart),--restart,)
 
 # Legacy local dev server (hot reload) on localhost:3000 — docker compose
 # when Docker is installed, else a local PostgreSQL + next dev.

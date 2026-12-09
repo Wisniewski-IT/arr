@@ -54,6 +54,7 @@ tar czf - \
   --exclude='./docs/build' \
   --exclude='./docs/.docusaurus' \
   --exclude='./public/docs' \
+  --exclude='./biti/tokens/build' \
   . | $SSH "$VHOST" "rm -rf '$REMOTE_DIR' && mkdir -p '$REMOTE_DIR' && tar xzf - -C '$REMOTE_DIR'"
 
 step "Normalising shell script line endings (Windows checkouts can be CRLF)"
