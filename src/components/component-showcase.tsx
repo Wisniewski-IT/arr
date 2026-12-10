@@ -5,6 +5,7 @@ import type { Media } from '@/payload-types'
 import {
   Avatar,
   Badge,
+  Blockquote,
   Button,
   ColorSwatch,
   Divider,
@@ -18,6 +19,7 @@ import {
   Link,
   Paragraph,
   Progress,
+  Quote,
   RangeSlider,
   Select,
   Skeleton,
@@ -102,9 +104,11 @@ import { SearchDemo } from './search-demo'
 // Renders every atom/molecule/organism with fixture props — shared by the
 // dev-only /components route and the `showcase` template (demo site).
 // `media` is an optional fixture (usually the theme logo).
-export const ComponentShowcase = ({ media, themeControls }: { media?: Media | null; themeControls?: React.ReactNode }) => (
+// The three showcase sections, splittable so the styleguide can put each
+// on its own sub-page; ComponentShowcase composes all three for the
+// dev-only /components route and the showcase template.
+export const ShowcaseAtoms = ({ media }: { media?: Media | null }) => (
   <>
-    {themeControls ? <div className="showcase-themes">{themeControls}</div> : null}
     <Heading level={2}>Atoms</Heading>
 
     <Heading level={3}>Text</Heading>
@@ -120,6 +124,16 @@ export const ComponentShowcase = ({ media, themeControls }: { media?: Media | nu
     <Paragraph>
       Badge: <Badge>Neu</Badge> <Badge>SEO</Badge>
     </Paragraph>
+    <Paragraph>
+      Inline quote: <Quote>tokens are data, not code</Quote> inside the
+      paragraph flow.
+    </Paragraph>
+    <Blockquote cite="arr design docs">
+      <Paragraph>
+        Design tokens are data, not code — the same template renders
+        correctly for every site because each site pushes its own theme.
+      </Paragraph>
+    </Blockquote>
 
     <Heading level={3}>Button</Heading>
     <div className="page-actions">
@@ -225,7 +239,11 @@ export const ComponentShowcase = ({ media, themeControls }: { media?: Media | nu
     ) : (
       <Paragraph>No media fixture (push a theme logo first).</Paragraph>
     )}
+  </>
+)
 
+export const ShowcaseMolecules = ({ media }: { media?: Media | null }) => (
+  <>
     <Heading level={2}>Molecules</Heading>
 
     <Heading level={3}>NavList</Heading>
@@ -417,7 +435,11 @@ export const ComponentShowcase = ({ media, themeControls }: { media?: Media | nu
     ) : (
       <Paragraph>No media fixture (push a theme logo first).</Paragraph>
     )}
+  </>
+)
 
+export const ShowcaseOrganisms = ({ media }: { media?: Media | null }) => (
+  <>
     <Heading level={2}>Organisms</Heading>
 
     <Heading level={3}>CardGrid</Heading>
@@ -523,20 +545,47 @@ export const ComponentShowcase = ({ media, themeControls }: { media?: Media | nu
     <Heading level={3}>DataTable</Heading>
     <DataTable
       columns={[
-        { key: 'name', label: 'Name' },
+        { key: 'name', label: 'Seite' },
+        { key: 'template', label: 'Template' },
         { key: 'status', label: 'Status' },
+        { key: 'updated', label: 'Aktualisiert' },
         { key: 'action', label: 'Aktion' },
       ]}
       rows={[
         {
           action: <Link href="#bearbeiten">Bearbeiten</Link>,
-          name: 'Seite A',
+          name: 'Startseite',
           status: <Badge>Aktiv</Badge>,
+          template: 'landing',
+          updated: '2026-12-01',
         },
         {
           action: <Link href="#bearbeiten">Bearbeiten</Link>,
-          name: 'Seite B',
+          name: 'Leistungen',
+          status: <Badge>Aktiv</Badge>,
+          template: 'features',
+          updated: '2026-11-24',
+        },
+        {
+          action: <Link href="#bearbeiten">Bearbeiten</Link>,
+          name: 'Karriere',
           status: 'Entwurf',
+          template: 'jobs-list',
+          updated: '2026-11-30',
+        },
+        {
+          action: <Link href="#bearbeiten">Bearbeiten</Link>,
+          name: 'Kontakt',
+          status: <Badge>Aktiv</Badge>,
+          template: 'contact',
+          updated: '2026-10-18',
+        },
+        {
+          action: <Link href="#bearbeiten">Bearbeiten</Link>,
+          name: 'Styleguide',
+          status: 'Entwurf',
+          template: 'styleguide',
+          updated: '2026-12-08',
         },
       ]}
     />
@@ -842,5 +891,14 @@ export const ComponentShowcase = ({ media, themeControls }: { media?: Media | nu
         width: 960,
       }}
     />
+  </>
+)
+
+export const ComponentShowcase = ({ media, themeControls }: { media?: Media | null; themeControls?: React.ReactNode }) => (
+  <>
+    {themeControls ? <div className="showcase-themes">{themeControls}</div> : null}
+    <ShowcaseAtoms media={media} />
+    <ShowcaseMolecules media={media} />
+    <ShowcaseOrganisms media={media} />
   </>
 )

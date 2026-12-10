@@ -8,7 +8,12 @@ import { Accordion } from '../molecules/accordion'
 import { ColorSwatch } from '../atoms/color-swatch'
 import { Heading } from '../atoms/text'
 import { TypePreview } from '../atoms/type-preview'
-import { ComponentShowcase } from '../component-showcase'
+import {
+  ShowcaseAtoms,
+  ShowcaseMolecules,
+  ShowcaseOrganisms,
+} from '../component-showcase'
+import { Link } from '../atoms/link'
 import { RichTooltip } from '../organisms/rich-tooltip'
 import type { TemplateProps } from './default'
 
@@ -88,6 +93,152 @@ const COLOR_FAMILIES: { label: string; tokens: string[] }[] = [
     tokens: ['colors-nutral-white-white-main'],
   },
   {
+    label: 'Background fills',
+    tokens: [
+      'background-fill-background-fill-central',
+      'background-fill-background-fill-heart',
+      'background-fill-background-fill-inner',
+      'background-fill-background-fill-middle',
+      'background-fill-background-fill-outermost',
+      'background-fill-background-fill-surface',
+    ],
+  },
+  {
+    label: 'Background strokes',
+    tokens: [
+      'background-stroke-background-stroke-central',
+      'background-stroke-background-stroke-heart',
+      'background-stroke-background-stroke-inner',
+      'background-stroke-background-stroke-middle',
+      'background-stroke-background-stroke-outermost',
+      'background-stroke-background-stroke-surface',
+    ],
+  },
+  {
+    label: 'Component fills',
+    tokens: [
+      'component-fill-component-fill-dark',
+      'component-fill-component-fill-dark-soft',
+      'component-fill-component-fill-disabled',
+      'component-fill-component-fill-light',
+      'component-fill-component-fill-light-fixed',
+      'component-fill-component-fill-negative',
+      'component-fill-component-fill-negative-soft',
+      'component-fill-component-fill-positive',
+      'component-fill-component-fill-positive-sfot',
+      'component-fill-component-fill-primary',
+      'component-fill-component-fill-primary-soft',
+      'component-fill-component-fill-secondary',
+      'component-fill-component-fill-secondary-soft',
+      'component-fill-component-fill-tertiary',
+      'component-fill-component-fill-tertiary-soft',
+      'component-fill-component-fill-warning',
+      'component-fill-component-fill-warning-soft',
+      'component-fill-component-reversed',
+    ],
+  },
+  {
+    label: 'Component hover',
+    tokens: [
+      'component-hover-component-hover-dark',
+      'component-hover-component-hover-dark-soft',
+      'component-hover-component-hover-gray',
+      'component-hover-component-hover-light',
+      'component-hover-component-hover-light-fixed',
+      'component-hover-component-hover-negative',
+      'component-hover-component-hover-negative-light',
+      'component-hover-component-hover-negative-soft',
+      'component-hover-component-hover-positive',
+      'component-hover-component-hover-positive-light',
+      'component-hover-component-hover-positive-soft',
+      'component-hover-component-hover-primary',
+      'component-hover-component-hover-primary-light',
+      'component-hover-component-hover-primary-soft',
+      'component-hover-component-hover-secondary',
+      'component-hover-component-hover-secondary-light',
+      'component-hover-component-hover-secondary-soft',
+      'component-hover-component-hover-tertiary',
+      'component-hover-component-hover-tertiary-light',
+      'component-hover-component-hover-tertiary-soft',
+      'component-hover-component-hover-warning',
+      'component-hover-component-hover-warning-light',
+      'component-hover-component-hover-warning-soft',
+    ],
+  },
+  {
+    label: 'Component strokes',
+    tokens: [
+      'component-stroke-component-stroke-dark',
+      'component-stroke-component-stroke-dark-soft',
+      'component-stroke-component-stroke-disabled',
+      'component-stroke-component-stroke-light-fixed',
+      'component-stroke-component-stroke-negative',
+      'component-stroke-component-stroke-negative-soft',
+      'component-stroke-component-stroke-positive',
+      'component-stroke-component-stroke-positive-soft',
+      'component-stroke-component-stroke-primary',
+      'component-stroke-component-stroke-primary-soft',
+      'component-stroke-component-stroke-secondary',
+      'component-stroke-component-stroke-secondary-soft',
+      'component-stroke-component-stroke-tertiary',
+      'component-stroke-component-stroke-tertiary-soft',
+      'component-stroke-component-stroke-warning',
+      'component-stroke-component-stroke-warning-soft',
+    ],
+  },
+  {
+    label: 'Component text',
+    tokens: [
+      'component-text-component-text-dark',
+      'component-text-component-text-dark-hover',
+      'component-text-component-text-disabled',
+      'component-text-component-text-gray',
+      'component-text-component-text-gray-hover',
+      'component-text-component-text-light',
+      'component-text-component-text-light-fixed',
+      'component-text-component-text-negative',
+      'component-text-component-text-negative-hover',
+      'component-text-component-text-positive',
+      'component-text-component-text-positive-hover',
+      'component-text-component-text-primary',
+      'component-text-component-text-primary-hover',
+      'component-text-component-text-secondary',
+      'component-text-component-text-secondary-hover',
+      'component-text-component-text-tertiary',
+      'component-text-component-text-tertiary-hover',
+      'component-text-component-text-warning',
+      'component-text-component-text-warning-hover',
+    ],
+  },
+  {
+    label: 'Icon colors',
+    tokens: [
+      'icon-default-icon-dark',
+      'icon-default-icon-disabled',
+      'icon-default-icon-gray',
+      'icon-default-icon-light-fixed',
+      'icon-default-icon-negative',
+      'icon-default-icon-positive',
+      'icon-default-icon-primary',
+      'icon-default-icon-secondary',
+      'icon-default-icon-tertiary',
+      'icon-default-icon-warning',
+    ],
+  },
+  {
+    label: 'Icon hover colors',
+    tokens: [
+      'icon-hover-icon-hover-dark',
+      'icon-hover-icon-hover-gray',
+      'icon-hover-icon-hover-negative',
+      'icon-hover-icon-hover-positive',
+      'icon-hover-icon-hover-primary',
+      'icon-hover-icon-hover-secondary',
+      'icon-hover-icon-hover-tertiary',
+      'icon-hover-icon-hover-warning',
+    ],
+  },
+  {
     label: 'Typography colors',
     tokens: [
       'typography-body',
@@ -107,14 +258,123 @@ const TYPEFACES = [
   { label: 'Heading', family: 'typography-typeface-change-font-here-heading' },
 ]
 
+const TYPE_SIZES = [
+  'typography-size-xs',
+  'typography-size-sm',
+  'typography-size-md',
+  'typography-size-lg',
+  'typography-size-lg-2x',
+  'typography-size-lg-3x',
+  'typography-size-lg-4x',
+  'typography-size-lg-5x',
+  'typography-size-lg-6x',
+]
+
+const TYPE_HEIGHTS = [
+  'typography-height-2xs',
+  'typography-height-xs',
+  'typography-height-sm',
+  'typography-height-md',
+  'typography-height-lg',
+  'typography-height-lg-3x',
+  'typography-height-lg-4x',
+  'typography-height-lg-5x',
+  'typography-height-lg-6x',
+]
+
+const TYPE_WEIGHTS = [
+  'typography-weight-light',
+  'typography-weight-regular',
+  'typography-weight-medium',
+  'typography-weight-semi-bold',
+]
+
+const SPACING_TOKENS = [
+  'padding-padding-null',
+  'padding-padding-1px',
+  'padding-padding-2px',
+  'padding-padding-4px',
+  'padding-padding-6px',
+  'padding-padding-8px',
+  'padding-padding-10px',
+  'padding-padding-12px',
+  'padding-padding-14px',
+  'padding-padding-16px',
+  'padding-padding-18px',
+  'padding-padding-20px',
+  'padding-padding-22px',
+  'padding-padding-24px',
+  'padding-padding-28px',
+  'padding-padding-32px',
+  'padding-padding-36px',
+  'padding-padding-40px',
+  'padding-padding-44px',
+  'padding-padding-48px',
+  'padding-padding-52px',
+  'padding-padding-56px',
+  'padding-padding-60px',
+  'padding-padding-64px',
+  'padding-padding-68px',
+  'padding-padding-72px',
+  'padding-padding-76px',
+  'padding-padding-80px',
+  'padding-padding-84px',
+  'padding-padding-88px',
+  'padding-padding-92px',
+  'padding-padding-96px',
+  'padding-padding-128px',
+  'padding-padding-minus-one',
+  'padding-padding-minus-10px',
+  'padding-padding-minus-16px',
+  'padding-padding-minus-24px',
+]
+
+const RADIUS_TOKENS = [
+  'radius-radius-none',
+  'radius-radius-xsm',
+  'radius-radius-sm',
+  'radius-radius-sm-2x',
+  'radius-radius-sm-3x',
+  'radius-radius-sm-4x',
+  'radius-radius-md',
+  'radius-radius-md-2x',
+  'radius-radius-md-3x',
+  'radius-radius-md-lg',
+  'radius-radius-md-lg-2x',
+  'radius-radius-md-lg-3x',
+  'radius-radius-infinity',
+]
+
+const STROKE_TOKENS = [
+  'stroke-stroke-null',
+  'stroke-stroke-xsm',
+  'stroke-stroke-sm',
+  'stroke-stroke-md',
+  'stroke-stroke-lg',
+  'stroke-stroke-xl',
+]
+
 const SAMPLE_ASCII =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 1234567890'
 const SAMPLE_CHARSET = 'Ää Öö Üü ß Áá Éé Íí Óó Úú Ææ Œœ Åå Øø'
 
+export type StyleguideSection = 'atoms' | 'molecules' | 'organisms' | 'tokens'
+
+const SECTION_TABS: { href: string; label: string; section: StyleguideSection }[] = [
+  { href: '/styleguide', label: 'Tokens', section: 'tokens' },
+  { href: '/styleguide/atoms', label: 'Atoms', section: 'atoms' },
+  { href: '/styleguide/molecules', label: 'Molecules', section: 'molecules' },
+  { href: '/styleguide/organisms', label: 'Organisms', section: 'organisms' },
+]
+
 // Per-site styleguide — renders the theme's color tokens, typography and
 // core elements plus the component gallery. All values are CSS-var driven,
 // so the page reflects whichever theme the site pushed. Demo template.
-export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) => {
+export const StyleguideTemplate = async ({
+  page,
+  renderBody,
+  section = 'tokens',
+}: TemplateProps & { section?: StyleguideSection }) => {
   let media: Media | null = null
   let themeCss = ''
   let siteName: string | undefined
@@ -152,10 +412,33 @@ export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) =>
       <Heading level={1}>
         {siteName ? `Styleguide for: ${siteName}` : page.title}
       </Heading>
+      <nav aria-label="Styleguide sections" className="tabs styleguide-tabs">
+        <div className="tabs-list">
+          {SECTION_TABS.map((tab) => (
+            <Link
+              aria-current={tab.section === section ? 'page' : undefined}
+              className={
+                tab.section === section
+                  ? 'tabs-tab tabs-tab-active'
+                  : 'tabs-tab'
+              }
+              href={tab.href}
+              key={tab.section}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
       {renderBody(page.content)}
 
+      {section === 'tokens' ? (
+        <>
       <section className="styleguide-section styleguide-colors">
-        <Heading level={2}>Colors</Heading>
+        <Accordion
+          items={[
+            {
+              content: (
         <Accordion
           items={COLOR_FAMILIES.map((family) => {
             // the family's `-main` token is the representative swatch;
@@ -186,10 +469,19 @@ export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) =>
             }
           })}
         />
+              ),
+              title: 'Colors',
+            },
+          ]}
+        />
       </section>
 
       <section className="styleguide-section styleguide-typography">
-        <Heading level={2}>Typography</Heading>
+        <Accordion
+          items={[
+            {
+              content: (
+                <>
         <Accordion
           items={[
             {
@@ -260,8 +552,13 @@ export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) =>
             return {
               content: (
                 <>
-                  <TypePreview family={typeface.family} sample={SAMPLE_ASCII} />
                   <TypePreview
+                    as={typeface.label === 'Heading' ? 'h3' : 'span'}
+                    family={typeface.family}
+                    sample={SAMPLE_ASCII}
+                  />
+                  <TypePreview
+                    as={typeface.label === 'Heading' ? 'h3' : 'span'}
                     family={typeface.family}
                     sample={SAMPLE_CHARSET}
                   />
@@ -270,7 +567,7 @@ export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) =>
               title: font ? (
                 <>
                   {typeface.label}
-                  {': '}
+                  {' '}
                   <span className="styleguide-fontname">{font}</span>
                 </>
               ) : (
@@ -298,6 +595,41 @@ export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) =>
           ]}
         />
 
+        <Accordion
+          items={[
+            {
+              content: (
+                <>
+                  {TYPE_SIZES.map((token) => (
+                    <TypePreview key={token} size={token} />
+                  ))}
+                </>
+              ),
+              title: 'Sizes',
+            },
+            {
+              content: (
+                <>
+                  {TYPE_WEIGHTS.map((token) => (
+                    <TypePreview key={token} weight={token} />
+                  ))}
+                </>
+              ),
+              title: 'Weights',
+            },
+            {
+              content: (
+                <>
+                  {TYPE_HEIGHTS.map((token) => (
+                    <TypePreview key={token} lineHeight={token} />
+                  ))}
+                </>
+              ),
+              title: 'Line heights',
+            },
+          ]}
+        />
+
         <Heading level={3}>Body text</Heading>
         <p>
           Body copy renders in the theme&apos;s body typeface with an{' '}
@@ -312,59 +644,101 @@ export const StyleguideTemplate = async ({ page, renderBody }: TemplateProps) =>
           {'// preformatted blocks use the mono typeface token'}
         </pre>
 
-        <Heading level={3}>Lists</Heading>
-        <ul>
-          <li>Unordered list item one</li>
-          <li>Unordered list item two</li>
-          <li>Unordered list item three</li>
-        </ul>
-        <ol>
-          <li>Ordered list item one</li>
-          <li>Ordered list item two</li>
-          <li>Ordered list item three</li>
-        </ol>
-
-        <Heading level={3}>Table</Heading>
-        <table>
-          <thead>
-            <tr>
-              <th>Token</th>
-              <th>Role</th>
-              <th>Example</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>primary</td>
-              <td>brand accent</td>
-              <td>links, buttons</td>
-            </tr>
-            <tr>
-              <td>secondary</td>
-              <td>supporting accent</td>
-              <td>badges, highlights</td>
-            </tr>
-            <tr>
-              <td>tertiary</td>
-              <td>sparing accent</td>
-              <td>illustrations</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <Heading level={3}>Blockquote</Heading>
-        <blockquote>
-          <p>
-            Design tokens are data, not code — the same template renders
-            correctly for every site because each site pushes its own theme.
-          </p>
-        </blockquote>
+                </>
+              ),
+              title: 'Typography',
+            },
+          ]}
+        />
       </section>
 
-      <section className="styleguide-section styleguide-components">
-        <Heading level={2}>Components</Heading>
-        <ComponentShowcase media={media} />
+      <section className="styleguide-section styleguide-spacing">
+        <Accordion
+          items={[
+            {
+              content: (
+        <Accordion
+          items={[
+            {
+              content: (
+                <>
+                  {SPACING_TOKENS.map((token) => (
+                    <div key={token}>
+                      <div
+                        className="styleguide-spacing-preview"
+                        style={{ padding: `calc(var(--${token}) * 1px)` }}
+                      >
+                        <div className="styleguide-spacing-center" />
+                      </div>
+                      <code>--{token}</code>
+                    </div>
+                  ))}
+                </>
+              ),
+              title: 'Spacing scale',
+            },
+            {
+              content: (
+                <>
+                  {RADIUS_TOKENS.map((token) => (
+                    <div key={token}>
+                      <div
+                        className="styleguide-radius-preview"
+                        style={{ borderRadius: `calc(var(--${token}) * 1px)` }}
+                      >
+                        <div className="styleguide-spacing-center" />
+                      </div>
+                      <code>--{token}</code>
+                    </div>
+                  ))}
+                </>
+              ),
+              title: 'Radius',
+            },
+            {
+              content: (
+                <>
+                  {STROKE_TOKENS.map((token) => (
+                    <div key={token}>
+                      <div
+                        className="styleguide-stroke-preview"
+                        style={{ borderWidth: `calc(var(--${token}) * 1px)` }}
+                      >
+                        <div className="styleguide-spacing-center" />
+                      </div>
+                      <code>--{token}</code>
+                    </div>
+                  ))}
+                </>
+              ),
+              title: 'Stroke widths',
+            },
+          ]}
+        />
+              ),
+              title: 'Spacing & shape',
+            },
+          ]}
+        />
       </section>
+        </>
+      ) : null}
+
+      {section === 'atoms' ? (
+        <section className="styleguide-section styleguide-components">
+          <ShowcaseAtoms media={media} />
+        </section>
+      ) : null}
+      {section === 'molecules' ? (
+        <section className="styleguide-section styleguide-components">
+          <ShowcaseMolecules media={media} />
+        </section>
+      ) : null}
+      {section === 'organisms' ? (
+        <section className="styleguide-section styleguide-components">
+          <ShowcaseOrganisms media={media} />
+        </section>
+      ) : null}
     </article>
   )
 }

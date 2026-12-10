@@ -4,6 +4,10 @@ import type {
   SerializedBlockNode,
   SerializedHeadingNode,
   SerializedLinkNode,
+  SerializedQuoteNode,
+  SerializedTableCellNode,
+  SerializedTableNode,
+  SerializedTableRowNode,
   SerializedTextNode,
   SerializedUploadNode,
 } from '@payloadcms/richtext-lexical'
@@ -18,6 +22,7 @@ import { getRequestDraft } from '@/lib/review'
 
 import type { Media } from '@/payload-types'
 import { Link } from '@/components/atoms/link'
+import { Blockquote } from '@/components/atoms/text'
 import { Figure } from '@/components/molecules/figure'
 import { RichTooltip } from '@/components/organisms/rich-tooltip'
 import { WitSpace, type WitSpaceAuthor } from '@/components/organisms/wit-space'
@@ -173,6 +178,59 @@ const WitSpaceScene = async ({
   )
 }
 
+// Quotes render through the Blockquote atom (.blockquote contract) —
+// visually identical to the default element today, but the contract
+// class is what token-driven theme styling hangs on.
+const quote = ({
+  node,
+  nodesToJSX,
+}: JSXConverterArgs<SerializedQuoteNode>) => (
+  <Blockquote>{nodesToJSX({ nodes: node.children })}</Blockquote>
+)
+
+// Tables render through the token-driven .data-table contract. The
+// default converter hardcodes inline border/padding styles on every
+// cell — inline styles beat every theme rule, so content tables could
+// never be token-styled. An explicit per-cell background color from the
+// editor is author data and passes through.
+const table = ({
+  node,
+  nodesToJSX,
+}: JSXConverterArgs<SerializedTableNode>) => (
+  <div className="data-table-wrap">
+    <table className="data-table">
+      <tbody>{nodesToJSX({ nodes: node.children })}</tbody>
+    </table>
+  </div>
+)
+
+const tablecell = ({
+  node,
+  nodesToJSX,
+}: JSXConverterArgs<SerializedTableCellNode>) => {
+  const Tag = node.headerState > 0 ? 'th' : 'td'
+  return (
+    <Tag
+      colSpan={node.colSpan && node.colSpan > 1 ? node.colSpan : undefined}
+      rowSpan={node.rowSpan && node.rowSpan > 1 ? node.rowSpan : undefined}
+      style={
+        node.backgroundColor
+          ? { backgroundColor: node.backgroundColor }
+          : undefined
+      }
+    >
+      {nodesToJSX({ nodes: node.children })}
+    </Tag>
+  )
+}
+
+const tablerow = ({
+  node,
+  nodesToJSX,
+}: JSXConverterArgs<SerializedTableRowNode>) => (
+  <tr>{nodesToJSX({ nodes: node.children })}</tr>
+)
+
 // Rich-text links go through the Link atom, which implements the target
 // policy (D08): absolute http(s) URLs open in a new tab, everything else
 // in the same tab. `fields.target` (markdown `{target="…"}` override —
@@ -240,6 +298,10 @@ export const createJsxConverters = (
   ({ defaultConverters }) => ({
     ...defaultConverters,
     heading,
+    quote,
+    table,
+    tablecell,
+    tablerow,
     text,
     upload,
     autolink: (args) => link(args, previewStore),

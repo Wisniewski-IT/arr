@@ -8,6 +8,54 @@ rebuild + redeploy. Content, theme and structure pushes are not tracked.
 Add entries under `## Unreleased`.
 
 ## [Unreleased]
+- Styleguide: list and blockquote element specimens removed from the tokens page
+- Styleguide: spacing specimens stop at 128px — the unused layout-scale tokens (256px and up) no longer render as examples
+- Demo theme: body typeface corrected to IBM Plex Serif (was IBM Plex Sans); list copy stays sans, matching the wit theme
+- Styleguide: stroke-width token specimens render as devtools-style boxes with the border ring at token width
+- Styleguide: radius token specimens render as larger devtools-style boxes (dotted-outline padding region around a content box) with corners rounded per token
+- Styleguide: spacing token specimens render as devtools-style box-model previews (dotted-outline padding region around the content box, padding thickness = token value)
+
+### Added
+
+- Rich-text rendering now routes content tables and quotes through the
+  design system: table/tablecell/tablerow converters render the
+  token-driven `.data-table` contract instead of payload's default
+  markup, which hardcoded inline border/padding styles on every cell
+  (inline styles beat all theme rules, so content tables could never be
+  token-styled); quote nodes render through the Blockquote atom
+
+- Quote and Blockquote atoms (`.quote` / `.blockquote` contract classes):
+  inline `<q>` with optional cite URL, blockquote with flow-content
+  children and optional visible attribution footer — showcased in the
+  atoms section
+
+### Changed
+
+- Styleguide split into tabbed sub-pages: `/styleguide` keeps the tokens
+  (colors, typography), components move to `/styleguide/atoms`,
+  `/styleguide/molecules` and `/styleguide/organisms` — a tab navigation
+  under the page headline switches between the four sections. The
+  showcase component splits into composable ShowcaseAtoms/Molecules/
+  Organisms sections; the dev `/components` route and the showcase
+  template still render all three composed
+
+- Dev theme switcher moved from the bottom toast zone to headline height
+  (top-right, ~10rem) and hidden on mobile (below the 48rem breakpoint)
+
+- Styleguide tokens page now covers the full semantic token surface:
+  color families extended with the background, component and icon layers
+  (8 new accordion families); new type-scale accordions render every
+  size, weight and line-height token at its value; new Spacing & shape
+  section shows the full spacing scale as bars, radii and stroke widths
+  as specimen boxes. Element specimens (text example, heading levels,
+  lists/table/blockquote) stay — they are the only demonstration of the
+  text tokens in context. The raw table specimen was removed again — it
+  demonstrates no tokens (its styling is legacy hardcoded, not token-driven)
+  and the token-driven DataTable organism already covers tables; its
+  organisms fixture was expanded into a full standalone example. The
+  three token categories (Colors, Typography, Spacing & shape) are now
+  themselves closed-by-default accordions nesting their family
+  accordions, so the tokens page lands fully collapsed
 
 ## [0.74.2] - 2026-12-10
 

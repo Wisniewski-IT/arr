@@ -311,9 +311,9 @@ hr {
 .theme-switcher {
   position: fixed;
   right: var(--space-md, 1rem);
-  /* 15vh clears the fixed toast zone at the bottom-right (showcase
-     toast fixture, live notifications) instead of overlapping it */
-  bottom: 15vh;
+  /* headline height: the styleguide/page h1 sits ~10rem below the
+     viewport top at initial scroll (site header + page spacing) */
+  top: 10rem;
   z-index: 50;
   display: flex;
   align-items: center;
@@ -324,6 +324,13 @@ hr {
   border: 1px solid var(--border, #ddd);
   border-radius: var(--radius-md, 6px);
   font-size: var(--font-size-sm, 0.875rem);
+}
+
+/* dev tool — hidden on mobile where it would cover content */
+@media (max-width: 48rem) {
+  .theme-switcher {
+    display: none;
+  }
 }
 
 ins {
@@ -533,6 +540,54 @@ del:not(.diff-expanded)::before {
 
 /* Styleguide — font names in the typography accordion titles stay
    normal-weight inside the bold summary */
+/* outer category accordion headers on the styleguide tokens page get a
+   fill to distinguish them from the nested family accordions */
+.styleguide-section > .accordion > .accordion-item > .accordion-header {
+  background: var(--component-fill-component-fill-dark-soft);
+}
+
+/* devtools-style box-model preview for spacing tokens: the padding
+   region carries the dotted outline (devtools convention), the center
+   box is the content area — padding thickness is the token value */
+.styleguide-spacing-preview {
+  display: inline-block;
+  max-width: 100%;
+  margin: calc(var(--padding-padding-8px) * 1px);
+  overflow: hidden;
+  vertical-align: middle;
+  background: var(--colors-brand-tertiary-tertiary-50);
+  outline: 1px dotted var(--colors-brand-primary-primary-500-main);
+}
+
+.styleguide-spacing-center {
+  width: 64px;
+  height: 16px;
+  background: var(--colors-brand-primary-primary-200);
+}
+
+/* radius specimens reuse the devtools box-model look: dotted-outline
+   padding region around the content box, larger, corners rounded per token */
+.styleguide-radius-preview {
+  display: inline-block;
+  margin: calc(var(--padding-padding-8px) * 1px);
+  overflow: hidden;
+  vertical-align: middle;
+  background: var(--colors-brand-tertiary-tertiary-50);
+  outline: 1px solid var(--colors-brand-primary-primary-500-main);
+}
+
+/* stroke-width specimens reuse the devtools box-model look: the border
+   ring between dotted outline and padding region renders at token width */
+.styleguide-stroke-preview {
+  display: inline-block;
+  margin: calc(var(--padding-padding-8px) * 1px);
+  vertical-align: middle;
+  background: var(--colors-brand-tertiary-tertiary-50);
+  border-color: var(--colors-brand-primary-primary-500-main);
+  border-style: solid;
+  outline: 1px solid var(--colors-brand-primary-primary-500-main);
+}
+
 .styleguide-fontname {
   font-weight: normal;
 }
