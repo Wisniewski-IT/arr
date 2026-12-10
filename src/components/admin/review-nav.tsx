@@ -14,6 +14,7 @@ import type {
   ServerProps,
 } from 'payload'
 import { PREFERENCE_KEYS } from 'payload/shared'
+import Link from 'next/link'
 import React from 'react'
 
 import packageJson from '../../../package.json'
@@ -199,10 +200,9 @@ export const ReviewNav = async (
       <div className={`${baseClass}__header`}>
         <div className={`${baseClass}__header-content`}>
           <NavHamburger baseClass={baseClass} />
-          {/* leaving the admin entirely — plain anchor, full navigation */}
-          <a className={`${baseClass}__back`} href="/" id="nav-website">
+          <Link className={`${baseClass}__back`} href="/" id="nav-website" prefetch={false}>
             Homepage
-          </a>
+          </Link>
         </div>
       </div>
     </NavWrapper>
