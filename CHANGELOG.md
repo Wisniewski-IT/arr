@@ -9,6 +9,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.75.1] - 2026-12-11
+
 ## [0.75.0] - 2026-12-10
 - Styleguide: list and blockquote element specimens removed from the tokens page
 - Styleguide: spacing specimens stop at 128px — the unused layout-scale tokens (256px and up) no longer render as examples
