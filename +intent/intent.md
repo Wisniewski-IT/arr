@@ -2,8 +2,8 @@
 
 ## Purpose
 
-`arr` is the application repository for the witconsult.de website: a
-Payload CMS 3.x app on Next.js, built into a site-agnostic Docker image,
+`arr` is the application repository for WIT Payload websites: a Payload CMS
+3.x application on Next.js, built into a site-agnostic Docker image,
 published to GHCR, and deployed per instance by `wit.docker_apps`. It
 supersedes `github.com/ManfredWisniewski/docker-payload` as the app-code
 repository.
@@ -14,130 +14,150 @@ requirements: `wit.docker_apps/+intent/app-payload.md`.
 
 State:
 
-- the baseline app exists in `docker-payload` (Users + Media collections,
-  Postgres adapter, `/api/health`, `seed-admin`, migrations, Dockerfile with
-  UID 1000 and migration entrypoint, `publish-ghcr.sh`, image tests) and is to
-  be moved or branched into this repo;
-- the content sync tool is already implemented: `wit_pytools/payloadtools`
-  (`witcontent` CLI, submodule) — it pushes markdown, media and theme CSS via
-  the REST API;
-- content lives in `obs-seo-witconsult` (content SSOT incl. `.arrcontent.yml`),
-  design tokens in `wit-tokens` (style SSOT, to be created), deployment in
-  `wit.docker_apps`.
+- the application, production image, content-sync contract, frontend, docs
+  site, review flow, blog surface, styleguide and jobs plugin are implemented
+  in this repository;
+- content lives in the content repositories (`obs-seo-witconsult` and related
+  site vaults), including `.arrcontent.yml` mapping files;
+- design tokens, theme CSS, fonts and shared design assets live in the `biti`
+  repository family and are consumed here through the `biti` submodule;
+- content/theme synchronization is implemented in the `wit_pytools` submodule
+  as `payloadtools`;
+- deployment is owned by `wit.docker_apps` and the target instance
+  configuration.
 
-Why: one site-agnostic image serves N instances. Per-site styling is data (a
-`theme` global), content is data (the `pages` collection) — both pushed via the
-REST API. The image carries only schema, hooks, access rules, the shared block
-library and the health endpoint. The Payload database is a derived read model,
-never a source of truth.
+Why: one site-agnostic image serves multiple instances. Per-site styling is
+data (the `theme` global), content is data (collections synchronized through
+the REST API), and site structure is data (the `structures` collection). The
+image carries schema, hooks, access rules, renderers, shared plugins and the
+deployment contract. The Payload database is a derived read model, never a
+source of truth.
 
 ## Concepts
 
-- **`pages` collection**: `title`, `slug`, `path` (unique route, e.g.
-  `/online-marketing/seo-agentur`), `markdownRaw` (textarea), `content`
-  (richText/Lexical), `sourcePath` (unique index, idempotency key),
-  `sourceRepo`, `meta { title, description }`; `versions: { drafts: true }`.
-- **Markdown → Lexical**: a `beforeValidate` hook converts `markdownRaw` into
-  `content` via `convertMarkdownToLexical`; clients send plain markdown and
-  media IDs only, no Lexical JSON.
-- **`theme` global**: `cssLight`, `cssDark`, `meta { siteName, fontFamily }`;
-  compiled CSS variables pushed via `PATCH /api/globals/theme` from `wit-tokens`
-  builds; the frontend injects them on `:root` and `[data-theme="dark"]`.
-  Read: public; update: `content-bot` + `editor`.
-- **`content-bot`**: dedicated user with `useAPIKey` auth
-  (`Authorization: users API-Key <key>`); create/update on `pages` + `media`;
-  no delete; publishing denied — field-level access on `_status` (fallback:
-  `beforeChange` hook, pending smoke test).
-- **D04 review gate**: all synced content arrives as draft; a human publishes
-  in `/admin`. Publish state is the only data the content repo does not own.
-- **`users` collection**: `auth: { useAPIKey: true }`, `role` field
-  (`editor` / `content-bot`).
+- **`pages` and `posts` collections**: title, slug, unique path, markdown
+  source, Lexical content, source identity, template selection, SEO metadata
+  and optional `noindex`; drafts enabled. Posts additionally carry excerpt,
+  publication date, author, categories, tags and cover image.
+- **Markdown → Lexical**: server-side hooks convert `markdownRaw` into
+  `content`; clients send markdown and media references, not Lexical JSON.
+  Explicit heading anchors, link-target overrides and rich-link previews use
+  the kramdown/Pandoc-style attribute syntax recorded in D08/D09.
+- **`media` collection**: uploaded binary assets with alt/caption metadata,
+  `sourceHash` deduplication, source identity and named image-size variants
+  for display contexts.
+- **`structures` collection**: generic YAML-backed site-layout documents such
+  as navigation, keyed by filename stem and synchronized as drafts.
+- **`theme` global**: site identity, language, logo/favicon references,
+  light/dark CSS, analytics ids and consent configuration; updated through
+  the Payload global API from site configuration and token builds.
+- **Users and roles**: API-key authentication plus `editor` and
+  `content-bot` roles. External content arrives as draft; publishing is a
+  human/editor action.
+- **Review and preview**: editors can inspect drafts in the frontend preview
+  flow, review pending pages/posts/structures at `/review`, and publish
+  individual documents from that flow.
+- **Frontend templates**: `pages.template` and `posts.template` select
+  code-implemented renderers; template names are data, implementations are
+  image code.
+- **Jobs plugin**: optional application-side job postings, applications and
+  attachments, shipped as a reusable plugin in the image.
+- **Documentation surface**: a Docusaurus docs site is built into the image
+  and served at `/docs/`; the styleguide surface documents the active theme
+  and components.
 
 ## Scope
 
-- In scope: the Payload app — collections (`pages`, `media`, `users`), the
-  `theme` global, the markdown hook, access rules, the frontend route
-  `app/(frontend)/[...path]` rendering Lexical + theme vars, the block library
-  styled exclusively with `var(--…)`, `/api/health`, `seed-admin`, Dockerfile,
-  GitHub Actions → GHCR.
-- Out of scope: content and `.arrcontent.yml` (`obs-seo-witconsult`), token
-  authoring (`wit-tokens`), Ansible deployment (`wit.docker_apps`), the sync
-  CLI (`wit_pytools/payloadtools`).
+- In scope: Payload collections/globals/hooks/access rules, the Next.js
+  frontend, markdown rendering extensions, blog/archive/feed/SEO behavior,
+  preview/review/publish flow, styleguide, docs-in-image integration,
+  jobs/plugin infrastructure, Dockerfile, image tests and GHCR publishing.
+- Out of scope: authored site content and `.arrcontent.yml` (content
+  repositories), token/design authoring (`biti`), the sync CLI implementation
+  (`wit_pytools/payloadtools`), Ansible deployment (`wit.docker_apps`), and
+  customer/instance secrets.
 
 ## Software projects
 
 ### Configuration
 
-- Env vars supplied by the role: `DATABASE_URI` (template) vs `DATABASE_URL`
-  (app expectation) — drift to reconcile; pick one canonical name.
-- `PAYLOAD_SECRET`, DB credentials, SMTP, seed admin: vault-managed env, never
-  in the repo.
-- Deployed compose template drift to reconcile:
-  `payload_authentik_forwardauth_enabled` toggle, `node -e fetch` healthcheck —
-  check whether the deployed version is newer than
-  `wit.docker_apps/templates/payload-compose.yml.j2`.
+- `DATABASE_URI` is the canonical PostgreSQL variable; `DATABASE_URL` remains
+  a fallback for older deployments.
+- `PAYLOAD_SECRET`, database credentials, SMTP, seed-admin values,
+  `PREVIEW_SECRET`, Search Console credentials and job-application recipients
+  are deployment configuration and never repository content.
+- Local development may use Docker Compose or the native `scripts/dev.ps1`
+  path; development auto-login is opt-in through `PAYLOAD_DEV_AUTOLOGIN=1`
+  and must never be enabled for production images.
 
 ### Main workflows
 
-- Code change → PR → GitHub Actions → image in GHCR → pin tag+digest bump in
-  `wit.docker_apps` → Ansible redeploy (`payload migrate` on container start,
-  seconds of downtime).
-- Content change → `witcontent sync` → `POST/PATCH /api/pages?draft=true` →
-  human reviews and publishes in `/admin`.
-- Theme change → `wit-tokens` build → `witcontent theme` →
-  `PATCH /api/globals/theme` → frontend injects CSS vars.
-- Style iteration: local `pnpm dev`; optional second instance
-  (`staging-payload.*`) to preview images before bumping the prod pin.
+- Human-led application development currently lands directly on `main`
+  (D15); automated versioning and image builds run there. Agent contributions
+  use the shared WIT integration flow when they are active.
+- Content change → `payloadtools sync` → draft documents through the REST
+  API → editor review → publish.
+- Theme/site configuration change → `biti` token build or site configuration
+  update → `payloadtools theme` / `payloadtools site` → `theme` global update.
+- Code change → `main` push → version bump/tag → GitHub Actions image build
+  → GHCR → image tag/digest pinned in deployment configuration → Ansible
+  redeploy.
+- Design iteration → local or dev-vhost instance → styleguide and draft
+  preview; publishing remains the only live-content gate.
 
 ### Data and file formats
 
-- `media` collection: `upload: true`, `alt` (required), `caption`,
-  `sourceHash` (sha256 dedup key), `sourcePath`.
-- Media references in markdown use the `![media:<docId>]()` placeholder, which
-  the hook converts into Lexical upload nodes.
-- `sourcePath`/`sourceRepo` on every synced document identify the owning
-  content-repo file; re-syncs are idempotent.
+- `sourcePath` and `sourceRepo` identify the owning content file for
+  synchronized documents and make repeated syncs idempotent.
+- Media references in markdown use `![media:<docId>]()` placeholders, which
+  the conversion hook turns into Lexical upload nodes.
+- `structures` documents store parsed YAML verbatim in a JSON `data` field;
+  consumers interpret the structure by document `name`.
+- `site.yml` in a content repository supplies site-level values pushed into
+  the `theme` global.
 
 ### Safety and preservation
 
-- `content-bot` cannot set `_status: published` and cannot delete; anonymous
-  writes denied. Publish enforcement is server-side, not by convention.
-- `/admin` sits behind Authentik forward-auth plus Payload login; `/api/*` is
-  publicly routed for anonymous reads.
-- Synced collections are bot-owned; admin edits to synced fields are
-  overwritten on the next run — acceptable because the DB is a read model.
-- Container runs as UID 1000; no published host ports; Postgres private to the
-  per-instance compose network.
+- `content-bot` cannot publish or delete; anonymous writes are denied.
+  Publish enforcement is server-side, not by convention.
+- Synced collections are bot-owned; admin edits to synced fields may be
+  overwritten by the next sync because the database is a read model.
+- The container runs as UID/GID 1000, runs migrations at startup, exposes the
+  health endpoint required by deployment, and keeps PostgreSQL private to the
+  instance network.
+- Secrets, customer data, generated credentials and runtime state are not
+  stored in this repository.
 
 ## Tests and verification
 
-- `GET /api/health` → 200 (required by the `wit.docker_apps` role).
-- End-to-end smoke test: `witcontent sync` a `locked` webtext → draft at the
-  correct `/a/b/slug` → markdown renders as Lexical in `/admin` → human
-  publishes → frontend renders it styled by the `theme` global.
-- Re-run is a no-op (`unchanged` on identical `sourcePath` content).
-- `content-bot` cannot publish or delete; anonymous writes denied.
-- Full acceptance criteria: plan file section "Acceptance criteria";
-  `+intent/tests.md`.
+- Integration and end-to-end test commands plus numbered acceptance criteria
+  live in `+intent/tests.md`.
+- `GET /api/health` returns 200; the production image runs migrations,
+  seeds the initial admin idempotently and passes `scripts/test-image.sh`.
+- Synced markdown produces Lexical drafts; repeat syncs are idempotent;
+  `content-bot` cannot publish or delete.
+- Published frontend routes render the correct template, metadata, feeds,
+  canonical/hreflang output and theme CSS.
+- Docs, search, versioning, i18n, consent behavior, plugin behavior and image
+  parity are covered by the acceptance criteria in `+intent/tests.md`.
 
 ## Non-goals and limitations
 
-- No content in this repo; no per-site styling baked into the image.
-- Per-site differences are limited to token-expressible styling (color,
-  spacing, typography, radii); structural layout changes are image releases.
-  Escape hatch (documented, not v1): a separate frontend app consuming the
-  same image's headless API.
-- Payload admin keeps default styling (v1).
-- v1 uses system/web fonts; font-family tokens may later reference files
-  served from Media.
-- S3 media storage deferred (`@payloadcms/storage-s3`).
+- No authored site content is stored in this repository.
+- No per-site styling is baked into the image; site differences are data and
+  token-driven unless a structural renderer change requires an image release.
+- Payload admin keeps Payload's default visual styling apart from explicitly
+  integrated navigation/review affordances.
+- S3 media storage remains deferred.
+- The image is site-agnostic even when the primary current consumer is
+  witconsult.de.
 
 ## Open items
 
-- Import the `docker-payload` baseline into this repo; verify the working copy
-  at `P:\tmp\agents\wit-obs-strategy-melkador\docker-payload` is current.
-- Reconcile `DATABASE_URL`/`DATABASE_URI` and the compose-template drift.
-- Smoke-test field-level access on `_status`; fall back to `beforeChange`.
-- Content-side open questions (marker spec, meta mapping, WordPress URL
-  inventory/redirects) are tracked in the plan's "Open questions".
-- Unresolved decisions: `knowledge/decisions.md`, section "Backlog".
+- Design and implement cleanup for deleted or moved webtext files so stale
+  remote documents do not remain live at old routes.
+- Evaluate whether arr ever needs biti's Payload layout-builder surface; the
+  current rendering model is markdown plus data-selected templates.
+- Reconcile branch-flow, managed-template and inventory drift recorded in the
+  2026-12-11 `wit-structure-check` audit without regressing arr-specific CI
+  submodule authentication.

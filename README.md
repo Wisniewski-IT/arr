@@ -33,6 +33,7 @@ work.
 | `docs/` | Docusaurus documentation site, baked into the image at `/docs/` |
 | `public/` | static assets served by Next.js |
 | `sites/` | per-site publish settings (`<domain>/site.mk`) |
+| `perf/` | performance test scripts, baselines and measurement inputs |
 | `structure/` | repo-owned taxonomies and structuring artifacts |
 | `biti/` | submodule — theme tokens, fonts and design assets |
 | `wit_pytools/` | submodule — `payloadtools` content/theme sync |

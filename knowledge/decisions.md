@@ -10,6 +10,7 @@
 ## Repository branching model
 
 - **D02 `main` stays generic — site-specific implementation lives in dedicated branches** (alternatives: single-branch development with witconsult.de code on `main`; one repository per site). `main` must only contain site-agnostic application code. Implementation-specific content for a site (e.g. witconsult.de) is developed on a dedicated branch; only general code is merged to `main`. This keeps the image and codebase reusable for future Payload instances without site forks polluting the generic baseline.
+- **D15 Human-led development may land directly on `main` in arr; agent contributions use the shared integration flow** (alternatives: strict `wip → work → main` for every change; abandoning the agent integration branches entirely). Owner decision 2026-12-11: direct-to-`main` development is intentional for the current human-led phase; agents may add fixes or content later through the shared branch/integration flow. Consequence: `work` and `wip` can lag during direct-`main` phases and must be reconciled before agent integration resumes; arr's automated versioning and image release workflow on `main` remains the release path.
 
 ## Content sync
 
