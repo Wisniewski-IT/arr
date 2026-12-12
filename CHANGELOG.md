@@ -9,6 +9,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.76.0] - 2026-12-12
+
 - Styleguide atoms/molecules/organisms: hovering or keyboard-focusing a specimen now opens a component preview with component type, name, variant, fixture details and the rendered contract classes; the showcase template and dev `/components` route remain unchanged
 - Styleguide molecules/organisms: horizontal dividers separate component sections
 
