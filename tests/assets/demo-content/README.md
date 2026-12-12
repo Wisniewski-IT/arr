@@ -36,4 +36,9 @@ de/...                      → German mirrors under `/de/...`
 - **Blog posts**: 30 total (26 EN under `/blog/…`, 4 DE under
   `/de/blog/…`) — enough to exercise archives, author pages, taxonomy
   filters and pagination without pretending to be a full migration.
+- **Job applications** are runtime data, not content files. The push
+  script seeds five pseudonymised examples (`Person-100x`,
+  `example.invalid`) linked to the demo jobs so the admin collection is
+  populated; rerunning the push updates those examples instead of
+  duplicating them.
 - Post paths are derived from the file location, not the frontmatter.

@@ -591,3 +591,27 @@ del:not(.diff-expanded)::before {
 .styleguide-fontname {
   font-weight: normal;
 }
+
+.component-preview.component-preview-block {
+  display: block;
+}
+
+.component-preview.component-preview-inline {
+  display: inline-block;
+}
+
+.component-preview-title,
+.component-preview-styles,
+.component-preview-details {
+  display: block;
+}
+
+.component-preview-styles {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.component-preview-details {
+  margin-top: calc(var(--padding-padding-6px, 6) * 1px);
+  color: var(--typography-body-soft, inherit);
+}

@@ -726,17 +726,17 @@ export const StyleguideTemplate = async ({
 
       {section === 'atoms' ? (
         <section className="styleguide-section styleguide-components">
-          <ShowcaseAtoms media={media} />
+          <ShowcaseAtoms media={media} previews />
         </section>
       ) : null}
       {section === 'molecules' ? (
         <section className="styleguide-section styleguide-components">
-          <ShowcaseMolecules media={media} />
+          <ShowcaseMolecules media={media} previews />
         </section>
       ) : null}
       {section === 'organisms' ? (
         <section className="styleguide-section styleguide-components">
-          <ShowcaseOrganisms media={media} />
+          <ShowcaseOrganisms media={media} previews />
         </section>
       ) : null}
     </article>

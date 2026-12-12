@@ -100,6 +100,308 @@ import { DrawerDemo } from './drawer-demo'
 import { ModalDemo } from './modal-demo'
 import { ChipsDemo } from './chip-demo'
 import { SearchDemo } from './search-demo'
+import { ComponentPreview } from './component-preview'
+import { ComponentPreviewObserver } from './component-preview-observer.client'
+
+type PreviewComponentType = 'Atom' | 'Molecule' | 'Organism'
+type PreviewTransparency = 'nested'
+
+type PreviewMeta = {
+  componentType: PreviewComponentType
+  details?: string
+  inline?: boolean
+  name: string
+  transparent?: PreviewTransparency
+}
+
+type PreviewRegistration = [
+  unknown,
+  PreviewComponentType,
+  string,
+  boolean?,
+  PreviewTransparency?,
+  string?,
+]
+
+const previewMeta = new Map<unknown, PreviewMeta>()
+
+const previewRegistrations: PreviewRegistration[] = [
+  [Avatar, 'Atom', 'Avatar', true],
+  [Badge, 'Atom', 'Badge', true],
+  [Blockquote, 'Atom', 'Blockquote'],
+  [Button, 'Atom', 'Button', true],
+  [ColorSwatch, 'Atom', 'ColorSwatch', true],
+  [Divider, 'Atom', 'Divider'],
+  [Fab, 'Atom', 'Fab', true],
+  [Heading, 'Atom', 'Heading'],
+  [Icon, 'Atom', 'Icon', true],
+  [M3IconButton, 'Atom', 'M3 IconButton', true],
+  [Img, 'Atom', 'Image', true],
+  [Input, 'Atom', 'Input', true],
+  [Label, 'Atom', 'Label', true],
+  [Link, 'Atom', 'Link', true],
+  [Paragraph, 'Atom', 'Paragraph', false, 'nested'],
+  [Progress, 'Atom', 'Progress', true],
+  [Quote, 'Atom', 'Quote', true],
+  [RangeSlider, 'Atom', 'RangeSlider'],
+  [Select, 'Atom', 'Select', true],
+  [Skeleton, 'Atom', 'Skeleton'],
+  [Slider, 'Atom', 'Slider'],
+  [Spacer, 'Atom', 'Spacer'],
+  [Spinner, 'Atom', 'Spinner', true],
+  [Textarea, 'Atom', 'Textarea', true],
+  [TypePreview, 'Atom', 'TypePreview'],
+  [Accordion, 'Molecule', 'Accordion'],
+  [Alert, 'Molecule', 'Alert'],
+  [Breadcrumb, 'Molecule', 'Breadcrumb'],
+  [ButtonGroup, 'Molecule', 'ButtonGroup'],
+  [Checkbox, 'Molecule', 'Checkbox', true],
+  [CheckboxGroup, 'Molecule', 'CheckboxGroup'],
+  [Dropdown, 'Molecule', 'Dropdown'],
+  [FabMenu, 'Molecule', 'FabMenu'],
+  [Figure, 'Molecule', 'Figure'],
+  [IconBox, 'Molecule', 'IconBox', true],
+  [IconButton, 'Molecule', 'IconButton', true],
+  [InfoText, 'Molecule', 'InfoText'],
+  [InputGroup, 'Molecule', 'InputGroup'],
+  [MediaObject, 'Molecule', 'MediaObject'],
+  [NavList, 'Molecule', 'NavList'],
+  [Pagination, 'Molecule', 'Pagination'],
+  [Pill, 'Molecule', 'Pill', true],
+  [Radio, 'Molecule', 'Radio', true],
+  [RadioGroup, 'Molecule', 'RadioGroup'],
+  [SearchField, 'Molecule', 'SearchField'],
+  [SegmentedButton, 'Molecule', 'SegmentedButton', true],
+  [SegmentedButtonSet, 'Molecule', 'SegmentedButtonSet'],
+  [SplitButton, 'Molecule', 'SplitButton', true],
+  [Tabs, 'Molecule', 'Tabs'],
+  [TagInput, 'Molecule', 'TagInput'],
+  [TextBlock, 'Molecule', 'TextBlock'],
+  [Toast, 'Molecule', 'Toast'],
+  [Toggle, 'Molecule', 'Toggle', true],
+  [Toolbar, 'Molecule', 'Toolbar'],
+  [UserMenu, 'Molecule', 'UserMenu'],
+  [BadgeGroup, 'Organism', 'BadgeGroup'],
+  [BlueprintPanel, 'Organism', 'BlueprintPanel'],
+  [CardGrid, 'Organism', 'CardGrid'],
+  [Carousel, 'Organism', 'Carousel'],
+  [ChatBubble, 'Organism', 'ChatBubble'],
+  [DashboardWidget, 'Organism', 'DashboardWidget'],
+  [DataTable, 'Organism', 'DataTable'],
+  [DatePicker, 'Organism', 'DatePicker'],
+  [FilterBar, 'Organism', 'FilterBar'],
+  [FormField, 'Organism', 'FormField'],
+  [FormSection, 'Organism', 'FormSection'],
+  [Gear, 'Organism', 'Gear', true],
+  [ItemList, 'Organism', 'ItemList', false, 'nested'],
+  [LeadSection, 'Organism', 'LeadSection'],
+  [ListItem, 'Organism', 'ListItem'],
+  [LoginForm, 'Organism', 'LoginForm'],
+  [NavigationBar, 'Organism', 'NavigationBar'],
+  [NavigationRail, 'Organism', 'NavigationRail'],
+  [NotificationList, 'Organism', 'NotificationList'],
+  [OnboardingStep, 'Organism', 'OnboardingStep'],
+  [PressureGauge, 'Organism', 'PressureGauge'],
+  [PricingCard, 'Organism', 'PricingCard'],
+  [RichTooltip, 'Organism', 'RichTooltip', true],
+  [Sidebar, 'Organism', 'Sidebar'],
+  [SlideDeck, 'Organism', 'SlideDeck'],
+  [TimePicker, 'Organism', 'TimePicker'],
+  [Timeline, 'Organism', 'Timeline'],
+  [Tooltip, 'Organism', 'Tooltip', true],
+  [ModalDemo, 'Organism', 'Modal', false, undefined, 'controlled dialog demo'],
+  [DrawerDemo, 'Organism', 'Drawer', false, undefined, 'controlled drawer demo'],
+  [ChipsDemo, 'Molecule', 'Chip set', false, undefined, 'interactive chip-state demo'],
+  [SearchDemo, 'Organism', 'SearchView', false, undefined, 'controlled search-view demo'],
+]
+
+for (const [component, componentType, name, inline, transparent, details] of previewRegistrations) {
+  previewMeta.set(component, {
+    componentType,
+    details,
+    inline,
+    name,
+    transparent,
+  })
+}
+
+const VARIANT_PROPS = [
+  'variant',
+  'size',
+  'tone',
+  'mode',
+  'layout',
+  'orientation',
+  'position',
+  'align',
+  'side',
+  'status',
+  'type',
+  'level',
+]
+
+const VARIANT_LABELS: Record<string, string> = {
+  lg: 'large',
+  sm: 'small',
+}
+
+const DETAIL_FLAGS: [string, string][] = [
+  ['active', 'active'],
+  ['defaultChecked', 'initially checked'],
+  ['disabled', 'disabled'],
+  ['dismissible', 'dismissible'],
+  ['extended', 'extended'],
+  ['featured', 'featured'],
+  ['indeterminate', 'indeterminate'],
+  ['loading', 'loading'],
+  ['multi', 'multi-select'],
+  ['own', 'own-message'],
+  ['required', 'required'],
+  ['reverse', 'reverse'],
+  ['selected', 'selected'],
+  ['toggle', 'toggle'],
+]
+
+const previewName = (name: string) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/\s+/g, '-')
+    .toLowerCase()
+
+const asRecord = (value: unknown) =>
+  value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+
+const primitiveProp = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : undefined
+
+const previewVariant = (props: Record<string, unknown>) => {
+  const parts = VARIANT_PROPS.map((prop) => {
+    const value = primitiveProp(props[prop])
+    return value ? (VARIANT_LABELS[value] ?? value) : undefined
+  }).filter(Boolean)
+  return parts.length ? parts.join(' · ') : 'default'
+}
+
+const previewDetails = (meta: PreviewMeta, props: Record<string, unknown>) => {
+  const details = DETAIL_FLAGS.flatMap(([prop, label]) => (props[prop] === true ? [label] : []))
+  for (const prop of ['items', 'options', 'rows', 'columns']) {
+    const value = props[prop]
+    if (Array.isArray(value)) {
+      details.push(`${value.length} ${prop}`)
+    }
+  }
+  if (typeof props.href === 'string') {
+    details.push(props.href.startsWith('#') ? 'fragment link fixture' : `href ${props.href}`)
+  }
+  if (meta.details) {
+    details.push(meta.details)
+  }
+  return details.length ? details.join(' · ') : undefined
+}
+
+const hasPreviewComponent = (node: React.ReactNode): boolean => {
+  if (Array.isArray(node)) {
+    return node.some(hasPreviewComponent)
+  }
+  if (!React.isValidElement(node)) {
+    return false
+  }
+  if (previewMeta.has(node.type)) {
+    return true
+  }
+  return hasPreviewComponent(asRecord(node.props).children as React.ReactNode)
+}
+
+const decoratePreviewNode = (node: React.ReactNode): React.ReactNode => {
+  if (Array.isArray(node)) {
+    return node.map((child, index) => {
+      const decorated = decoratePreviewNode(child)
+      return React.isValidElement(decorated) && decorated.key === null
+        ? React.cloneElement(decorated as React.ReactElement<Record<string, unknown>>, {
+            key: index,
+          })
+        : decorated
+    })
+  }
+  if (!React.isValidElement(node)) {
+    return node
+  }
+
+  const props = asRecord(node.props)
+  const children = props.children as React.ReactNode
+  const meta = previewMeta.get(node.type)
+  if (meta) {
+    if (
+      meta.name === 'Heading' &&
+      typeof children === 'string' &&
+      !children.startsWith('Heading ')
+    ) {
+      return node
+    }
+    const transparent = meta.transparent === 'nested' && hasPreviewComponent(children)
+    if (!transparent) {
+      return (
+        <ComponentPreview
+          componentType={meta.componentType}
+          details={previewDetails(meta, props)}
+          inline={meta.inline}
+          key={node.key ?? undefined}
+          name={previewName(meta.name)}
+          variant={previewVariant(props)}
+        >
+          {node}
+        </ComponentPreview>
+      )
+    }
+  }
+
+  if (children === undefined) {
+    return node
+  }
+  return React.cloneElement(
+    node as React.ReactElement<{ children?: React.ReactNode }>,
+    undefined,
+    decoratePreviewNode(children),
+  )
+}
+
+const insertSectionDividers = (node: React.ReactNode) => {
+  if (!React.isValidElement(node)) {
+    return node
+  }
+  const children = React.Children.toArray(asRecord(node.props).children as React.ReactNode)
+  let sectionSeen = false
+  const divided: React.ReactNode[] = []
+  children.forEach((child, index) => {
+    const props = React.isValidElement(child) ? asRecord(child.props) : {}
+    const isSection =
+      React.isValidElement(child) && child.type === Heading && props.level === 3
+    if (isSection && sectionSeen) {
+      divided.push(<Divider key={`section-divider-${index}`} />)
+    }
+    divided.push(child)
+    if (isSection) {
+      sectionSeen = true
+    }
+  })
+  return <>{divided}</>
+}
+
+const decoratePreviewTree = (node: React.ReactNode, sectionDividers = false) => {
+  const decorated = decoratePreviewNode(node)
+  return (
+    <>
+      <ComponentPreviewObserver />
+      {sectionDividers ? insertSectionDividers(decorated) : decorated}
+    </>
+  )
+}
+
+type ShowcaseProps = {
+  media?: Media | null
+  previews?: boolean
+}
+
 
 // Renders every atom/molecule/organism with fixture props — shared by the
 // dev-only /components route and the `showcase` template (demo site).
@@ -107,7 +409,7 @@ import { SearchDemo } from './search-demo'
 // The three showcase sections, splittable so the styleguide can put each
 // on its own sub-page; ComponentShowcase composes all three for the
 // dev-only /components route and the showcase template.
-export const ShowcaseAtoms = ({ media }: { media?: Media | null }) => (
+const renderShowcaseAtoms = (media?: Media | null) => (
   <>
     <Heading level={2}>Atoms</Heading>
 
@@ -242,7 +544,12 @@ export const ShowcaseAtoms = ({ media }: { media?: Media | null }) => (
   </>
 )
 
-export const ShowcaseMolecules = ({ media }: { media?: Media | null }) => (
+export const ShowcaseAtoms = ({ media, previews = false }: ShowcaseProps) => {
+  const content = renderShowcaseAtoms(media)
+  return previews ? decoratePreviewTree(content) : content
+}
+
+const renderShowcaseMolecules = (media?: Media | null) => (
   <>
     <Heading level={2}>Molecules</Heading>
 
@@ -438,7 +745,12 @@ export const ShowcaseMolecules = ({ media }: { media?: Media | null }) => (
   </>
 )
 
-export const ShowcaseOrganisms = ({ media }: { media?: Media | null }) => (
+export const ShowcaseMolecules = ({ media, previews = false }: ShowcaseProps) => {
+  const content = renderShowcaseMolecules(media)
+  return previews ? decoratePreviewTree(content, true) : content
+}
+
+const renderShowcaseOrganisms = (media?: Media | null) => (
   <>
     <Heading level={2}>Organisms</Heading>
 
@@ -893,6 +1205,11 @@ export const ShowcaseOrganisms = ({ media }: { media?: Media | null }) => (
     />
   </>
 )
+
+export const ShowcaseOrganisms = ({ media, previews = false }: ShowcaseProps) => {
+  const content = renderShowcaseOrganisms(media)
+  return previews ? decoratePreviewTree(content, true) : content
+}
 
 export const ComponentShowcase = ({ media, themeControls }: { media?: Media | null; themeControls?: React.ReactNode }) => (
   <>

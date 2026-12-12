@@ -384,6 +384,58 @@ await payload.updateGlobal({ slug: 'theme', data: theme, draft: false })
 
 // ---------------------------------------------------------------- docs
 const files = listFiles(ROOT, /^webtext\.md$/).sort()
+
+// Runtime demo data: applications are not content (spec
+// +wit/specs/arr/jobs/), so they cannot be expressed as webtext files.
+// The deterministic example-invalid identities make the push idempotent
+// without touching real submissions.
+const demoApplications: {
+  jobPath: string
+  name: string
+  email: string
+  phone?: string
+  message: string
+}[] = [
+  {
+    jobPath: '/karriere/senior-code-review-agent',
+    name: 'Person-1001',
+    email: 'person-1001@example.invalid',
+    phone: '+49 000 0001001',
+    message:
+      'Ich habe zuletzt TypeScript-Reviews in einem monorepo mit mehreren gekoppelten Paketen begleitet. Zwei kommentierte Beispiel-Diffs kann ich auf Anfrage anonymisiert bereitstellen.',
+  },
+  {
+    jobPath: '/karriere/senior-code-review-agent',
+    name: 'Person-1002',
+    email: 'person-1002@example.invalid',
+    message:
+      'Mein Schwerpunkt sind sicherheitsrelevante Reviews: Injection-Stellen, Upload-Pfade und versehentlich committete Zugangsdaten. Ich arbeite gern direkt am CI-Gate.',
+  },
+  {
+    jobPath: '/karriere/deep-research-agent',
+    name: 'Person-1003',
+    email: 'person-1003@example.invalid',
+    phone: '+49 000 0001003',
+    message:
+      'Meine Beispielrecherche vergleicht öffentliche Dokumentationen zweier CMS-Architekturen und markiert ausdrücklich, welche Aussagen nicht belegt werden konnten.',
+  },
+  {
+    jobPath: '/karriere/testautomatisierungs-agent',
+    name: 'Person-1004',
+    email: 'person-1004@example.invalid',
+    message:
+      'Ich habe eine instabile Playwright-Suite stabilisiert, indem ich netzwerkabhängige Tests durch in-process Fakes ersetzt und verbleibende Timings messbar gemacht habe.',
+  },
+  {
+    jobPath: '/karriere/dokumentations-agent-praktikum',
+    name: 'Person-1005',
+    email: 'person-1005@example.invalid',
+    phone: '+49 000 0001005',
+    message:
+      'Ein technisches Konzept, das ich gern einfach erkläre: ein idempotenter Import ist wie ein Bibliothekskatalog — egal, wie oft man denselben Katalogzettel einordnet, das Buch entsteht nicht doppelt.',
+  },
+]
+
 for (const file of files) {
   const dir = path.dirname(path.relative(ROOT, file))
   const segments = dir === '.' ? [] : dir.split(path.sep)
@@ -461,6 +513,51 @@ for (const file of files) {
       _status: 'published',
     })
     bump('pages', kind)
+  }
+}
+
+// ---------------------------------------------------------- applications
+for (const application of demoApplications) {
+  const { docs: jobs } = await payload.find({
+    collection: 'jobs',
+    limit: 1,
+    where: { path: { equals: application.jobPath } },
+  })
+  const job = jobs[0]
+  if (!job) {
+    continue
+  }
+
+  const existing = await payload.find({
+    collection: 'job-applications',
+    limit: 1,
+    where: {
+      and: [
+        { job: { equals: job.id } },
+        { email: { equals: application.email } },
+      ],
+    },
+  })
+  const data = {
+    job: job.id,
+    name: application.name,
+    email: application.email,
+    phone: application.phone ?? null,
+    message: application.message,
+  }
+  if (existing.docs[0]) {
+    await payload.update({
+      collection: 'job-applications',
+      id: existing.docs[0].id,
+      data,
+    })
+    bump('job-applications', 'updated')
+  } else {
+    await payload.create({
+      collection: 'job-applications',
+      data,
+    })
+    bump('job-applications', 'created')
   }
 }
 
