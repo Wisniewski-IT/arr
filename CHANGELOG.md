@@ -9,6 +9,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.77.0] - 2026-12-13
+
 - Styleguide atoms: horizontal dividers separate component sections and adjacent specimens of different atom types
 
 ## [0.76.0] - 2026-12-12
