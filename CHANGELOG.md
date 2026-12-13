@@ -9,6 +9,11 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- WitSpace organism: small monochrome fish swim on CSS motion paths inside
+  the extruded logo solids; each page load has a 76% chance of showing a
+  randomized school of six to ten fish, and the animation is disabled for
+  reduced motion
+
 ## [0.78.0] - 2026-12-13
 
 ## [0.77.2] - 2026-12-13

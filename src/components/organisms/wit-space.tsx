@@ -103,6 +103,82 @@ const EDGES = LOGO_PATHS.flatMap((p) =>
   sampleRods(p.outline).map(([x, y]) => ({ x, y, fill: p.fill })),
 )
 
+const FISH_COILS = Array.from({ length: 15 }, (_, i) => i)
+const FISHES = [
+  {
+    id: 'v',
+    path: 'M34 31 C44 29 51 34 51 42 C51 50 46 54 39 54 C32 54 27 50 28 42 C29 35 30 32 34 31 Z',
+    duration: '15s',
+    phase: '-4s',
+    scale: 0.92,
+  },
+  {
+    id: 'bar',
+    path: 'M94 10 C101 15 99 27 91 41 C84 54 76 61 72 57 C68 52 72 39 80 25 C87 12 91 7 94 10 Z',
+    duration: '19s',
+    phase: '-11s',
+    scale: 1.16,
+  },
+  {
+    id: 't',
+    path: 'M113 32 C119 29 123 34 123 45 C123 56 120 63 114 63 C108 63 105 56 106 45 C107 36 109 33 113 32 Z',
+    duration: '13s',
+    phase: '-7s',
+    scale: 0.78,
+  },
+  {
+    id: 't-cap',
+    path: 'M124 8 C131 5 140 9 141 15 C142 21 137 25 129 24 C122 23 118 19 120 13 C121 10 122 9 124 8 Z',
+    duration: '10s',
+    phase: '-2s',
+    scale: 1.08,
+  },
+  {
+    id: 'v-small',
+    path: 'M34 31 C44 29 51 34 51 42 C51 50 46 54 39 54 C32 54 27 50 28 42 C29 35 30 32 34 31 Z',
+    duration: '15s',
+    phase: '-11.5s',
+    scale: 0.74,
+  },
+  {
+    id: 'bar-large',
+    path: 'M94 10 C101 15 99 27 91 41 C84 54 76 61 72 57 C68 52 72 39 80 25 C87 12 91 7 94 10 Z',
+    duration: '19s',
+    phase: '-1.5s',
+    scale: 1.27,
+  },
+  {
+    id: 'v-mid',
+    path: 'M34 31 C44 29 51 34 51 42 C51 50 46 54 39 54 C32 54 27 50 28 42 C29 35 30 32 34 31 Z',
+    duration: '15s',
+    phase: '-7.75s',
+    scale: 1.01,
+  },
+  {
+    id: 'bar-mid',
+    path: 'M94 10 C101 15 99 27 91 41 C84 54 76 61 72 57 C68 52 72 39 80 25 C87 12 91 7 94 10 Z',
+    duration: '19s',
+    phase: '-6.25s',
+    scale: 0.87,
+  },
+  {
+    id: 't-small',
+    path: 'M113 32 C119 29 123 34 123 45 C123 56 120 63 114 63 C108 63 105 56 106 45 C107 36 109 33 113 32 Z',
+    duration: '13s',
+    phase: '-13.5s',
+    scale: 0.82,
+  },
+  {
+    id: 't-cap-large',
+    path: 'M124 8 C131 5 140 9 141 15 C142 21 137 25 129 24 C122 23 118 19 120 13 C121 10 122 9 124 8 Z',
+    duration: '10s',
+    phase: '-7s',
+    scale: 1.21,
+  },
+] as const
+const scaleFishPath = (path: string, scale: number) =>
+  path.replace(/\d+(?:\.\d+)?/g, (n) => (Number(n) * scale).toFixed(2))
+
 /** Face labels — text + anchor point + direction angle (svg units, deg).
     Rendered in the 2D overlay, not inside the layer planes: the
     compositor re-sorts coplanar preserve-3d content on rebuild
@@ -164,6 +240,21 @@ const WitSpace: React.FC<WitSpaceProps> = ({
 }) => {
   const cubeRef = React.useRef<HTMLDivElement>(null)
   const d = depth ?? size * 0.15
+  const [renderedFishes, setRenderedFishes] = React.useState<number[]>([])
+
+  React.useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      if (Math.random() >= 0.76) return
+      const count = Math.round(8 * (0.7 + Math.random() * 0.6))
+      const indexes = Array.from({ length: FISHES.length }, (_, i) => i)
+      for (let i = indexes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[indexes[i], indexes[j]] = [indexes[j], indexes[i]]
+      }
+      setRenderedFishes(indexes.slice(0, count))
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [])
 
   // per-face authored vert sets — drives data-author (hover target)
   // in markup; face-less authors mark both copies
@@ -492,6 +583,64 @@ const WitSpace: React.FC<WitSpaceProps> = ({
         }
         .wit-space-edge u { position: absolute; inset: 0; opacity: 0.2; }
         .wit-space-edge u + u { transform: rotateX(90deg); }
+        .wit-space-fish {
+          position: absolute; inset: 0;
+          color: #fff; opacity: .8; pointer-events: none;
+          transform-style: preserve-3d;
+          --wit-space-fish-segment-delay: calc(49ms * var(--wit-space-fish-size, 1));
+        }
+        .wit-space-fish-coil {
+          position: absolute; left: 0; top: 0;
+          width: calc(var(--wit-space-size) * (0.00525 * var(--wit-space-fish-size, 1)));
+          height: calc(var(--wit-space-size) * (0.00525 * var(--wit-space-fish-size, 1)));
+          background: currentColor; border-radius: 50%;
+          offset-path: var(--wit-space-fish-path);
+          offset-rotate: auto;
+          animation: wit-space-fish-swim var(--wit-space-fish-duration) linear infinite;
+          animation-delay: calc(
+            var(--wit-space-fish-phase) + var(--wit-space-fish-chain-delay, 0ms)
+          );
+          transform: scale(var(--wit-space-fish-scale, 1));
+        }
+        .wit-space-fish-coil:first-child::before {
+          content: ''; position: absolute;
+          width: 198%; height: 132%; top: -16%; left: -183%;
+          background: currentColor;
+          clip-path: polygon(100% 50%, 0 0, 34% 50%, 0 100%);
+          transform-origin: 100% 50%;
+          animation: wit-space-fish-tail 220ms ease-in-out alternate infinite;
+        }
+        .wit-space-fish-coil:nth-child(10)::before,
+        .wit-space-fish-coil:nth-child(9)::after {
+          content: ''; position: absolute; left: -15%;
+          width: 90%; height: 58%; background: currentColor;
+        }
+        .wit-space-fish-coil:nth-child(10)::before {
+          top: -48%; clip-path: polygon(0 100%, 52% 0, 100% 100%);
+        }
+        .wit-space-fish-coil:nth-child(9)::after {
+          top: 92%; clip-path: polygon(0 0, 100% 0, 48% 100%);
+        }
+        .wit-space-fish-coil:nth-child(14) { --wit-space-fish-scale: 1.1; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 1); }
+        .wit-space-fish-coil:nth-child(13) { --wit-space-fish-scale: 1.2; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 2); }
+        .wit-space-fish-coil:nth-child(12) { --wit-space-fish-scale: 1.32; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 3); }
+        .wit-space-fish-coil:nth-child(11) { --wit-space-fish-scale: 1.45; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 4); }
+        .wit-space-fish-coil:nth-child(10) { --wit-space-fish-scale: 1.55; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 5); }
+        .wit-space-fish-coil:nth-child(9) { --wit-space-fish-scale: 1.6; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 6); }
+        .wit-space-fish-coil:nth-child(8) { --wit-space-fish-scale: 1.6; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 7); }
+        .wit-space-fish-coil:nth-child(7) { --wit-space-fish-scale: 1.6; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 8); }
+        .wit-space-fish-coil:nth-child(6) { --wit-space-fish-scale: 1.55; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 9); }
+        .wit-space-fish-coil:nth-child(5) { --wit-space-fish-scale: 1.45; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 10); }
+        .wit-space-fish-coil:nth-child(4) { --wit-space-fish-scale: 1.32; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 11); }
+        .wit-space-fish-coil:nth-child(3) { --wit-space-fish-scale: 1.2; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 12); }
+        .wit-space-fish-coil:nth-child(2) { --wit-space-fish-scale: 1.1; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 13); }
+        .wit-space-fish-coil:nth-child(1) { --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 14); }
+        @keyframes wit-space-fish-swim { to { offset-distance: 100%; } }
+        @keyframes wit-space-fish-tail {
+          from { transform: rotate(18deg); }
+          to { transform: rotate(-18deg); }
+        }
+        @media (prefers-reduced-motion: reduce) { .wit-space-fish { display: none; } }
         .wit-space-halo { opacity: 0; transition: opacity .3s ease; }
         .wit-space-vert:hover .wit-space-halo { opacity: 1; }
         .wit-space-vert:hover .wit-space-dot {
@@ -697,6 +846,27 @@ const WitSpace: React.FC<WitSpaceProps> = ({
             <u style={{ background: e.fill }} />
           </i>
         ))}
+        {renderedFishes.map((fishIndex) => {
+          const fish = FISHES[fishIndex]
+          return (
+            <i
+              key={fish.id}
+              className="wit-space-fish"
+              style={
+                {
+                  '--wit-space-fish-path': `path("${scaleFishPath(fish.path, size / 150)}")`,
+                  '--wit-space-fish-duration': fish.duration,
+                  '--wit-space-fish-phase': fish.phase,
+                  '--wit-space-fish-size': fish.scale,
+                } as React.CSSProperties
+              }
+            >
+              {FISH_COILS.map((coil) => (
+                <b key={coil} className="wit-space-fish-coil" />
+              ))}
+            </i>
+          )
+        })}
       </div>
       <div className="wit-space-overlay" />
     </div>
