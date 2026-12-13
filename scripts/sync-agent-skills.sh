@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deterministically sync +wit/agents/skills/<domain>/<skill>/ into
-# .agents/skills/<skill>/ and maintain skills-lock.json.
+# Deterministically sync +wit/agents/skills/<domain>/<skill>/ (or ../+wit
+# in submodule-only consumers) into .agents/skills/<skill>/ and maintain skills-lock.json.
 # Requires Python 3.
 # Usage: sync-agent-skills.sh [sync|--check|--check-lock]
 set -euo pipefail
@@ -8,6 +8,7 @@ mode="${1:-sync}"
 case "$mode" in sync|--check|check|--check-lock) ;; *) echo "usage: $0 [sync|--check|--check-lock]" >&2; exit 2;; esac
 root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"; cd "$root"
 src="+wit/agents/skills"; dst=".agents/skills"; lock="skills-lock.json"; cfg="skills-domains.json"
+if [ ! -d "$src" ] && [ -d "../+wit/agents/skills" ]; then src="../+wit/agents/skills"; fi
 if [ ! -d "$src" ]; then
   if [ "$mode" = "sync" ]; then echo "no $src - nothing to do"; exit 0; fi
   echo "no skills found" >&2; exit 1

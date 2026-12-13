@@ -26,4 +26,11 @@ if [ "$stashed" -eq 1 ]; then
   fi
 fi
 
+if git rev-parse --verify -q origin/main >/dev/null && git rev-parse --verify -q origin/wip >/dev/null; then
+  pending=$(git rev-list --count origin/main..origin/wip 2>/dev/null || echo 0)
+  if [ "$pending" -gt 0 ] 2>/dev/null; then
+    echo "session-start: warning: origin/wip contains $pending commit(s) not yet released to origin/main (release path: wip -> work -> main)." >&2
+  fi
+fi
+
 exit "$pull_status"
