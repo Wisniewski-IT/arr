@@ -365,34 +365,51 @@ const decoratePreviewNode = (node: React.ReactNode): React.ReactNode => {
   )
 }
 
-const insertSectionDividers = (node: React.ReactNode) => {
+const insertSectionDividers = (node: React.ReactNode, componentDividers = false) => {
   if (!React.isValidElement(node)) {
     return node
   }
   const children = React.Children.toArray(asRecord(node.props).children as React.ReactNode)
   let sectionSeen = false
+  let lastPreviewName: string | undefined
   const divided: React.ReactNode[] = []
   children.forEach((child, index) => {
     const props = React.isValidElement(child) ? asRecord(child.props) : {}
     const isSection =
       React.isValidElement(child) && child.type === Heading && props.level === 3
+    const isPreview = React.isValidElement(child) && child.type === ComponentPreview
+    const currentPreviewName = isPreview && typeof props.name === 'string' ? props.name : undefined
     if (isSection && sectionSeen) {
       divided.push(<Divider key={`section-divider-${index}`} />)
+    } else if (
+      componentDividers &&
+      currentPreviewName &&
+      lastPreviewName &&
+      currentPreviewName !== lastPreviewName
+    ) {
+      divided.push(<Divider key={`component-divider-${index}`} />)
     }
     divided.push(child)
     if (isSection) {
       sectionSeen = true
+      lastPreviewName = undefined
+    } else {
+      lastPreviewName = currentPreviewName
     }
   })
   return <>{divided}</>
 }
 
-const decoratePreviewTree = (node: React.ReactNode, sectionDividers = false) => {
+const decoratePreviewTree = (
+  node: React.ReactNode,
+  sectionDividers = false,
+  componentDividers = false,
+) => {
   const decorated = decoratePreviewNode(node)
   return (
     <>
       <ComponentPreviewObserver />
-      {sectionDividers ? insertSectionDividers(decorated) : decorated}
+      {sectionDividers ? insertSectionDividers(decorated, componentDividers) : decorated}
     </>
   )
 }
@@ -546,7 +563,7 @@ const renderShowcaseAtoms = (media?: Media | null) => (
 
 export const ShowcaseAtoms = ({ media, previews = false }: ShowcaseProps) => {
   const content = renderShowcaseAtoms(media)
-  return previews ? decoratePreviewTree(content) : content
+  return previews ? decoratePreviewTree(content, true, true) : content
 }
 
 const renderShowcaseMolecules = (media?: Media | null) => (
