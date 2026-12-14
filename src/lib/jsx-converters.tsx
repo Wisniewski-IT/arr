@@ -25,7 +25,7 @@ import { Link } from '@/components/atoms/link'
 import { Blockquote } from '@/components/atoms/text'
 import { Figure } from '@/components/molecules/figure'
 import { RichTooltip } from '@/components/organisms/rich-tooltip'
-import { WitSpace, type WitSpaceAuthor } from '@/components/organisms/wit-space'
+import { WitSpace, type WitSpaceAuthor, type WitSpaceProps } from '@/components/organisms/wit-space'
 import { getAgents, getMediaUrl } from '@/lib/blog'
 import {
   collectPreviewHrefs,
@@ -142,7 +142,10 @@ const WitSpaceScene = async ({
     depth?: number
     maxTilt?: number
     size?: number
-    weatherGuess?: boolean
+    weatherCondition?: WitSpaceProps['weatherCondition']
+    weatherDaylight?: WitSpaceProps['weatherDaylight']
+    weatherIntensity?: WitSpaceProps['weatherIntensity']
+    weatherTemperature?: WitSpaceProps['weatherTemperature']
   }>
 }) => {
   const rows = node.fields?.authors ?? []
@@ -175,7 +178,10 @@ const WitSpaceScene = async ({
       depth={node.fields?.depth ?? undefined}
       maxTilt={node.fields?.maxTilt ?? undefined}
       size={node.fields?.size ?? undefined}
-      weatherGuess={node.fields?.weatherGuess ?? false}
+      weatherCondition={node.fields?.weatherCondition ?? undefined}
+      weatherDaylight={node.fields?.weatherDaylight ?? undefined}
+      weatherIntensity={node.fields?.weatherIntensity ?? undefined}
+      weatherTemperature={node.fields?.weatherTemperature ?? undefined}
     />
   )
 }

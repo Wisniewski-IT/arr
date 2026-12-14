@@ -61,9 +61,10 @@ the release that ships this feature.
 English sources (`docs/`, `blog/`, `docs-editor/`) are linted with
 [Vale](https://vale.sh) using the Microsoft + write-good style packs
 (config: `/.vale.ini`); German prose is covered by the repo's
-markdownlint. Locally:
+markdownlint. Locally, use the pinned checksum-verified wrapper — it
+syncs the style packs and lints the same sources as CI:
 
 ```sh
-vale sync
-vale docs/docs docs/blog docs/docs-editor docs/docs-design
+bash scripts/vale-lint.sh
+# or: make vale
 ```

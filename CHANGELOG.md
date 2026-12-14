@@ -16,14 +16,20 @@ Add entries under `## Unreleased`.
 - Repository commits are scanned for secrets with pinned Betterleaks through
   a local pre-commit hook and GitHub CI; image publication is scan-gated
 
-- WitSpace organism: opt-in experimental browser-session weather guesses use
-  a structured condition/intensity/temperature/daylight state derived from
-  timezone, locale, season and local time without external location lookups
+- WitSpace organism: browser-session weather guesses use a structured
+  condition/intensity/temperature/daylight state derived from timezone, locale,
+  season and local time without external location lookups; the always-on check
+  lives in the separate weather-guess module
+
+- WitSpace organism: weather condition, intensity, temperature and
+  daylight can be overridden per rich-text instance for development and
+  testing specimens while the browser-session check still runs
 
 - WitSpace organism: cold-season snow guesses replace the default fish and
   bubble animation with snowfall constrained to the extruded logo solids;
   cold months are November-March in the northern hemisphere and May-September
-  in the southern hemisphere
+  in the southern hemisphere. Snow density scales 0.5x/1x/2x/4x for
+  none/light/medium/heavy intensity; individual flakes use the enlarged display size
 
 - WitSpace organism: individual fish gradually scale up or down by at most
   20% in slow randomized intervals, suggesting changes in swimming depth

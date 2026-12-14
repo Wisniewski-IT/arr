@@ -3,9 +3,9 @@ name: docs
 on:
   push:
     branches: [main]
-    paths: ['docs/**', '.vale.ini', '.github/workflows/docs.yml']
+    paths: ['docs/**', '.vale.ini', '.github/workflows/docs.yml', 'scripts/vale-lint.sh']
   pull_request:
-    paths: ['docs/**', '.vale.ini', '.github/workflows/docs.yml']
+    paths: ['docs/**', '.vale.ini', '.github/workflows/docs.yml', 'scripts/vale-lint.sh']
 
 jobs:
   lint:
@@ -13,15 +13,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install Vale
-        run: |
-          sudo snap install vale
-
-      - name: Fetch style packages
-        run: vale sync
-
       - name: Vale lint (English sources)
-        run: vale docs/docs docs/blog docs/docs-editor
+        run: bash scripts/vale-lint.sh
 
   build:
     runs-on: ubuntu-latest

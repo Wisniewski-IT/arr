@@ -46,7 +46,7 @@ FONT_ARGS_wit := $(FONT_ARGS_plex)
 FONT_ARGS_manni := $(FONT_ARGS_plex)
 FONT_ARGS := $(FONT_ARGS_$(THEME)) $(FONT_VARS_$(THEME))
 
-.PHONY: publish publish-site publish-local dev dev-sync dev-local hooks preflight tokens theme site sync biti-ports biti-port
+.PHONY: publish publish-site publish-local dev dev-sync dev-local hooks vale preflight tokens theme site sync biti-ports biti-port
 
 publish:
 ifeq ($(SITE),)
@@ -111,6 +111,10 @@ dev-local:
 # Install the versioned pre-commit secret-scan hook into .git/hooks.
 hooks:
 	bash ./scripts/install-hooks.sh
+
+# Lint the English documentation sources with the pinned Vale binary.
+vale:
+	bash ./scripts/vale-lint.sh
 
 # Same push pipeline against the local stack. localhost, not 127.0.0.1:
 # another process (e.g. an IDE preview) may squat the v4 loopback while

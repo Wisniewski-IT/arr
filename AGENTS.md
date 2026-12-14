@@ -21,7 +21,8 @@ build:  npm run build          (Next.js standalone; Dockerfile builds the image)
 test:   npm run test:int       (vitest, needs PostgreSQL via docker compose up)
         npm run test:e2e       (playwright)
         ./scripts/test-image.sh (production image smoke test)
-lint:   npm run lint && npx markdownlint-cli2 "**/*.md"
+lint:   npm run lint && npx markdownlint-cli2 "**/*.md" && bash scripts/vale-lint.sh
+vale:   bash scripts/vale-lint.sh  (English docs prose only)
 types:  npx payload generate:types
 scan:   bash scripts/scan-secrets.sh history  (staged changes: bash scripts/scan-secrets.sh staged)
 ```

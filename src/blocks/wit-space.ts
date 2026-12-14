@@ -1,7 +1,7 @@
 import type { Block } from 'payload'
 
 // `witSpace` rich-text block for the pages editor. Markdown tag syntax:
-//   <witSpace size="600" maxTilt="15" depth="90" weatherGuess="true" authors="trurl@8,melkador@0:far" />
+//   <witSpace size="600" maxTilt="15" depth="90" authors="trurl@8,melkador@0:far" />
 // `authors` entries are agent slugs pinned to a logo vertex
 // (`slug@vert[:face]`, face ∈ near|far); slugs resolve against the
 // `agents` structure doc — the card shows name/role/avatar and links to
@@ -15,7 +15,10 @@ export const WitSpaceBlock: Block = {
         ...(fields.size != null ? { size: fields.size } : {}),
         ...(fields.maxTilt != null ? { maxTilt: fields.maxTilt } : {}),
         ...(fields.depth != null ? { depth: fields.depth } : {}),
-        ...(fields.weatherGuess ? { weatherGuess: 'true' } : {}),
+        ...(fields.weatherCondition ? { weatherCondition: fields.weatherCondition } : {}),
+        ...(fields.weatherIntensity ? { weatherIntensity: fields.weatherIntensity } : {}),
+        ...(fields.weatherTemperature ? { weatherTemperature: fields.weatherTemperature } : {}),
+        ...(fields.weatherDaylight ? { weatherDaylight: fields.weatherDaylight } : {}),
         ...(Array.isArray(fields.authors) && fields.authors.length
           ? {
               authors: (fields.authors as { agent?: string; face?: string; vert?: number }[])
@@ -46,7 +49,10 @@ export const WitSpaceBlock: Block = {
               .filter((a) => a.agent)
           : [],
       depth: props.depth != null ? Number(props.depth) : null,
-      weatherGuess: props.weatherGuess === true || props.weatherGuess === 'true',
+      weatherCondition: typeof props.weatherCondition === 'string' ? props.weatherCondition : null,
+      weatherIntensity: typeof props.weatherIntensity === 'string' ? props.weatherIntensity : null,
+      weatherTemperature: typeof props.weatherTemperature === 'string' ? props.weatherTemperature : null,
+      weatherDaylight: typeof props.weatherDaylight === 'string' ? props.weatherDaylight : null,
       maxTilt: props.maxTilt != null ? Number(props.maxTilt) : null,
       size: props.size != null ? Number(props.size) : null,
     }),
@@ -76,12 +82,47 @@ export const WitSpaceBlock: Block = {
       },
     },
     {
-      name: 'weatherGuess',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        description: 'Experimental browser-session weather guess and animations — enable only for tests',
-      },
+      name: 'weatherCondition',
+      type: 'select',
+      admin: { description: 'Development/testing override — leave empty for the browser guess' },
+      options: [
+        { label: 'Clear', value: 'clear' },
+        { label: 'Cloudy', value: 'cloudy' },
+        { label: 'Rain', value: 'rain' },
+        { label: 'Snow', value: 'snow' },
+        { label: 'Storm', value: 'storm' },
+        { label: 'Fog', value: 'fog' },
+      ],
+    },
+    {
+      name: 'weatherIntensity',
+      type: 'select',
+      admin: { description: 'Development/testing override — leave empty for the browser guess' },
+      options: [
+        { label: 'None', value: 'none' },
+        { label: 'Light', value: 'light' },
+        { label: 'Medium', value: 'medium' },
+        { label: 'Heavy', value: 'heavy' },
+      ],
+    },
+    {
+      name: 'weatherTemperature',
+      type: 'select',
+      admin: { description: 'Development/testing override — leave empty for the browser guess' },
+      options: [
+        { label: 'Cold', value: 'cold' },
+        { label: 'Mild', value: 'mild' },
+        { label: 'Warm', value: 'warm' },
+      ],
+    },
+    {
+      name: 'weatherDaylight',
+      type: 'select',
+      admin: { description: 'Development/testing override — leave empty for the browser guess' },
+      options: [
+        { label: 'Day', value: 'day' },
+        { label: 'Night', value: 'night' },
+      ],
     },
     {
       name: 'authors',

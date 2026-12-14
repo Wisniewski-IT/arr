@@ -3,6 +3,8 @@
 import { cx } from '@/lib/cx'
 import * as React from 'react'
 
+import { useWeatherGuess, type WeatherAnimationState } from './weather-guess'
+
 /** wit logo (arr/media/wit_logo.svg) — 4 paths in viewBox 0 227 150 70:
     the fused V + the navy bar (w mark) + the two-part it ligature.
     Colors are the logo's: blue #1a6ded, navy #162b3d. */
@@ -198,69 +200,6 @@ type RenderedFish = {
   depthPhase: string
 }
 
-const SOUTHERN_REGIONS = new Set([
-  'AR', 'AU', 'BO', 'BR', 'BW', 'CL', 'MG', 'MU', 'MZ', 'NA', 'NZ', 'PE', 'PY', 'UY', 'ZA', 'ZW',
-])
-const SOUTHERN_TIMEZONE =
-  /Australia|Auckland|Antarctica|Argentina|Chile|Santiago|Sao_Paulo|Montevideo|Asuncion|Johannesburg|Harare|Maputo|Windhoek/
-const NORTHERN_SEASONS = [
-  'winter', 'winter', 'spring', 'spring', 'spring', 'summer',
-  'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter',
-] as const
-
-type WeatherAnimationState = {
-  condition: 'clear' | 'cloudy' | 'rain' | 'snow' | 'storm' | 'fog'
-  intensity: 'none' | 'light' | 'medium' | 'heavy'
-  daylight: 'day' | 'night'
-  temperature: 'cold' | 'mild' | 'warm'
-}
-
-type WeatherGuess = {
-  state: WeatherAnimationState
-  timeZone: string
-}
-
-const SEASON_WEATHER_STATES = {
-  winter: { condition: 'cloudy', intensity: 'none', temperature: 'cold' },
-  spring: { condition: 'rain', intensity: 'light', temperature: 'mild' },
-  summer: { condition: 'clear', intensity: 'none', temperature: 'warm' },
-  autumn: { condition: 'cloudy', intensity: 'light', temperature: 'mild' },
-} as const
-
-const isSnowMonth = (month: number, southern: boolean) =>
-  southern ? month >= 4 && month <= 8 : month >= 10 || month <= 2
-
-const createWeatherGuess = (): WeatherGuess => {
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown timezone'
-  const region = navigator.language.split(/[-_]/)[1]?.toUpperCase()
-  const southern = region
-    ? SOUTHERN_REGIONS.has(region)
-    : SOUTHERN_TIMEZONE.test(timeZone)
-  const now = new Date()
-  const month = now.getMonth()
-  const season = NORTHERN_SEASONS[southern ? (month + 6) % 12 : month]
-  const hour = now.getHours()
-  const sunrise = season === 'winter' ? 8 : season === 'summer' ? 6 : 7
-  const sunset = season === 'winter' ? 17 : season === 'summer' ? 21 : 19
-  const seasonal = SEASON_WEATHER_STATES[season]
-  const coldMonth = isSnowMonth(month, southern)
-  const temperature = coldMonth ? 'cold' : seasonal.temperature
-  const snowing = coldMonth && temperature === 'cold'
-  return {
-    state: {
-      ...seasonal,
-      condition: snowing ? 'snow' : seasonal.condition,
-      intensity: snowing ? 'light' : seasonal.intensity,
-      temperature,
-      daylight: hour >= sunrise && hour < sunset ? 'day' : 'night',
-    },
-    timeZone,
-  }
-}
-
-const formatWeatherGuess = ({ state, timeZone }: WeatherGuess) =>
-  `weather guess: ${state.condition}/${state.intensity}/${state.temperature}/${state.daylight} · ${timeZone}`
-
 type LogoRing = [number, number][]
 
 const normalizeLogoRing = (ring: LogoRing): LogoRing =>
@@ -400,11 +339,36 @@ const SNOW_FALLBACKS: Record<string, string> = {
   bar: 'M80 21 C81 34 79 52 80 65',
   t: 'M120 5 C121 22 119 45 120 62',
 }
+const SNOW_INTENSITY_SCALE: Record<WeatherAnimationState['intensity'], number> = {
+  none: 0.5,
+  light: 1,
+  medium: 2,
+  heavy: 4,
+}
 
-const createWitSpaceSnowflakes = (random: () => number = Math.random) => {
+const snowShapeCounts = (scale: number) => {
+  const targets = BUBBLE_SHAPE_TARGETS.map((shape) => shape.count * scale)
+  const counts = targets.map((count) => Math.floor(count))
+  const targetTotal = Math.round(targets.reduce((sum, count) => sum + count, 0))
+  let remaining = targetTotal - counts.reduce((sum, count) => sum + count, 0)
+  const order = targets
+    .map((count, index) => ({ fraction: count - Math.floor(count), index }))
+    .sort((a, b) => b.fraction - a.fraction)
+    .map(({ index }) => index)
+  for (let cursor = 0; remaining > 0; cursor++, remaining--) {
+    counts[order[cursor % order.length]]++
+  }
+  return counts
+}
+
+const createWitSpaceSnowflakes = (
+  intensity: WeatherAnimationState['intensity'] = 'light',
+  random: () => number = Math.random,
+) => {
   let index = 0
-  return BUBBLE_SHAPE_TARGETS.flatMap((shape) =>
-    Array.from({ length: shape.count }, () => {
+  const counts = snowShapeCounts(SNOW_INTENSITY_SCALE[intensity])
+  return BUBBLE_SHAPE_TARGETS.flatMap((shape, shapeIndex) =>
+    Array.from({ length: counts[shapeIndex] }, () => {
       const duration = 8 + random() * 9
       return {
         id: `${shape.id}-${index++}`,
@@ -468,8 +432,11 @@ export interface WitSpaceProps extends React.HTMLAttributes<HTMLDivElement> {
   depth?: number
   /** Author cards revealed on vertex hover — one entry per vertex. */
   authors?: WitSpaceAuthor[]
-  /** Enable the experimental browser-session weather guess and weather animations. */
-  weatherGuess?: boolean
+  /** Development/testing overrides for the browser-session weather guess. */
+  weatherCondition?: WeatherAnimationState['condition']
+  weatherIntensity?: WeatherAnimationState['intensity']
+  weatherTemperature?: WeatherAnimationState['temperature']
+  weatherDaylight?: WeatherAnimationState['daylight']
 }
 
 /** Vector-space logo — the wit mark extruded through stacked SVG layers,
@@ -480,7 +447,10 @@ const WitSpace: React.FC<WitSpaceProps> = ({
   maxTilt = 30,
   depth,
   authors = [],
-  weatherGuess = false,
+  weatherCondition,
+  weatherIntensity,
+  weatherTemperature,
+  weatherDaylight,
   ...props
 }) => {
   const cubeRef = React.useRef<HTMLDivElement>(null)
@@ -488,19 +458,21 @@ const WitSpace: React.FC<WitSpaceProps> = ({
   const [renderedFishes, setRenderedFishes] = React.useState<RenderedFish[]>([])
   const [renderedBubbles, setRenderedBubbles] = React.useState<ReturnType<typeof createWitSpaceBubbles>>([])
   const [renderedSnowflakes, setRenderedSnowflakes] = React.useState<ReturnType<typeof createWitSpaceSnowflakes>>([])
-  const [weather, setWeather] = React.useState<WeatherGuess | null>(null)
+  const weather = useWeatherGuess({
+    ...(weatherCondition ? { condition: weatherCondition } : {}),
+    ...(weatherIntensity ? { intensity: weatherIntensity } : {}),
+    ...(weatherTemperature ? { temperature: weatherTemperature } : {}),
+    ...(weatherDaylight ? { daylight: weatherDaylight } : {}),
+  })
   const snowing = weather?.state.condition === 'snow'
-  const aquarium = !weatherGuess || (weather !== null && !snowing)
+  const snowIntensity = weather?.state.intensity ?? 'light'
+  const aquarium = weather !== null && !snowing
 
   React.useEffect(() => {
-    if (!weatherGuess) return
-    const raf = requestAnimationFrame(() => {
-      const guess = createWeatherGuess()
-      setWeather(guess)
-      setRenderedSnowflakes(guess.state.condition === 'snow' ? createWitSpaceSnowflakes() : [])
-    })
+    if (!snowing) return
+    const raf = requestAnimationFrame(() => setRenderedSnowflakes(createWitSpaceSnowflakes(snowIntensity)))
     return () => cancelAnimationFrame(raf)
-  }, [weatherGuess])
+  }, [snowing, snowIntensity])
 
   React.useEffect(() => {
     const raf = requestAnimationFrame(() => {
@@ -885,10 +857,10 @@ const WitSpace: React.FC<WitSpaceProps> = ({
         .wit-space-snowflake {
           position: absolute; left: 0; top: 0;
           display: block;
-          width: calc(var(--wit-space-size) * (0.004 * var(--wit-space-snowflake-size, 1)));
-          height: calc(var(--wit-space-size) * (0.004 * var(--wit-space-snowflake-size, 1)));
+          width: calc(var(--wit-space-size) * (0.016 * var(--wit-space-snowflake-size, 1)));
+          height: calc(var(--wit-space-size) * (0.016 * var(--wit-space-snowflake-size, 1)));
           color: currentColor;
-          font-size: calc(var(--wit-space-size) * (0.004 * var(--wit-space-snowflake-size, 1)));
+          font-size: calc(var(--wit-space-size) * (0.016 * var(--wit-space-snowflake-size, 1)));
           font-style: normal; line-height: 1; text-align: center;
           text-shadow: 0 0 calc(var(--wit-space-size) * 0.0015) rgba(255,255,255,.72);
           offset-path: var(--wit-space-snowflake-path);
@@ -974,13 +946,6 @@ const WitSpace: React.FC<WitSpaceProps> = ({
         }
         @keyframes wit-space-dot { 0%, 100% { fill: currentColor; } 50% { fill: #c93018; } }
         @media (prefers-reduced-motion: reduce) { .wit-space-dot, .wit-space-ov-dot { animation: none; } }
-        .wit-space-weather-guess {
-          position: absolute; left: 0; top: 0;
-          color: var(--typography-heading, #0e1223); opacity: 0.62;
-          font-family: var(--font-open-sans), sans-serif;
-          font-size: max(10px, calc(var(--wit-space-size) * 0.015));
-          letter-spacing: 0.04em; white-space: nowrap; pointer-events: none;
-        }
         .wit-space-overlay { position: absolute; inset: 0; pointer-events: none; }
         .wit-space-label {
           position: absolute; left: 0; top: 0;
@@ -1244,7 +1209,6 @@ const WitSpace: React.FC<WitSpaceProps> = ({
         })}
       </div>
       <div className="wit-space-overlay" />
-      {weather ? <span className="wit-space-weather-guess">{formatWeatherGuess(weather)}</span> : null}
     </div>
   )
 }
