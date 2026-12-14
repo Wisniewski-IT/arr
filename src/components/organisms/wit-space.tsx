@@ -107,6 +107,7 @@ const FISH_COILS = Array.from({ length: 15 }, (_, i) => i)
 const FISHES = [
   {
     id: 'v',
+    origin: [39.4, 42.3],
     path: 'M34 31 C44 29 51 34 51 42 C51 50 46 54 39 54 C32 54 27 50 28 42 C29 35 30 32 34 31 Z',
     duration: '15s',
     phase: '-4s',
@@ -114,6 +115,7 @@ const FISHES = [
   },
   {
     id: 'bar',
+    origin: [84.4, 33.6],
     path: 'M94 10 C101 15 99 27 91 41 C84 54 76 61 72 57 C68 52 72 39 80 25 C87 12 91 7 94 10 Z',
     duration: '19s',
     phase: '-11s',
@@ -121,6 +123,7 @@ const FISHES = [
   },
   {
     id: 't',
+    origin: [114.0, 45.0],
     path: 'M113 32 C119 29 123 34 123 45 C123 56 120 63 114 63 C108 63 105 56 106 45 C107 36 109 33 113 32 Z',
     duration: '13s',
     phase: '-7s',
@@ -128,6 +131,7 @@ const FISHES = [
   },
   {
     id: 't-cap',
+    origin: [130.3, 15.6],
     path: 'M124 8 C131 5 140 9 141 15 C142 21 137 25 129 24 C122 23 118 19 120 13 C121 10 122 9 124 8 Z',
     duration: '10s',
     phase: '-2s',
@@ -135,6 +139,7 @@ const FISHES = [
   },
   {
     id: 'v-small',
+    origin: [39.4, 42.3],
     path: 'M34 31 C44 29 51 34 51 42 C51 50 46 54 39 54 C32 54 27 50 28 42 C29 35 30 32 34 31 Z',
     duration: '15s',
     phase: '-11.5s',
@@ -142,6 +147,7 @@ const FISHES = [
   },
   {
     id: 'bar-large',
+    origin: [84.4, 33.6],
     path: 'M94 10 C101 15 99 27 91 41 C84 54 76 61 72 57 C68 52 72 39 80 25 C87 12 91 7 94 10 Z',
     duration: '19s',
     phase: '-1.5s',
@@ -149,6 +155,7 @@ const FISHES = [
   },
   {
     id: 'v-mid',
+    origin: [39.4, 42.3],
     path: 'M34 31 C44 29 51 34 51 42 C51 50 46 54 39 54 C32 54 27 50 28 42 C29 35 30 32 34 31 Z',
     duration: '15s',
     phase: '-7.75s',
@@ -156,6 +163,7 @@ const FISHES = [
   },
   {
     id: 'bar-mid',
+    origin: [84.4, 33.6],
     path: 'M94 10 C101 15 99 27 91 41 C84 54 76 61 72 57 C68 52 72 39 80 25 C87 12 91 7 94 10 Z',
     duration: '19s',
     phase: '-6.25s',
@@ -163,6 +171,7 @@ const FISHES = [
   },
   {
     id: 't-small',
+    origin: [114.0, 45.0],
     path: 'M113 32 C119 29 123 34 123 45 C123 56 120 63 114 63 C108 63 105 56 106 45 C107 36 109 33 113 32 Z',
     duration: '13s',
     phase: '-13.5s',
@@ -170,6 +179,7 @@ const FISHES = [
   },
   {
     id: 't-cap-large',
+    origin: [130.3, 15.6],
     path: 'M124 8 C131 5 140 9 141 15 C142 21 137 25 129 24 C122 23 118 19 120 13 C121 10 122 9 124 8 Z',
     duration: '10s',
     phase: '-7s',
@@ -179,6 +189,14 @@ const FISHES = [
 
 const scaleLogoPath = (path: string, scale: number) =>
   path.replace(/\d+(?:\.\d+)?/g, (n) => (Number(n) * scale).toFixed(2))
+
+type RenderedFish = {
+  fishIndex: number
+  depthA: number
+  depthB: number
+  depthDuration: string
+  depthPhase: string
+}
 
 type LogoRing = [number, number][]
 
@@ -358,7 +376,7 @@ const WitSpace: React.FC<WitSpaceProps> = ({
 }) => {
   const cubeRef = React.useRef<HTMLDivElement>(null)
   const d = depth ?? size * 0.15
-  const [renderedFishes, setRenderedFishes] = React.useState<number[]>([])
+  const [renderedFishes, setRenderedFishes] = React.useState<RenderedFish[]>([])
   const [renderedBubbles, setRenderedBubbles] = React.useState<ReturnType<typeof createWitSpaceBubbles>>([])
 
   React.useEffect(() => {
@@ -371,7 +389,21 @@ const WitSpace: React.FC<WitSpaceProps> = ({
         const j = Math.floor(Math.random() * (i + 1))
         ;[indexes[i], indexes[j]] = [indexes[j], indexes[i]]
       }
-      setRenderedFishes(indexes.slice(0, count))
+      setRenderedFishes(
+        indexes.slice(0, count).map((fishIndex) => {
+          const down = 0.82 + Math.random() * 0.13
+          const up = 1.05 + Math.random() * 0.1
+          const duration = 5 + Math.random() * 7
+          const reverse = Math.random() < 0.5
+          return {
+            fishIndex,
+            depthA: reverse ? up : down,
+            depthB: reverse ? down : up,
+            depthDuration: `${duration.toFixed(2)}s`,
+            depthPhase: `-${(Math.random() * duration).toFixed(2)}s`,
+          }
+        }),
+      )
     })
     return () => cancelAnimationFrame(raf)
   }, [])
@@ -727,6 +759,8 @@ const WitSpace: React.FC<WitSpaceProps> = ({
           position: absolute; inset: 0;
           color: #fff; opacity: .8; pointer-events: none;
           transform-style: preserve-3d;
+          animation: wit-space-fish-depth var(--wit-space-fish-depth-duration) ease-in-out infinite;
+          animation-delay: var(--wit-space-fish-depth-phase);
           --wit-space-fish-segment-delay: calc(49ms * var(--wit-space-fish-size, 1));
         }
         .wit-space-fish-coil {
@@ -775,6 +809,11 @@ const WitSpace: React.FC<WitSpaceProps> = ({
         .wit-space-fish-coil:nth-child(3) { --wit-space-fish-scale: 1.2; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 12); }
         .wit-space-fish-coil:nth-child(2) { --wit-space-fish-scale: 1.1; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 13); }
         .wit-space-fish-coil:nth-child(1) { --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 14); }
+        @keyframes wit-space-fish-depth {
+          0%, 10%, 46%, 58%, 94%, 100% { transform: scale(1); }
+          22%, 34% { transform: scale(var(--wit-space-fish-depth-a, 1)); }
+          70%, 82% { transform: scale(var(--wit-space-fish-depth-b, 1)); }
+        }
         @keyframes wit-space-fish-swim { to { offset-distance: 100%; } }
         @keyframes wit-space-fish-tail {
           from { transform: rotate(18deg); }
@@ -1002,8 +1041,8 @@ const WitSpace: React.FC<WitSpaceProps> = ({
             />
           ))}
         </div>
-        {renderedFishes.map((fishIndex) => {
-          const fish = FISHES[fishIndex]
+        {renderedFishes.map((renderedFish) => {
+          const fish = FISHES[renderedFish.fishIndex]
           return (
             <i
               key={fish.id}
@@ -1014,6 +1053,11 @@ const WitSpace: React.FC<WitSpaceProps> = ({
                   '--wit-space-fish-duration': fish.duration,
                   '--wit-space-fish-phase': fish.phase,
                   '--wit-space-fish-size': fish.scale,
+                  '--wit-space-fish-depth-a': renderedFish.depthA,
+                  '--wit-space-fish-depth-b': renderedFish.depthB,
+                  '--wit-space-fish-depth-duration': renderedFish.depthDuration,
+                  '--wit-space-fish-depth-phase': renderedFish.depthPhase,
+                  transformOrigin: `${((fish.origin[0] * size) / 150).toFixed(2)}px ${((fish.origin[1] * size) / 150).toFixed(2)}px`,
                 } as React.CSSProperties
               }
             >

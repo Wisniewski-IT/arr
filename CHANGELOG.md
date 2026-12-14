@@ -9,6 +9,9 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- WitSpace organism: individual fish gradually scale up or down by at most
+  20% in slow randomized intervals, suggesting changes in swimming depth
+
 - Local development/test credentials use scanner-recognized placeholder values
   instead of credential-shaped literals
 
