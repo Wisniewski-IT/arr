@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# arr-secret-scan-hook
+# wit-secret-scan-hook
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 if [ ! -f "$root/scripts/scan-secrets.sh" ]; then

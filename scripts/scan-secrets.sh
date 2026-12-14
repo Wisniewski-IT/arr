@@ -112,10 +112,15 @@ if [ "$actual_version" != "$VERSION" ]; then
   exit 1
 fi
 
+config_args=()
+if [ -f .betterleaks.toml ]; then
+  config_args=(--config .betterleaks.toml)
+fi
+
 if [ "$mode" = staged ]; then
   "$bin" git --pre-commit --staged --redact --no-banner --no-color --verbose \
-    --gitleaks-ignore-path .betterleaksignore "$@" .
+    --gitleaks-ignore-path .betterleaksignore "${config_args[@]}" "$@" .
 else
   "$bin" git --redact --no-banner --no-color --verbose \
-    --gitleaks-ignore-path .betterleaksignore "$@" .
+    --gitleaks-ignore-path .betterleaksignore "${config_args[@]}" "$@" .
 fi

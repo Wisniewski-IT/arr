@@ -330,6 +330,21 @@ types:  npx payload generate:types && npx tsc
 - `.betterleaksignore` contains only reviewed commit-specific fingerprints;
   raw scan reports are not committed.
 
+### A37 Vulnerability and misconfiguration scanning
+
+- `bash scripts/trivy.sh version` resolves to the pinned, checksum-verified
+  Trivy release on Linux, macOS and Windows x64; telemetry is disabled for
+  every invocation.
+- A filesystem scan with scanners `vuln,misconfig`, severities `HIGH,CRITICAL`
+  and `--ignore-unfixed` exits nonzero on any unignored finding; the GitHub
+  filesystem-scan workflow runs for dependency/Dockerfile/workflow changes
+  and on a schedule.
+- Before the existing multi-arch publish step, the image workflow builds a
+  local `linux/amd64` image and scans it with the same enforcement settings;
+  a finding prevents publication.
+- `.trivyignore` contains only reviewed exceptions with a reason comment and
+  an `exp:` expiry date; raw scan reports are not committed.
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`
