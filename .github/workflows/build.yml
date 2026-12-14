@@ -37,8 +37,37 @@ jobs:
 
       - run: bash scripts/scan-secrets.sh history
 
+  trivy-fs-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - run: |
+          bash scripts/trivy.sh fs \
+            --scanners vuln,misconfig \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            --disable-telemetry \
+            --no-progress \
+            --skip-dirs .git \
+            --skip-dirs .next \
+            --skip-dirs node_modules \
+            --skip-dirs docs/node_modules \
+            --skip-dirs docs/build \
+            --skip-dirs docs/.docusaurus \
+            --skip-dirs public/docs \
+            --skip-dirs coverage \
+            --skip-dirs test-results \
+            --skip-dirs playwright-report \
+            --skip-dirs .agents \
+            --skip-dirs biti \
+            --skip-dirs wit_pytools \
+            --skip-dirs +wit \
+            .
+
   image:
-    needs: secret-scan
+    needs: [secret-scan, trivy-fs-scan]
     environment: release
     runs-on: ubuntu-latest
     steps:
@@ -61,6 +90,27 @@ jobs:
           tags: |
             type=sha
             type=ref,event=tag
+
+      - name: Build amd64 image for scanning
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          cache-from: type=gha
+          tags: arr:image-scan
+
+      - name: Scan amd64 image before publication
+        run: |
+          bash scripts/trivy.sh image \
+            --scanners vuln,misconfig \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            --disable-telemetry \
+            --no-progress \
+            arr:image-scan
 
       - uses: docker/build-push-action@v6
         with:

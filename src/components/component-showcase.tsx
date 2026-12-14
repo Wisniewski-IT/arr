@@ -53,6 +53,7 @@ import {
   SegmentedButton,
   SegmentedButtonSet,
   SplitButton,
+  TableOfContents,
   Tabs,
   TagInput,
   TextBlock,
@@ -174,6 +175,7 @@ const previewRegistrations: PreviewRegistration[] = [
   [SegmentedButton, 'Molecule', 'SegmentedButton', true],
   [SegmentedButtonSet, 'Molecule', 'SegmentedButtonSet'],
   [SplitButton, 'Molecule', 'SplitButton', true],
+  [TableOfContents, 'Molecule', 'TableOfContents'],
   [Tabs, 'Molecule', 'Tabs'],
   [TagInput, 'Molecule', 'TagInput'],
   [TextBlock, 'Molecule', 'TextBlock'],
@@ -711,6 +713,17 @@ const renderShowcaseMolecules = (media?: Media | null) => (
         { label: 'Start', path: '#start' },
         { label: 'Bereich', path: '#bereich' },
         { label: 'Unterseite' },
+      ]}
+    />
+
+    <Heading level={3}>TableOfContents</Heading>
+    <TableOfContents
+      items={[
+        { href: '#overview', label: 'Overview' },
+        { href: '#before-you-start', label: 'Before you start' },
+        { href: '#connecting', label: 'Connecting' },
+        { href: '#custom-connector', label: 'Custom connector', level: 3 },
+        { href: '#troubleshooting', label: 'Troubleshooting' },
       ]}
     />
 

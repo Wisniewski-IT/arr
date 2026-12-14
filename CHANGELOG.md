@@ -11,6 +11,20 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- Frontend hydration: inline theme CSS normalizes CRLF line endings and
+  WitSpace edge positions use Firefox-stable percentage precision, preventing
+  Firefox hydration mismatch warnings
+- WitSpace organism: rendering cost reduced through shared edge-rod
+  transforms, wider rod spacing, viewport-based animation pausing, deduplicated
+  component styles, pooled particle paths, cached scaled paths, flattened fish
+  wrappers and skipped aquarium generation in snow mode
+- Runtime dependencies are raised or overridden to versions without fixed
+  HIGH/CRITICAL findings in the Trivy filesystem baseline, including Next.js
+  16.5.1 and sharp 0.35.5
+- Production image base moves to Node 22.24.0 on Debian trixie, applies
+  available libc/libzstd security updates and removes npm, Yarn and Corepack
+  from the runtime stage
+
 ## [0.82.0] - 2026-12-14
 
 ## [0.81.0] - 2026-12-14

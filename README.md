@@ -90,7 +90,7 @@ git submodule update --init --recursive
 # or per-submodule: scripts/submodules.ps1 -Command pull
 ```
 
-## Secret scanning
+## Security scanning
 
 arr scans commits with Betterleaks v1.10.1. `scripts/scan-secrets.sh`
 downloads the pinned release on first use and verifies it against embedded
@@ -106,7 +106,7 @@ make hooks
 The `pull-on-open` VS Code task also installs it. The hook scans the staged
 diff, not the working tree, so legitimate ignored `.env` files are not read.
 
-Manual scans:
+Manual secret scans:
 
 ```sh
 bash scripts/scan-secrets.sh staged   # staged changes
@@ -115,6 +115,57 @@ bash scripts/scan-secrets.sh history  # full arr git history
 
 GitHub runs the same full-history scan on every push; image publication in
 `build.yml` depends on the scan.
+
+arr scans dependencies, Dockerfile configuration and the production image
+with Trivy v0.77.0. `scripts/trivy.sh` downloads the pinned release on first
+use, verifies embedded SHA-256 checksums and disables telemetry for every
+invocation. Secret scanning remains Betterleaks-only; Trivy runs with the
+`vuln,misconfig` scanners.
+
+Manual filesystem scan:
+
+```sh
+bash scripts/trivy.sh fs \
+  --scanners vuln,misconfig \
+  --severity HIGH,CRITICAL \
+  --ignore-unfixed \
+  --exit-code 1 \
+  --disable-telemetry \
+  --skip-dirs .git \
+  --skip-dirs .next \
+  --skip-dirs node_modules \
+  --skip-dirs docs/node_modules \
+  --skip-dirs docs/build \
+  --skip-dirs docs/.docusaurus \
+  --skip-dirs public/docs \
+  --skip-dirs coverage \
+  --skip-dirs test-results \
+  --skip-dirs playwright-report \
+  --skip-dirs .agents \
+  --skip-dirs biti \
+  --skip-dirs wit_pytools \
+  --skip-dirs +wit \
+  .
+```
+
+The skip list keeps generated output, installed dependency trees, and
+submodule repositories out of the arr scan. Scan submodule repositories in
+their own checkouts. GitHub runs the filesystem scan for dependency and
+Dockerfile changes and daily; `build.yml` runs it again as an
+image-publication gate. Before the existing multi-arch publish step, the
+image workflow builds and scans a local `linux/amd64` image. A local
+equivalent is:
+
+```sh
+docker buildx build --platform linux/amd64 --load -t arr:image-scan .
+bash scripts/trivy.sh image \
+  --scanners vuln,misconfig \
+  --severity HIGH,CRITICAL \
+  --ignore-unfixed \
+  --exit-code 1 \
+  --disable-telemetry \
+  arr:image-scan
+```
 
 Use the scanner-recognized placeholder values documented in
 `+wit/development/conventions/secrets.md` for committed examples and local
@@ -125,6 +176,12 @@ positive, first rotate anything real, then copy only the finding's
 used for that review belong outside the repository and must be deleted
 afterwards — raw scan reports contain matched secret values and must not be
 committed.
+
+`.trivyignore` is only for reviewed vulnerability or misconfiguration
+exceptions. Every entry needs a reason comment and an `exp:` expiry date;
+upgrade vulnerable dependencies instead where a fix exists. Raw Trivy
+reports are not committed because they contain package inventories and
+local paths.
 
 ## Local development
 
@@ -162,11 +219,13 @@ biti theme variants — arr/trurl/wit × light/dark — without repushing.
 ## Production image
 
 The Dockerfile builds a standalone Next.js image from
-`node:22.17.0-bookworm-slim`. Debian slim is used instead of Alpine because the
+`node:22.24.0-trixie-slim`. Debian slim is used instead of Alpine because the
 target Docker host cannot load the Alpine Sharp native dependency. The image
 runs as UID/GID `1000:1000`, runs Payload migrations through the image
 entrypoint before startup, exposes port `3000`, and includes the Payload
-configuration and seed script required by the Ansible integration.
+configuration and seed script required by the Ansible integration. npm, Yarn
+and Corepack are removed from the production stage because runtime startup
+uses the bundled `node` scripts only.
 
 Build locally:
 

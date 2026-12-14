@@ -1,0 +1,4 @@
+# Reviewed Trivy exceptions only.
+# Format: CVE-YYYY-NNNN exp:YYYY-MM-DD
+# Misconfiguration IDs such as AVD-DS-0002 use the same expiry syntax.
+# Every entry needs a reason comment and an expiry date; never add unbounded ignores.

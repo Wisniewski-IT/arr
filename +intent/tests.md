@@ -324,7 +324,7 @@ types:  npx payload generate:types && npx tsc
   the pinned, checksum-verified Betterleaks release and exits nonzero on any
   unignored finding.
 - The arr pre-commit hook scans the staged diff; `bash scripts/install-hooks.sh`
-  installs it without overwriting a non-arr-managed hook.
+  installs it without overwriting a non-WIT-managed hook.
 - The GitHub `secret-scan` workflow runs on every push; independently, the
   image job in `build.yml` depends on the build workflow's `secret-scan` job.
 - `.betterleaksignore` contains only reviewed commit-specific fingerprints;
@@ -344,6 +344,20 @@ types:  npx payload generate:types && npx tsc
   a finding prevents publication.
 - `.trivyignore` contains only reviewed exceptions with a reason comment and
   an `exp:` expiry date; raw scan reports are not committed.
+
+### A38 TableOfContents molecule
+
+- `TableOfContents` renders an `aside` containing a navigation landmark whose
+  accessible name and visible heading use the configurable title (default
+  "On this page"); entries render as fragment links in input order.
+- Level-3 entries carry the nested contract class; the initially active entry
+  carries `aria-current="location"` and scrolling or clicking updates it
+  client-side through the component's intersection observer.
+- The optional back-to-top control renders as a button with the circular
+  upward-arrow affordance, is hidden before one viewport of scrolling and
+  scrolls to the top with reduced-motion users receiving instant scrolling.
+- An empty item list renders nothing; all visual styling uses `.toc*`
+  contract classes and theme tokens.
 
 ## Not tested
 

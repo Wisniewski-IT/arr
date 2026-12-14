@@ -4,6 +4,7 @@ import { cx } from '@/lib/cx'
 import * as React from 'react'
 
 import { useWeatherGuess, type WeatherAnimationState } from './weather-guess'
+import './wit-space.css'
 
 /** wit logo (arr/media/wit_logo.svg) — 4 paths in viewBox 0 227 150 70:
     the fused V + the navy bar (w mark) + the two-part it ligature.
@@ -63,10 +64,10 @@ const LAYERS = 2 // front + back faces only — no depth stack
 
 /** Depth edges — rods connecting front and back faces. The outline is
     unrolled into one long strip: starting at the top-left outline point,
-    rods are spaced evenly by arc length (perimeter / n, n ≈ per/3).
+    rods are spaced evenly by arc length (perimeter / n, n ≈ per/4).
     Positions are viewBox fractions (x/150, (y-227)/70); the driver
     re-derives orientation each frame so they follow the faces' shear. */
-const ROD_SPACING = 3
+const ROD_SPACING = 4
 const sampleRods = (ring: [number, number][]) => {
   const n = ring.length
   const lens = ring.map(([x, y], i) => {
@@ -104,6 +105,7 @@ const sampleRods = (ring: [number, number][]) => {
 const EDGES = LOGO_PATHS.flatMap((p) =>
   sampleRods(p.outline).map(([x, y]) => ({ x, y, fill: p.fill })),
 )
+const percent4 = (value: number) => `${Number(value.toFixed(4))}%`
 
 const FISH_COILS = Array.from({ length: 15 }, (_, i) => i)
 const FISHES = [
@@ -191,6 +193,15 @@ const FISHES = [
 
 const scaleLogoPath = (path: string, scale: number) =>
   path.replace(/\d+(?:\.\d+)?/g, (n) => (Number(n) * scale).toFixed(2))
+const scaledLogoPathCache = new Map<string, string>()
+const scaleLogoPathCached = (path: string, scale: number) => {
+  const key = `${scale.toFixed(4)}|${path}`
+  const cached = scaledLogoPathCache.get(key)
+  if (cached) return cached
+  const scaled = scaleLogoPath(path, scale)
+  scaledLogoPathCache.set(key, scaled)
+  return scaled
+}
 
 type RenderedFish = {
   fishIndex: number
@@ -309,20 +320,51 @@ const randomSolidPath = (
   return null
 }
 
-const randomBubblePath = (ring: LogoRing, random: () => number) =>
-  randomSolidPath(ring, random, 'up')
+const SNOW_FALLBACKS: Record<string, string> = {
+  v: 'M31 11 C32 27 30 48 31 62',
+  bar: 'M80 21 C81 34 79 52 80 65',
+  t: 'M120 5 C121 22 119 45 120 62',
+}
+const PARTICLE_PATH_POOL_SIZE = 24
+type SolidPathPool = string[][]
 
-const randomSnowflakePath = (ring: LogoRing, random: () => number) =>
-  randomSolidPath(ring, random, 'down', 2.4)
+const createSolidPathPool = (
+  direction: 'up' | 'down',
+  drift?: number,
+): SolidPathPool =>
+  BUBBLE_SHAPE_TARGETS.map((shape) =>
+    Array.from(
+      { length: PARTICLE_PATH_POOL_SIZE },
+      () =>
+        randomSolidPath(shape.ring, Math.random, direction, drift) ??
+        (direction === 'up' ? shape.fallback : SNOW_FALLBACKS[shape.id]),
+    ),
+  )
+
+let bubblePathPool: SolidPathPool | undefined
+let snowPathPool: SolidPathPool | undefined
+const getBubblePathPool = () => {
+  bubblePathPool ??= createSolidPathPool('up')
+  return bubblePathPool
+}
+const getSnowPathPool = () => {
+  snowPathPool ??= createSolidPathPool('down', 2.4)
+  return snowPathPool
+}
+const pooledSolidPath = (pool: SolidPathPool, shapeIndex: number, random: () => number) => {
+  const paths = pool[shapeIndex]
+  return paths[Math.floor(random() * paths.length) % paths.length]
+}
 
 const createWitSpaceBubbles = (random: () => number = Math.random) => {
   let index = 0
-  return BUBBLE_SHAPE_TARGETS.flatMap((shape) =>
+  const pathPool = getBubblePathPool()
+  return BUBBLE_SHAPE_TARGETS.flatMap((shape, shapeIndex) =>
     Array.from({ length: shape.count }, () => {
       const duration = 6 + random() * 8
       return {
         id: `${shape.id}-${index++}`,
-        path: randomBubblePath(shape.ring, random) ?? shape.fallback,
+        path: pooledSolidPath(pathPool, shapeIndex, random),
         duration: `${duration.toFixed(2)}s`,
         phase: `-${(random() * duration).toFixed(2)}s`,
         scale: BUBBLE_MIN_SCALE + random() * (BUBBLE_MAX_SCALE - BUBBLE_MIN_SCALE),
@@ -334,11 +376,6 @@ const createWitSpaceBubbles = (random: () => number = Math.random) => {
 const SNOW_MIN_SCALE = 0.65
 const SNOW_MAX_SCALE = 1.45
 const SNOW_SYMBOLS = ['\u2022', '\u2745', '\u2746', '\u2744'] as const
-const SNOW_FALLBACKS: Record<string, string> = {
-  v: 'M31 11 C32 27 30 48 31 62',
-  bar: 'M80 21 C81 34 79 52 80 65',
-  t: 'M120 5 C121 22 119 45 120 62',
-}
 const SNOW_BASE_SCALE = 4 / 3
 const SNOW_INTENSITY_SCALE: Record<WeatherAnimationState['intensity'], number> = {
   none: 0.5,
@@ -367,13 +404,14 @@ const createWitSpaceSnowflakes = (
   random: () => number = Math.random,
 ) => {
   let index = 0
+  const pathPool = getSnowPathPool()
   const counts = snowShapeCounts(SNOW_BASE_SCALE * SNOW_INTENSITY_SCALE[intensity])
   return BUBBLE_SHAPE_TARGETS.flatMap((shape, shapeIndex) =>
     Array.from({ length: counts[shapeIndex] }, () => {
       const duration = 8 + random() * 9
       return {
         id: `${shape.id}-${index++}`,
-        path: randomSnowflakePath(shape.ring, random) ?? SNOW_FALLBACKS[shape.id],
+        path: pooledSolidPath(pathPool, shapeIndex, random),
         duration: `${duration.toFixed(2)}s`,
         phase: `-${(random() * duration).toFixed(2)}s`,
         scale: SNOW_MIN_SCALE + random() * (SNOW_MAX_SCALE - SNOW_MIN_SCALE),
@@ -476,6 +514,7 @@ const WitSpace: React.FC<WitSpaceProps> = ({
   }, [snowing, snowIntensity])
 
   React.useEffect(() => {
+    if (!aquarium) return
     const raf = requestAnimationFrame(() => {
       setRenderedBubbles(createWitSpaceBubbles())
       if (Math.random() >= 0.76) return
@@ -502,7 +541,7 @@ const WitSpace: React.FC<WitSpaceProps> = ({
       )
     })
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, [aquarium])
 
   // per-face authored vert sets — drives data-author (hover target)
   // in markup; face-less authors mark both copies
@@ -530,12 +569,6 @@ const WitSpace: React.FC<WitSpaceProps> = ({
       el: el as HTMLElement,
       z: (i / (LAYERS - 1) - 0.5) * d,
       k: (1 - (2 * i) / (LAYERS - 1)) * (0.9 + Math.random() * 0.2),
-    }))
-    // depth edges — vertex anchor point in px (left/top set in markup)
-    const edges = Array.from(cube.querySelectorAll('.wit-space-edge')).map((el) => ({
-      el: el as HTMLElement,
-      bx: (el as HTMLElement).offsetLeft,
-      by: (el as HTMLElement).offsetTop,
     }))
     // vertex hover — JS proximity check, because CSS :hover can't reach
     // a vertex occluded by the other face in 3D: every vert whose
@@ -635,10 +668,12 @@ const WitSpace: React.FC<WitSpaceProps> = ({
     const pointer = { x: -1e4, y: -1e4 }
 
     const target = { rx: -20, ry: 20 }
+    const root = cube.parentElement as HTMLElement
     let raf = 0
     let sleeping = false
+    let visible = true
     const wake = () => {
-      if (!sleeping) return
+      if (!visible || !sleeping) return
       sleeping = false
       raf = requestAnimationFrame(tick)
     }
@@ -682,19 +717,21 @@ const WitSpace: React.FC<WitSpaceProps> = ({
           `translate(${(lag.x * l.k).toFixed(2)}px,${(lag.y * l.k).toFixed(2)}px) ` +
           `translateZ(${l.z.toFixed(2)}px)`
       }
-      // depth edges — rod from front vertex (offset −lag) to back vertex
-      // (offset +lag): point its +x axis along the 3D direction via
-      // yaw(rotateY) + pitch(rotateZ) + stretch
-      for (const e of edges) {
-        const dx = 2 * lag.x
-        const dy = 2 * lag.y
-        const len = Math.hypot(dx, dy, d)
-        const yaw = Math.atan2(d, dx)
-        const pitch = Math.asin(dy / len)
-        e.el.style.transform =
-          `translate3d(${(-lag.x).toFixed(2)}px,${(-lag.y).toFixed(2)}px,${(d / 2).toFixed(2)}px) ` +
-          `rotateY(${yaw.toFixed(4)}rad) rotateZ(${pitch.toFixed(4)}rad) scaleX(${(len / d).toFixed(3)})`
-      }
+      // depth edges — rod from front vertex to back vertex, using the
+      // faces' actual randomized shear factors: point its +x axis along
+      // the 3D direction via yaw(rotateY) + pitch(rotateZ) + stretch
+      const backLayer = layers[0]
+      const frontLayer = layers[LAYERS - 1]
+      const dx = lag.x * (backLayer.k - frontLayer.k)
+      const dy = lag.y * (backLayer.k - frontLayer.k)
+      const len = Math.hypot(dx, dy, d)
+      const yaw = Math.atan2(d, dx)
+      const pitch = Math.asin(dy / len)
+      cube.style.setProperty(
+        '--wit-space-edge-transform',
+        `translate3d(${(lag.x * frontLayer.k).toFixed(2)}px,${(lag.y * frontLayer.k).toFixed(2)}px,${(d / 2).toFixed(2)}px) ` +
+          `rotateY(${yaw.toFixed(4)}rad) rotateZ(${pitch.toFixed(4)}rad) scaleX(${(len / d).toFixed(3)})`,
+      )
       // vertex hover — flag every hit disc under the pointer for the
       // halo (CSS :hover can't reach verts occluded in 3D) and place
       // the 2D overlay twin on top at the measured screen position
@@ -782,9 +819,28 @@ const WitSpace: React.FC<WitSpaceProps> = ({
       }
       raf = requestAnimationFrame(tick)
     }
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return
+        const nextVisible = entry.isIntersecting
+        if (nextVisible === visible) return
+        visible = nextVisible
+        root.classList.toggle('wit-space-paused', !visible)
+        if (!visible) {
+          cancelAnimationFrame(raf)
+          sleeping = true
+          return
+        }
+        wake()
+      },
+      { rootMargin: '200px' },
+    )
+    visibilityObserver.observe(root)
     raf = requestAnimationFrame(tick)
 
     return () => {
+      visibilityObserver.disconnect()
+      root.classList.remove('wit-space-paused')
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onMove)
       overlay.replaceChildren()
@@ -807,237 +863,7 @@ const WitSpace: React.FC<WitSpaceProps> = ({
       }
       {...props}
     >
-      <style>{`
-        .wit-space {
-          position: relative; display: inline-flex;
-          align-items: center; justify-content: center;
-        }
-        .wit-space-cube {
-          position: relative; width: 100%; height: 100%;
-          transform-style: preserve-3d;
-        }
-        .wit-space-layer { position: absolute; inset: 0; pointer-events: none; }
-        .wit-space-vert { pointer-events: all; }
-        /* only authored verts are hover targets — the rest have no
-           hit disc and no halo (pointer-events none also blocks the
-           CSS :hover fallback) */
-        .wit-space-vert:not([data-author]) { pointer-events: none; }
-        .wit-space-edge {
-          position: absolute; width: var(--wit-space-depth);
-          height: calc(var(--wit-space-size) / 150 * 0.2);
-          margin-top: calc(var(--wit-space-size) / 150 * -0.1);
-          transform-origin: 0 50%;
-          transform-style: preserve-3d;
-        }
-        .wit-space-edge u { position: absolute; inset: 0; opacity: 0.2; }
-        .wit-space-edge u + u { transform: rotateX(90deg); }
-        .wit-space-bubbles {
-          position: absolute; inset: 0; overflow: hidden;
-          color: #fff; pointer-events: none;
-        }
-        .wit-space-bubble {
-          position: absolute; left: 0; top: 0;
-          width: calc(var(--wit-space-size) * (0.004225 * var(--wit-space-bubble-size, 1)));
-          height: calc(var(--wit-space-size) * (0.004225 * var(--wit-space-bubble-size, 1)));
-          background: currentColor; border-radius: 50%;
-          offset-path: var(--wit-space-bubble-path);
-          animation: wit-space-bubble-rise var(--wit-space-bubble-duration) ease-in infinite;
-          animation-delay: var(--wit-space-bubble-phase);
-        }
-        @keyframes wit-space-bubble-rise {
-          0% { offset-distance: 0%; opacity: 0; transform: scale(0.75); }
-          12% { opacity: 0.35; }
-          55% { transform: scale(1); }
-          86% { opacity: 0.35; }
-          100% { offset-distance: 100%; opacity: 0; transform: scale(1.15); }
-        }
-        .wit-space-snow {
-          position: absolute; inset: 0; overflow: hidden;
-          color: #fff; pointer-events: none;
-        }
-        .wit-space-snowflake {
-          position: absolute; left: 0; top: 0;
-          display: block;
-          width: calc(var(--wit-space-size) * (0.016 * var(--wit-space-snowflake-size, 1)));
-          height: calc(var(--wit-space-size) * (0.016 * var(--wit-space-snowflake-size, 1)));
-          color: currentColor;
-          font-size: calc(var(--wit-space-size) * (0.016 * var(--wit-space-snowflake-size, 1)));
-          font-style: normal; line-height: 1; text-align: center;
-          text-shadow: 0 0 calc(var(--wit-space-size) * 0.0015) rgba(255,255,255,.72);
-          offset-path: var(--wit-space-snowflake-path);
-          animation: wit-space-snowfall var(--wit-space-snowflake-duration) linear infinite;
-          animation-delay: var(--wit-space-snowflake-phase);
-        }
-        @keyframes wit-space-snowfall {
-          0% { offset-distance: 0%; opacity: 0; transform: rotate(0deg) scale(0.85); }
-          10% { offset-distance: 20.02%; opacity: 0.82; }
-          20% { offset-distance: 39.64%; }
-          30% { offset-distance: 57.92%; }
-          40% { offset-distance: 73.55%; }
-          45% { offset-distance: 80%; }
-          50% { offset-distance: 85.42%; }
-          55% { offset-distance: 89.8%; }
-          60% { offset-distance: 93.17%; }
-          65% { offset-distance: 95.65%; }
-          70% { offset-distance: 97.38%; }
-          75% { offset-distance: 98.51%; }
-          80% { offset-distance: 99.22%; }
-          85% { offset-distance: 99.62%; opacity: 0.82; }
-          92% { offset-distance: 99.9%; opacity: 0.56; }
-          97% { offset-distance: 99.98%; opacity: 0.28; }
-          100% { offset-distance: 100%; opacity: 0; transform: rotate(110deg) scale(1); }
-        }
-        .wit-space-fish {
-          position: absolute; inset: 0;
-          color: #fff; opacity: .8; pointer-events: none;
-          transform-style: preserve-3d;
-          animation: wit-space-fish-depth var(--wit-space-fish-depth-duration) ease-in-out infinite;
-          animation-delay: var(--wit-space-fish-depth-phase);
-          --wit-space-fish-segment-delay: calc(49ms * var(--wit-space-fish-size, 1));
-        }
-        .wit-space-fish-coil {
-          position: absolute; left: 0; top: 0;
-          width: calc(var(--wit-space-size) * (0.00525 * var(--wit-space-fish-size, 1)));
-          height: calc(var(--wit-space-size) * (0.00525 * var(--wit-space-fish-size, 1)));
-          background: currentColor; border-radius: 50%;
-          offset-path: var(--wit-space-fish-path);
-          offset-rotate: auto;
-          animation: wit-space-fish-swim var(--wit-space-fish-duration) linear infinite;
-          animation-delay: calc(
-            var(--wit-space-fish-phase) + var(--wit-space-fish-chain-delay, 0ms)
-          );
-          transform: scale(var(--wit-space-fish-scale, 1));
-        }
-        .wit-space-fish-coil:first-child::before {
-          content: ''; position: absolute;
-          width: 198%; height: 132%; top: -16%; left: -183%;
-          background: currentColor;
-          clip-path: polygon(100% 50%, 0 0, 34% 50%, 0 100%);
-          transform-origin: 100% 50%;
-          animation: wit-space-fish-tail 220ms ease-in-out alternate infinite;
-        }
-        .wit-space-fish-coil:nth-child(10)::before,
-        .wit-space-fish-coil:nth-child(9)::after {
-          content: ''; position: absolute; left: -15%;
-          width: 90%; height: 58%; background: currentColor;
-        }
-        .wit-space-fish-coil:nth-child(10)::before {
-          top: -48%; clip-path: polygon(0 100%, 52% 0, 100% 100%);
-        }
-        .wit-space-fish-coil:nth-child(9)::after {
-          top: 92%; clip-path: polygon(0 0, 100% 0, 48% 100%);
-        }
-        .wit-space-fish-coil:nth-child(14) { --wit-space-fish-scale: 1.1; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 1); }
-        .wit-space-fish-coil:nth-child(13) { --wit-space-fish-scale: 1.2; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 2); }
-        .wit-space-fish-coil:nth-child(12) { --wit-space-fish-scale: 1.32; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 3); }
-        .wit-space-fish-coil:nth-child(11) { --wit-space-fish-scale: 1.45; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 4); }
-        .wit-space-fish-coil:nth-child(10) { --wit-space-fish-scale: 1.55; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 5); }
-        .wit-space-fish-coil:nth-child(9) { --wit-space-fish-scale: 1.6; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 6); }
-        .wit-space-fish-coil:nth-child(8) { --wit-space-fish-scale: 1.6; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 7); }
-        .wit-space-fish-coil:nth-child(7) { --wit-space-fish-scale: 1.6; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 8); }
-        .wit-space-fish-coil:nth-child(6) { --wit-space-fish-scale: 1.55; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 9); }
-        .wit-space-fish-coil:nth-child(5) { --wit-space-fish-scale: 1.45; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 10); }
-        .wit-space-fish-coil:nth-child(4) { --wit-space-fish-scale: 1.32; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 11); }
-        .wit-space-fish-coil:nth-child(3) { --wit-space-fish-scale: 1.2; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 12); }
-        .wit-space-fish-coil:nth-child(2) { --wit-space-fish-scale: 1.1; --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 13); }
-        .wit-space-fish-coil:nth-child(1) { --wit-space-fish-chain-delay: calc(var(--wit-space-fish-segment-delay) * 14); }
-        @keyframes wit-space-fish-depth {
-          0%, 10%, 46%, 58%, 94%, 100% { transform: scale(1); }
-          22%, 34% { transform: scale(var(--wit-space-fish-depth-a, 1)); }
-          70%, 82% { transform: scale(var(--wit-space-fish-depth-b, 1)); }
-        }
-        @keyframes wit-space-fish-swim { to { offset-distance: 100%; } }
-        @keyframes wit-space-fish-tail {
-          from { transform: rotate(18deg); }
-          to { transform: rotate(-18deg); }
-        }
-        @media (prefers-reduced-motion: reduce) { .wit-space-fish, .wit-space-bubble, .wit-space-snowflake { display: none; } }
-        .wit-space-halo { opacity: 0; transition: opacity .3s ease; }
-        .wit-space-vert:hover .wit-space-halo { opacity: 1; }
-        .wit-space-vert:hover .wit-space-dot {
-          fill: #c93018;
-          animation: wit-space-dot 2.4s ease-in-out infinite;
-        }
-        @keyframes wit-space-dot { 0%, 100% { fill: currentColor; } 50% { fill: #c93018; } }
-        @media (prefers-reduced-motion: reduce) { .wit-space-dot, .wit-space-ov-dot { animation: none; } }
-        .wit-space-overlay { position: absolute; inset: 0; pointer-events: none; }
-        .wit-space-label {
-          position: absolute; left: 0; top: 0;
-          transform-origin: 0 0;
-          color: #fff; opacity: 0.5;
-          font-family: var(--font-open-sans), sans-serif;
-          letter-spacing: 0.1em; white-space: nowrap;
-        }
-        /* in-plane fallback only for reduced motion (no rAF loop) —
-           hidden otherwise so only the overlay twin renders */
-        @media (prefers-reduced-motion: no-preference) {
-          .wit-space-label-static { display: none; }
-        }
-        /* author card — placeholder styling until the Figma molecule lands */
-        .wit-space-author {
-          position: absolute; left: 0; top: 0;
-          display: flex; align-items: flex-start;
-          width: 171px; box-sizing: border-box; overflow: hidden;
-          gap: calc(var(--padding-padding-6px, 6) * 1px);
-          padding: calc(var(--padding-padding-6px, 6) * 1px);
-          background: var(--background-fill-background-fill-surface, #fafafa);
-          color: var(--typography-heading, #0e1223);
-          border: 1px solid var(--background-stroke-background-stroke-surface, #e0e2e7);
-          border-radius: calc(var(--radius-radius-sm-3x, 6) * 1px);
-          box-shadow: 0 8px calc(var(--blurr-blurr-sm, 10) * 1px) 0 rgb(0 0 0 / 0.06);
-          opacity: 0; transition: opacity .3s ease;
-          white-space: normal; pointer-events: none;
-          text-decoration: none;
-        }
-        .wit-space-author-near { opacity: 1; }
-        /* link cards stay interactive through the fade-out — the
-           delayed visibility transition keeps them hoverable for the
-           .3s it takes the pointer to cross the gap from the vertex */
-        a.wit-space-author {
-          pointer-events: auto; visibility: hidden;
-          transition: opacity .3s ease, visibility 0s .3s;
-        }
-        a.wit-space-author-near {
-          visibility: visible; transition: opacity .3s ease;
-        }
-        .wit-space-author-pic {
-          width: 44px; height: 44px;
-          border-radius: calc(var(--radius-radius-infinity, 9999) * 1px);
-          object-fit: cover; flex: none;
-        }
-        .wit-space-author-pic-empty { background: var(--muted); display: block; }
-        .wit-space-author-info {
-          display: flex; flex-direction: column; justify-content: center;
-          align-items: flex-start; flex: none; width: 115px; height: 44px;
-          line-height: normal; word-break: break-word;
-        }
-        .wit-space-author-name {
-          width: 100%; height: 21px; flex: none;
-          font-size: 14.4px; font-weight: 600; letter-spacing: -0.3px;
-        }
-        .wit-space-author-role {
-          width: 100%; flex: none; font-size: 12px; font-weight: 400;
-          color: var(--typography-body-soft, #667085);
-        }
-        .wit-space-ov { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .3s ease; }
-        .wit-space-ov-ring {
-          position: absolute; border-radius: 50%;
-          border-style: solid; box-sizing: border-box;
-        }
-        .wit-space-ov-ringw {
-          position: absolute; border-radius: 50%;
-          border: 0 solid #fff; box-sizing: border-box;
-        }
-        .wit-space-ov-dot {
-          position: absolute; border-radius: 50%;
-        }
-        .wit-space-ov-dot::after {
-          content: ''; position: absolute; inset: 0; border-radius: 50%;
-          background: #c93018; opacity: 0;
-          animation: wit-space-ov-dot 2.4s ease-in-out infinite;
-        }
-        @keyframes wit-space-ov-dot { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
-      `}</style>
+
       <div
         ref={cubeRef}
         className="wit-space-cube"
@@ -1148,9 +974,8 @@ const WitSpace: React.FC<WitSpaceProps> = ({
             key={i}
             className="wit-space-edge"
             style={{
-              left: `${(e.x / 150) * 100}%`,
-              top: `${((e.y - 227) / 70) * 100}%`,
-              transform: `translateZ(${d / 2}px) rotateY(90deg)`,
+              left: percent4((e.x / 150) * 100),
+              top: percent4(((e.y - 227) / 70) * 100),
             }}
           >
             <u style={{ background: e.fill }} />
@@ -1165,7 +990,7 @@ const WitSpace: React.FC<WitSpaceProps> = ({
                 className="wit-space-bubble"
                 style={
                   {
-                    '--wit-space-bubble-path': `path("${scaleLogoPath(bubble.path, size / 150)}")`,
+                    '--wit-space-bubble-path': `path("${scaleLogoPathCached(bubble.path, size / 150)}")`,
                     '--wit-space-bubble-duration': bubble.duration,
                     '--wit-space-bubble-phase': bubble.phase,
                     '--wit-space-bubble-size': bubble.scale,
@@ -1183,7 +1008,7 @@ const WitSpace: React.FC<WitSpaceProps> = ({
                 className="wit-space-snowflake"
                 style={
                   {
-                    '--wit-space-snowflake-path': `path("${scaleLogoPath(flake.path, size / 150)}")`,
+                    '--wit-space-snowflake-path': `path("${scaleLogoPathCached(flake.path, size / 150)}")`,
                     '--wit-space-snowflake-duration': flake.duration,
                     '--wit-space-snowflake-phase': flake.phase,
                     '--wit-space-snowflake-size': flake.scale,
@@ -1203,7 +1028,7 @@ const WitSpace: React.FC<WitSpaceProps> = ({
               className="wit-space-fish"
               style={
                 {
-                  '--wit-space-fish-path': `path("${scaleLogoPath(fish.path, size / 150)}")`,
+                  '--wit-space-fish-path': `path("${scaleLogoPathCached(fish.path, size / 150)}")`,
                   '--wit-space-fish-duration': fish.duration,
                   '--wit-space-fish-phase': fish.phase,
                   '--wit-space-fish-size': fish.scale,

@@ -123,7 +123,12 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const gtagClientId = gaId
   const privacyPath = theme?.consent?.privacyPath ?? '/datenschutz'
   // dev-only theme variants (empty in production / without biti build)
-  const variants = getThemeVariants()
+  const variants = getThemeVariants().map((variant) => ({
+    ...variant,
+    css: variant.css.replace(/\r\n?/g, '\n'),
+  }))
+  const cssLight = theme?.cssLight?.replace(/\r\n?/g, '\n')
+  const cssDark = theme?.cssDark?.replace(/\r\n?/g, '\n')
 
   return (
     <html lang={defaultLang} suppressHydrationWarning>
@@ -138,11 +143,11 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           ? <link href={(theme.favicon as Media).url ?? ''} rel="icon" />
           : null}
         {gtagClientId ? <GtagLoader gaId={gtagClientId} /> : null}
-        {theme?.cssLight ? (
-          <style dangerouslySetInnerHTML={{ __html: theme.cssLight }} />
+        {cssLight ? (
+          <style dangerouslySetInnerHTML={{ __html: cssLight }} />
         ) : null}
-        {theme?.cssDark ? (
-          <style dangerouslySetInnerHTML={{ __html: theme.cssDark }} />
+        {cssDark ? (
+          <style dangerouslySetInnerHTML={{ __html: cssDark }} />
         ) : null}
         {variants.map((variant) => (
           <style

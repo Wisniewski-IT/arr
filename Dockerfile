@@ -1,7 +1,7 @@
 # To use this Dockerfile, you have to set `output: 'standalone'` in your next.config.mjs file.
 # From https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile
 
-FROM node:22.17.0-bookworm-slim AS base
+FROM node:22.24.0-trixie-slim AS base
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -89,6 +89,11 @@ RUN npx esbuild scripts/seed-admin.ts \
 
 # Production image, copy all the files and run next
 FROM base AS runner
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends --only-upgrade libc-bin libc6 libzstd1 \
+  && rm -rf /var/lib/apt/lists/*
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 
 ENV NODE_ENV=production
