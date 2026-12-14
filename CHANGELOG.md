@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.80.0] - 2026-12-14
+
 - Repository commits are scanned for secrets with pinned Betterleaks through
   a local pre-commit hook and GitHub CI; image publication is scan-gated
 
