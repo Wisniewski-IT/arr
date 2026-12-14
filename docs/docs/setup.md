@@ -25,6 +25,27 @@ cp .env.example .env
 Set a long random `PAYLOAD_SECRET`. Database credentials and all other
 secrets are vault-managed and never live in the repository.
 
+## Secret scanning
+
+Install the pre-commit hook once per clone:
+
+```sh
+make hooks
+# or: bash scripts/install-hooks.sh
+```
+
+The hook scans the staged diff with a pinned, checksum-verified Betterleaks
+release. It does not read the rest of the working tree, so ordinary ignored
+`.env` files stay local. To scan the repository history manually:
+
+```sh
+bash scripts/scan-secrets.sh history
+```
+
+Use the scanner-recognized placeholder values documented in
+`+wit/development/conventions/secrets.md` for examples and local test
+fixtures. Never commit raw scan reports; they contain matched values.
+
 ## Run
 
 ```sh
@@ -113,7 +134,6 @@ running `scripts/seed-admin.ts` (see `scripts/dev.ps1`), or export
 
 Overrides: `TEST_VHOST_SSH` (ssh target, default `root@devansible.wit`)
 and `ARR_TEST_DIR` (remote workdir, default `/opt/arr`).
-
 
 ## Working on this documentation
 

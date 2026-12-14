@@ -7,7 +7,7 @@ This repository is `arr`, the Payload CMS application for witconsult.de. Read `+
 The shared rules in `+wit/AGENTS.md` (*Shared rules* section) apply. Additionally:
 
 - The Payload database is a derived read model — never treat it as a source of truth; content and theme are pushed via the REST API.
-- Do not store credentials, customer data, conversation logs or runtime state.
+- Do not store credentials, customer data, conversation logs or runtime state. Use the scanner-recognized placeholders in `+wit/development/conventions/secrets.md` for committed examples and local test fixtures; never commit raw secret-scan reports.
 - Never use `>nul`, `2>nul` or other `nul` redirects in shell commands — under Git Bash they create a literal `nul` file in the working directory. Use `>/dev/null` / `2>/dev/null` instead.
 - `.agents/skills/` is generated from `+wit/agents/skills/` — do not edit it by hand; run `scripts/sync-agent-skills.sh sync` (or let `tasks-archive`/CI keep it current) and commit the result with `skills-lock.json`.
 - Do not ask to commit or deploy — the user does that on their own time.
@@ -23,7 +23,10 @@ test:   npm run test:int       (vitest, needs PostgreSQL via docker compose up)
         ./scripts/test-image.sh (production image smoke test)
 lint:   npm run lint && npx markdownlint-cli2 "**/*.md"
 types:  npx payload generate:types
+scan:   bash scripts/scan-secrets.sh history  (staged changes: bash scripts/scan-secrets.sh staged)
 ```
+
+<!-- markdownlint-disable MD025 -->
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -34,3 +37,5 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- markdownlint-enable MD025 -->

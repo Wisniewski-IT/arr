@@ -28,7 +28,17 @@ jobs:
       - run: npm run lint
       - run: npx tsc --noEmit
 
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - run: bash scripts/scan-secrets.sh history
+
   image:
+    needs: secret-scan
     environment: release
     runs-on: ubuntu-latest
     steps:

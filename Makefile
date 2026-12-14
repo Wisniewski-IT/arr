@@ -46,7 +46,7 @@ FONT_ARGS_wit := $(FONT_ARGS_plex)
 FONT_ARGS_manni := $(FONT_ARGS_plex)
 FONT_ARGS := $(FONT_ARGS_$(THEME)) $(FONT_VARS_$(THEME))
 
-.PHONY: publish publish-site publish-local dev dev-sync dev-local preflight tokens theme site sync biti-ports biti-port
+.PHONY: publish publish-site publish-local dev dev-sync dev-local hooks preflight tokens theme site sync biti-ports biti-port
 
 publish:
 ifeq ($(SITE),)
@@ -107,6 +107,10 @@ dev-sync:
 # when Docker is installed, else a local PostgreSQL + next dev.
 dev-local:
 	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1
+
+# Install the versioned pre-commit secret-scan hook into .git/hooks.
+hooks:
+	bash ./scripts/install-hooks.sh
 
 # Same push pipeline against the local stack. localhost, not 127.0.0.1:
 # another process (e.g. an IDE preview) may squat the v4 loopback while

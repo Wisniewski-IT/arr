@@ -58,6 +58,11 @@
 
 - **D10 `arr` keeps no repo-owned taxonomies** (alternatives: adopt `+wit/taxonomies/seo-site-structure.md` here; define a page-type taxonomy in `structure/taxonomies/`). Content and its classification live in the content repositories (`obs-seo-witconsult`), where `seo-site-structure.md` applies; `arr` only renders by `pages.template` (D07). `structure/taxonomies/` holds the template only.
 
+## Security
+
+- **D16 Secret scanning uses the Betterleaks v1.10.1 CLI, pinned and checksum-verified, with arr as the WIT pilot** (alternatives: Gitleaks — mature but feature-frozen and its organization GitHub Action needs a license key; Betterleaks v2 RC — not stable; GitHub push protection alone — does not cover local/self-hosted workflows or all generic patterns). Owner decision 2026-12-14: local pre-commit scans cover the staged diff rather than the working tree because ignored `.env` files may legitimately contain local secrets; CI scans the full arr history on every push. Historical intentional local/test findings are accepted only as commit-specific fingerprints in `.betterleaksignore`; live credential validation stays disabled and raw scan reports are never committed because they contain matched values.
+  - *2026-12-14 amendment*: CI scanning is GitHub-only for the arr pilot. GitLab CI coverage is deferred and tracked in `+wit/+team/handoff/2026-12-14-gitlab-secret-scanning_handoff.md`; do not reactivate arr's stale `.gitlab-ci.yml` for this unless arr itself migrates back to GitLab.
+
 ## Backlog (not decided, parked)
 
 - `<idea discussed but deliberately not decided>`.

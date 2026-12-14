@@ -90,6 +90,42 @@ git submodule update --init --recursive
 # or per-submodule: scripts/submodules.ps1 -Command pull
 ```
 
+## Secret scanning
+
+arr scans commits with Betterleaks v1.10.1. `scripts/scan-secrets.sh`
+downloads the pinned release on first use and verifies it against embedded
+SHA-256 checksums.
+
+Install the pre-commit hook once per clone:
+
+```sh
+make hooks
+# or: bash scripts/install-hooks.sh
+```
+
+The `pull-on-open` VS Code task also installs it. The hook scans the staged
+diff, not the working tree, so legitimate ignored `.env` files are not read.
+
+Manual scans:
+
+```sh
+bash scripts/scan-secrets.sh staged   # staged changes
+bash scripts/scan-secrets.sh history  # full arr git history
+```
+
+GitHub runs the same full-history scan on every push; image publication in
+`build.yml` depends on the scan.
+
+Use the scanner-recognized placeholder values documented in
+`+wit/development/conventions/secrets.md` for committed examples and local
+test fixtures. `.betterleaksignore` contains reviewed fingerprints for
+local/test findings already present in arr history. To accept a false
+positive, first rotate anything real, then copy only the finding's
+`Fingerprint` line into `.betterleaksignore` in a reviewed change. Reports
+used for that review belong outside the repository and must be deleted
+afterwards — raw scan reports contain matched secret values and must not be
+committed.
+
 ## Local development
 
 Create a local environment file and set a long random `PAYLOAD_SECRET`:

@@ -142,6 +142,7 @@ const WitSpaceScene = async ({
     depth?: number
     maxTilt?: number
     size?: number
+    weatherGuess?: boolean
   }>
 }) => {
   const rows = node.fields?.authors ?? []
@@ -174,6 +175,7 @@ const WitSpaceScene = async ({
       depth={node.fields?.depth ?? undefined}
       maxTilt={node.fields?.maxTilt ?? undefined}
       size={node.fields?.size ?? undefined}
+      weatherGuess={node.fields?.weatherGuess ?? false}
     />
   )
 }

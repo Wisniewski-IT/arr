@@ -318,6 +318,18 @@ types:  npx payload generate:types && npx tsc
   it links to the instance root `/` with a localized accessible label, while
   the ARR logo itself keeps linking to the docs landing page.
 
+### A36 Secret scanning
+
+- `bash scripts/scan-secrets.sh history` scans the full arr git history with
+  the pinned, checksum-verified Betterleaks release and exits nonzero on any
+  unignored finding.
+- The arr pre-commit hook scans the staged diff; `bash scripts/install-hooks.sh`
+  installs it without overwriting a non-arr-managed hook.
+- The GitHub `secret-scan` workflow runs on every push; independently, the
+  image job in `build.yml` depends on the build workflow's `secret-scan` job.
+- `.betterleaksignore` contains only reviewed commit-specific fingerprints;
+  raw scan reports are not committed.
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`

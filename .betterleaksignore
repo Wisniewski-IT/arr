@@ -1,0 +1,18 @@
+# Accepted arr local/test findings present only in git history.
+# New occurrences at different commits, paths or lines are still reported.
+# Do not add entries for real credentials; rotate them instead.
+00ac0e4d6d8e118d97c4ec844fe153dc94b225a8:scripts/test-vhost.sh:generic-credential-uri:63
+05f6486b2d3d81411fdfdbc5cbe61bf9ceb3fef5:Makefile:generic-api-key:71
+3e3ae01dbbdd05745965531810ea8ff3e45e9f3e:scripts/dev.ps1:generic-api-key:13
+3e3ae01dbbdd05745965531810ea8ff3e45e9f3e:scripts/dev.ps1:generic-password:12
+9bbf6988990cc0b32bb3433c46b11b7f0a0f178f:Makefile:generic-api-key:71
+9bbf6988990cc0b32bb3433c46b11b7f0a0f178f:scripts/dev.ps1:generic-api-key:67
+9bbf6988990cc0b32bb3433c46b11b7f0a0f178f:scripts/dev.ps1:generic-password:66
+bf5343f005fa9f6ef6fd9fb25bf4c62f467f6a53:tests/int/review.int.spec.ts:generic-password:19
+bf5343f005fa9f6ef6fd9fb25bf4c62f467f6a53:tests/int/review.int.spec.ts:generic-password:20
+cd539021d9e6378bee9603d1968a6cfabc314fc1:.env.example:generic-credential-uri:1
+cd539021d9e6378bee9603d1968a6cfabc314fc1:docker-compose.yml:generic-credential-uri:17
+cd539021d9e6378bee9603d1968a6cfabc314fc1:docker-compose.yml:generic-password:25
+cd539021d9e6378bee9603d1968a6cfabc314fc1:scripts/test-image.sh:generic-password:10
+cd539021d9e6378bee9603d1968a6cfabc314fc1:tests/docker-compose.image.yml:generic-credential-uri:9
+cd539021d9e6378bee9603d1968a6cfabc314fc1:tests/docker-compose.image.yml:generic-password:20

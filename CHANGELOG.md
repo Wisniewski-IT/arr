@@ -7,7 +7,21 @@ rebuild + redeploy. Content, theme and structure pushes are not tracked.
 
 Add entries under `## Unreleased`.
 
+<!-- markdownlint-disable MD024 -->
+
 ## [Unreleased]
+
+- Repository commits are scanned for secrets with pinned Betterleaks through
+  a local pre-commit hook and GitHub CI; image publication is scan-gated
+
+- WitSpace organism: opt-in experimental browser-session weather guesses use
+  a structured condition/intensity/temperature/daylight state derived from
+  timezone, locale, season and local time without external location lookups
+
+- WitSpace organism: cold-season snow guesses replace the default fish and
+  bubble animation with snowfall constrained to the extruded logo solids;
+  cold months are November-March in the northern hemisphere and May-September
+  in the southern hemisphere
 
 - WitSpace organism: individual fish gradually scale up or down by at most
   20% in slow randomized intervals, suggesting changes in swimming depth
@@ -48,6 +62,7 @@ Add entries under `## Unreleased`.
 ## [0.75.1] - 2026-12-11
 
 ## [0.75.0] - 2026-12-10
+
 - Styleguide: list and blockquote element specimens removed from the tokens page
 - Styleguide: spacing specimens stop at 128px — the unused layout-scale tokens (256px and up) no longer render as examples
 - Demo theme: body typeface corrected to IBM Plex Serif (was IBM Plex Sans); list copy stays sans, matching the wit theme
@@ -174,7 +189,6 @@ release.
 ### Fixed
 
 - Production image build: the migration entrypoint bundle broke when collection hooks statically imported `next/cache` — Next server internals cannot be esbuild-bundled or executed outside the Next runtime. `next/cache` is now lazy-loaded at runtime and marked external in the migration bundle.
-
 
 ### Performance
 

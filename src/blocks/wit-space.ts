@@ -1,7 +1,7 @@
 import type { Block } from 'payload'
 
 // `witSpace` rich-text block for the pages editor. Markdown tag syntax:
-//   <witSpace size="600" maxTilt="15" depth="90" authors="trurl@8,melkador@0:far" />
+//   <witSpace size="600" maxTilt="15" depth="90" weatherGuess="true" authors="trurl@8,melkador@0:far" />
 // `authors` entries are agent slugs pinned to a logo vertex
 // (`slug@vert[:face]`, face ∈ near|far); slugs resolve against the
 // `agents` structure doc — the card shows name/role/avatar and links to
@@ -15,6 +15,7 @@ export const WitSpaceBlock: Block = {
         ...(fields.size != null ? { size: fields.size } : {}),
         ...(fields.maxTilt != null ? { maxTilt: fields.maxTilt } : {}),
         ...(fields.depth != null ? { depth: fields.depth } : {}),
+        ...(fields.weatherGuess ? { weatherGuess: 'true' } : {}),
         ...(Array.isArray(fields.authors) && fields.authors.length
           ? {
               authors: (fields.authors as { agent?: string; face?: string; vert?: number }[])
@@ -45,6 +46,7 @@ export const WitSpaceBlock: Block = {
               .filter((a) => a.agent)
           : [],
       depth: props.depth != null ? Number(props.depth) : null,
+      weatherGuess: props.weatherGuess === true || props.weatherGuess === 'true',
       maxTilt: props.maxTilt != null ? Number(props.maxTilt) : null,
       size: props.size != null ? Number(props.size) : null,
     }),
@@ -71,6 +73,14 @@ export const WitSpaceBlock: Block = {
       type: 'number',
       admin: {
         description: 'Extrusion depth in px — leave empty for size × 0.15',
+      },
+    },
+    {
+      name: 'weatherGuess',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Experimental browser-session weather guess and animations — enable only for tests',
       },
     },
     {
