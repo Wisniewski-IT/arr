@@ -9,7 +9,14 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- Local development/test credentials use scanner-recognized placeholder values
+  instead of credential-shaped literals
+
 ## [0.79.1] - 2026-12-14
+
+- WitSpace organism: tiny air bubbles rise through the extruded logo solids
+  on randomized paths with varied size, speed, phase and fade; the animation
+  is disabled for reduced motion
 
 ## [0.79.0] - 2026-12-13
 

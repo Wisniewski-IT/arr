@@ -95,7 +95,7 @@ lands directly in the dashboard. The mechanism is Payload's
 `admin.autoLogin`, active only when `PAYLOAD_DEV_AUTOLOGIN=1` is set —
 the compose dev stacks (including the vhost dev container) set it,
 production images never do. The script seeds the dev user
-(`local@test.com` / `notapassword`, the same credentials as local
+(`local@test.com` / `your-password`, the same credentials as local
 development) that the auto-login signs in as.
 
 Note the real semantics: Payload implements auto-login inside the JWT

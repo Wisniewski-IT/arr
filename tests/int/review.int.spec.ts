@@ -18,8 +18,8 @@ const pageIds: number[] = []
 const structureIds: number[] = []
 const userIds: number[] = []
 
-const EDITOR = { email: 'review-editor@test.local', password: 'test1234' }
-const BOT = { email: 'review-bot@test.local', password: 'test1234' }
+const EDITOR = { email: 'review-editor@test.local', password: 'your-password' }
+const BOT = { email: 'review-bot@test.local', password: 'your-password' }
 
 const publishRequest = async (
   fields: Record<string, string>,

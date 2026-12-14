@@ -6,7 +6,7 @@ services:
     ports:
       - '0.0.0.0:${PAYLOAD_TEST_PORT:-3011}:3000'
     environment:
-      DATABASE_URL: postgresql://payload_test:payload_test@postgres:5432/payload_test
+      DATABASE_URL: postgresql://payload_test:your-password@postgres:5432/payload_test
       PAYLOAD_SECRET: image-test-secret-not-for-production
       # Canonical-host config (+wit/specs/arr/caching): without it,
       # getSiteUrl falls back to reading request headers, which opts every
@@ -21,7 +21,7 @@ services:
     environment:
       POSTGRES_DB: payload_test
       POSTGRES_USER: payload_test
-      POSTGRES_PASSWORD: payload_test
+      POSTGRES_PASSWORD: your-password
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U payload_test -d payload_test"]
       interval: 2s

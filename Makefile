@@ -114,7 +114,7 @@ dev-local:
 # origin filter keeps only command-line/environment overrides, so a
 # `publish-local SITE=x` can never push to production by accident.
 publish-local: export PAYLOAD_BASE_URL := $(if $(filter command line environment,$(origin PAYLOAD_BASE_URL)),$(PAYLOAD_BASE_URL),http://localhost:3000)
-publish-local: export PAYLOAD_API_KEY := $(if $(filter command line environment,$(origin PAYLOAD_API_KEY)),$(PAYLOAD_API_KEY),6927128c-70b0-4e85-a455-835e4d184afa)
+publish-local: export PAYLOAD_API_KEY := $(if $(filter command line environment,$(origin PAYLOAD_API_KEY)),$(PAYLOAD_API_KEY),local-dev-api-key-placeholder)
 publish-local: theme site sync
 	$(info published to $(PAYLOAD_BASE_URL))
 

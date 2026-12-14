@@ -176,8 +176,126 @@ const FISHES = [
     scale: 1.21,
   },
 ] as const
-const scaleFishPath = (path: string, scale: number) =>
+
+const scaleLogoPath = (path: string, scale: number) =>
   path.replace(/\d+(?:\.\d+)?/g, (n) => (Number(n) * scale).toFixed(2))
+
+type LogoRing = [number, number][]
+
+const normalizeLogoRing = (ring: LogoRing): LogoRing =>
+  ring.map(([x, y]) => [x, y - 227] as [number, number])
+
+const BUBBLE_MIN_SCALE = 0.456
+const BUBBLE_MAX_SCALE = 1.2744
+const BUBBLE_PATH_MARGIN = 0.35
+const BUBBLE_SHAPE_TARGETS = [
+  { id: 'v', ring: normalizeLogoRing(V_RING), count: 40, fallback: 'M31 62 C30 48 32 27 31 11' },
+  { id: 'bar', ring: normalizeLogoRing(BAR_RING), count: 25, fallback: 'M80 65 C79 52 81 34 80 21' },
+  { id: 't', ring: normalizeLogoRing(T_RING), count: 25, fallback: 'M120 62 C119 45 121 22 120 5' },
+]
+
+const bubbleIntervals = (ring: LogoRing, x: number): [number, number][] => {
+  const intersections: number[] = []
+  for (let i = 0; i < ring.length; i++) {
+    const [x1, y1] = ring[i]
+    const [x2, y2] = ring[(i + 1) % ring.length]
+    if ((x1 <= x && x < x2) || (x2 <= x && x < x1)) {
+      intersections.push(y1 + ((y2 - y1) * (x - x1)) / (x2 - x1))
+    }
+  }
+  intersections.sort((a, b) => a - b)
+  const intervals: [number, number][] = []
+  for (let i = 0; i + 1 < intersections.length; i += 2) {
+    if (intersections[i + 1] - intersections[i] >= 10) {
+      intervals.push([intersections[i], intersections[i + 1]])
+    }
+  }
+  return intervals
+}
+
+const pointInRing = (ring: LogoRing, x: number, y: number) => {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]
+    const [xj, yj] = ring[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+      inside = !inside
+    }
+  }
+  return inside
+}
+
+const cubicPoint = (points: [number, number][], t: number): [number, number] => {
+  const u = 1 - t
+  return [
+    u * u * u * points[0][0] + 3 * u * u * t * points[1][0] + 3 * u * t * t * points[2][0] + t * t * t * points[3][0],
+    u * u * u * points[0][1] + 3 * u * u * t * points[1][1] + 3 * u * t * t * points[2][1] + t * t * t * points[3][1],
+  ]
+}
+
+const randomBubblePath = (ring: LogoRing, random: () => number) => {
+  const xs = ring.map(([x]) => x)
+  const minX = Math.min(...xs)
+  const maxX = Math.max(...xs)
+  const offsets = [
+    [0, 0],
+    [BUBBLE_PATH_MARGIN, 0],
+    [-BUBBLE_PATH_MARGIN, 0],
+    [0, BUBBLE_PATH_MARGIN],
+    [0, -BUBBLE_PATH_MARGIN],
+  ] as const
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const x = minX + random() * (maxX - minX)
+    const intervals = bubbleIntervals(ring, x)
+    if (!intervals.length) continue
+    const total = intervals.reduce((sum, [top, bottom]) => sum + bottom - top, 0)
+    let pick = random() * total
+    let interval = intervals[intervals.length - 1]
+    for (const candidate of intervals) {
+      pick -= candidate[1] - candidate[0]
+      if (pick <= 0) {
+        interval = candidate
+        break
+      }
+    }
+    const top = interval[0] + 1
+    const bottom = interval[1] - 1
+    const span = bottom - top
+    if (span < 8) continue
+    const points = [
+      [x, bottom],
+      [x + (random() - 0.5) * 1.6, bottom - span * 0.34],
+      [x + (random() - 0.5) * 1.6, bottom - span * 0.67],
+      [x + (random() - 0.5) * 1.2, top],
+    ] as [number, number][]
+    let valid = true
+    for (let sample = 0; sample <= 20 && valid; sample++) {
+      const [px, py] = cubicPoint(points, sample / 20)
+      valid = offsets.every(([dx, dy]) => pointInRing(ring, px + dx, py + dy))
+    }
+    if (valid) {
+      const n = (value: number) => value.toFixed(2)
+      return `M${n(points[0][0])} ${n(points[0][1])} C${n(points[1][0])} ${n(points[1][1])} ${n(points[2][0])} ${n(points[2][1])} ${n(points[3][0])} ${n(points[3][1])}`
+    }
+  }
+  return null
+}
+
+const createWitSpaceBubbles = (random: () => number = Math.random) => {
+  let index = 0
+  return BUBBLE_SHAPE_TARGETS.flatMap((shape) =>
+    Array.from({ length: shape.count }, () => {
+      const duration = 6 + random() * 8
+      return {
+        id: `${shape.id}-${index++}`,
+        path: randomBubblePath(shape.ring, random) ?? shape.fallback,
+        duration: `${duration.toFixed(2)}s`,
+        phase: `-${(random() * duration).toFixed(2)}s`,
+        scale: BUBBLE_MIN_SCALE + random() * (BUBBLE_MAX_SCALE - BUBBLE_MIN_SCALE),
+      }
+    }),
+  )
+}
 
 /** Face labels — text + anchor point + direction angle (svg units, deg).
     Rendered in the 2D overlay, not inside the layer planes: the
@@ -241,9 +359,11 @@ const WitSpace: React.FC<WitSpaceProps> = ({
   const cubeRef = React.useRef<HTMLDivElement>(null)
   const d = depth ?? size * 0.15
   const [renderedFishes, setRenderedFishes] = React.useState<number[]>([])
+  const [renderedBubbles, setRenderedBubbles] = React.useState<ReturnType<typeof createWitSpaceBubbles>>([])
 
   React.useEffect(() => {
     const raf = requestAnimationFrame(() => {
+      setRenderedBubbles(createWitSpaceBubbles())
       if (Math.random() >= 0.76) return
       const count = Math.round(8 * (0.7 + Math.random() * 0.6))
       const indexes = Array.from({ length: FISHES.length }, (_, i) => i)
@@ -583,6 +703,26 @@ const WitSpace: React.FC<WitSpaceProps> = ({
         }
         .wit-space-edge u { position: absolute; inset: 0; opacity: 0.2; }
         .wit-space-edge u + u { transform: rotateX(90deg); }
+        .wit-space-bubbles {
+          position: absolute; inset: 0; overflow: hidden;
+          color: #fff; pointer-events: none;
+        }
+        .wit-space-bubble {
+          position: absolute; left: 0; top: 0;
+          width: calc(var(--wit-space-size) * (0.004225 * var(--wit-space-bubble-size, 1)));
+          height: calc(var(--wit-space-size) * (0.004225 * var(--wit-space-bubble-size, 1)));
+          background: currentColor; border-radius: 50%;
+          offset-path: var(--wit-space-bubble-path);
+          animation: wit-space-bubble-rise var(--wit-space-bubble-duration) ease-in infinite;
+          animation-delay: var(--wit-space-bubble-phase);
+        }
+        @keyframes wit-space-bubble-rise {
+          0% { offset-distance: 0%; opacity: 0; transform: scale(0.75); }
+          12% { opacity: 0.35; }
+          55% { transform: scale(1); }
+          86% { opacity: 0.35; }
+          100% { offset-distance: 100%; opacity: 0; transform: scale(1.15); }
+        }
         .wit-space-fish {
           position: absolute; inset: 0;
           color: #fff; opacity: .8; pointer-events: none;
@@ -640,7 +780,7 @@ const WitSpace: React.FC<WitSpaceProps> = ({
           from { transform: rotate(18deg); }
           to { transform: rotate(-18deg); }
         }
-        @media (prefers-reduced-motion: reduce) { .wit-space-fish { display: none; } }
+        @media (prefers-reduced-motion: reduce) { .wit-space-fish, .wit-space-bubble { display: none; } }
         .wit-space-halo { opacity: 0; transition: opacity .3s ease; }
         .wit-space-vert:hover .wit-space-halo { opacity: 1; }
         .wit-space-vert:hover .wit-space-dot {
@@ -846,6 +986,22 @@ const WitSpace: React.FC<WitSpaceProps> = ({
             <u style={{ background: e.fill }} />
           </i>
         ))}
+        <div className="wit-space-bubbles">
+          {renderedBubbles.map((bubble) => (
+            <i
+              key={bubble.id}
+              className="wit-space-bubble"
+              style={
+                {
+                  '--wit-space-bubble-path': `path("${scaleLogoPath(bubble.path, size / 150)}")`,
+                  '--wit-space-bubble-duration': bubble.duration,
+                  '--wit-space-bubble-phase': bubble.phase,
+                  '--wit-space-bubble-size': bubble.scale,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </div>
         {renderedFishes.map((fishIndex) => {
           const fish = FISHES[fishIndex]
           return (
@@ -854,7 +1010,7 @@ const WitSpace: React.FC<WitSpaceProps> = ({
               className="wit-space-fish"
               style={
                 {
-                  '--wit-space-fish-path': `path("${scaleFishPath(fish.path, size / 150)}")`,
+                  '--wit-space-fish-path': `path("${scaleLogoPath(fish.path, size / 150)}")`,
                   '--wit-space-fish-duration': fish.duration,
                   '--wit-space-fish-phase': fish.phase,
                   '--wit-space-fish-size': fish.scale,

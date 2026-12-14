@@ -7,7 +7,7 @@ IMAGE_UNDER_TEST="${PAYLOAD_IMAGE_UNDER_TEST:-}"
 PORT="${PAYLOAD_TEST_PORT:-3011}"
 BASE_URL="http://127.0.0.1:${PORT}"
 SEED_EMAIL="admin@test.devansible.wit"
-SEED_PASSWORD="image-test-password-not-for-production"
+SEED_PASSWORD="your-password"
 
 require_command() {
   command -v "$1" >/dev/null 2>&1 || {

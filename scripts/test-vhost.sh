@@ -61,7 +61,7 @@ step "Normalising shell script line endings (Windows checkouts can be CRLF)"
 $SSH "$VHOST" "find '$REMOTE_DIR' -name '*.sh' -exec sed -i 's/\r\$//' {} +"
 
 step "Writing test .env on the vhost (no local secrets are copied)"
-$SSH "$VHOST" "printf 'PAYLOAD_SECRET=test-secret-not-for-production\nDATABASE_URI=postgresql://payload_test:payload_test@postgres:5432/payload_test\n' > '$REMOTE_DIR/.env'"
+$SSH "$VHOST" "printf 'PAYLOAD_SECRET=test-secret-not-for-production\nDATABASE_URI=postgresql://payload_test:your-password@postgres:5432/payload_test\n' > '$REMOTE_DIR/.env'"
 
 step "Resetting the test database schema"
 $SSH "$VHOST" "cd '$REMOTE_DIR' && docker compose up -d --wait postgres && docker compose exec -T postgres psql -U payload_test -d payload_test -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'"
@@ -88,7 +88,7 @@ $SSH "$VHOST" "cd '$REMOTE_DIR' \
   && curl -sf http://127.0.0.1:3000/api/health >/dev/null"
 
 step "Seeding the dev admin user (idempotent; powers the auto-login)"
-$SSH "$VHOST" "docker exec -w /app -e PAYLOAD_SEED_ADMIN_EMAIL=local@test.com -e PAYLOAD_SEED_ADMIN_PASSWORD=notapassword arr-payload-dev   npx tsx scripts/seed-admin.ts >/dev/null && echo seeded"
+$SSH "$VHOST" "docker exec -w /app -e PAYLOAD_SEED_ADMIN_EMAIL=local@test.com -e PAYLOAD_SEED_ADMIN_PASSWORD=your-password arr-payload-dev   npx tsx scripts/seed-admin.ts >/dev/null && echo seeded"
 
 step "Building the docs site (public/docs/ is image-only, dev serves source)"
 $SSH "$VHOST" "docker exec -w /app arr-payload-dev sh -c 'npm --prefix docs ci --legacy-peer-deps --ignore-scripts && npm run docs:build'"

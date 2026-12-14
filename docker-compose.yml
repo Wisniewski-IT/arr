@@ -14,7 +14,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URI: postgresql://payload_test:payload_test@postgres:5432/payload_test
+      DATABASE_URI: postgresql://payload_test:your-password@postgres:5432/payload_test
       PAYLOAD_DEV_AUTOLOGIN: "1"
 
   postgres:
@@ -23,7 +23,7 @@ services:
     environment:
       POSTGRES_DB: payload_test
       POSTGRES_USER: payload_test
-      POSTGRES_PASSWORD: payload_test
+      POSTGRES_PASSWORD: your-password
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

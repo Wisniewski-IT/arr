@@ -43,7 +43,7 @@ export default buildConfig({
       ? {
           autoLogin: {
             email: process.env.PAYLOAD_SEED_ADMIN_EMAIL ?? 'local@test.com',
-            password: process.env.PAYLOAD_SEED_ADMIN_PASSWORD ?? 'notapassword',
+            password: process.env.PAYLOAD_SEED_ADMIN_PASSWORD ?? 'your-password',
           },
         }
       : {}),

@@ -5,12 +5,12 @@ $ErrorActionPreference = 'Stop'
 
 $useDocker = [bool](Get-Command docker -ErrorAction SilentlyContinue)
 
-# dev-only seed credentials (local@test.com / notapassword + a fixed local
+# dev-only seed credentials (local@test.com / your-password + a fixed local
 # API key). Override via PAYLOAD_SEED_ADMIN_* env vars.
 if (-not $env:PAYLOAD_SEED_ADMIN_EMAIL) {
     $env:PAYLOAD_SEED_ADMIN_EMAIL = 'local@test.com'
-    $env:PAYLOAD_SEED_ADMIN_PASSWORD = 'notapassword'
-    $env:PAYLOAD_SEED_ADMIN_API_KEY = '6927128c-70b0-4e85-a455-835e4d184afa'
+    $env:PAYLOAD_SEED_ADMIN_PASSWORD = 'your-password'
+    $env:PAYLOAD_SEED_ADMIN_API_KEY = 'local-dev-api-key-placeholder'
 }
 
 # background: wait for the server, force a db query so dev mode pushes the
