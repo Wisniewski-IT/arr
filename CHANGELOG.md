@@ -31,7 +31,10 @@ Add entries under `## Unreleased`.
   bubble animation with snowfall constrained to the extruded logo solids;
   cold months are November-March in the northern hemisphere and May-September
   in the southern hemisphere. Snow density scales 0.5x/1x/2x/4x for
-  none/light/medium/heavy intensity; individual flakes use the enlarged display size
+  none/light/medium/heavy intensity from a base density of 120 flakes;
+  individual flakes use the enlarged display size and slow progressively over
+  the final 20% of their paths so snowfall lingers and piles up along lower
+  logo edges
 
 - WitSpace organism: individual fish gradually scale up or down by at most
   20% in slow randomized intervals, suggesting changes in swimming depth

@@ -339,6 +339,7 @@ const SNOW_FALLBACKS: Record<string, string> = {
   bar: 'M80 21 C81 34 79 52 80 65',
   t: 'M120 5 C121 22 119 45 120 62',
 }
+const SNOW_BASE_SCALE = 4 / 3
 const SNOW_INTENSITY_SCALE: Record<WeatherAnimationState['intensity'], number> = {
   none: 0.5,
   light: 1,
@@ -366,7 +367,7 @@ const createWitSpaceSnowflakes = (
   random: () => number = Math.random,
 ) => {
   let index = 0
-  const counts = snowShapeCounts(SNOW_INTENSITY_SCALE[intensity])
+  const counts = snowShapeCounts(SNOW_BASE_SCALE * SNOW_INTENSITY_SCALE[intensity])
   return BUBBLE_SHAPE_TARGETS.flatMap((shape, shapeIndex) =>
     Array.from({ length: counts[shapeIndex] }, () => {
       const duration = 8 + random() * 9
@@ -869,8 +870,21 @@ const WitSpace: React.FC<WitSpaceProps> = ({
         }
         @keyframes wit-space-snowfall {
           0% { offset-distance: 0%; opacity: 0; transform: rotate(0deg) scale(0.85); }
-          10% { opacity: 0.82; }
-          88% { opacity: 0.82; }
+          10% { offset-distance: 20.02%; opacity: 0.82; }
+          20% { offset-distance: 39.64%; }
+          30% { offset-distance: 57.92%; }
+          40% { offset-distance: 73.55%; }
+          45% { offset-distance: 80%; }
+          50% { offset-distance: 85.42%; }
+          55% { offset-distance: 89.8%; }
+          60% { offset-distance: 93.17%; }
+          65% { offset-distance: 95.65%; }
+          70% { offset-distance: 97.38%; }
+          75% { offset-distance: 98.51%; }
+          80% { offset-distance: 99.22%; }
+          85% { offset-distance: 99.62%; opacity: 0.82; }
+          92% { offset-distance: 99.9%; opacity: 0.56; }
+          97% { offset-distance: 99.98%; opacity: 0.28; }
           100% { offset-distance: 100%; opacity: 0; transform: rotate(110deg) scale(1); }
         }
         .wit-space-fish {
