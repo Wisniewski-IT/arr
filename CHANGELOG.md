@@ -9,6 +9,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.79.1] - 2026-12-14
+
 ## [0.79.0] - 2026-12-13
 
 - WitSpace organism: small monochrome fish swim on CSS motion paths inside
