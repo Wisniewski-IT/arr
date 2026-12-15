@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.84.1] - 2026-12-15
+
 ## [0.84.0] - 2026-12-15
 
 - Styleguide sections render linked token groups or component showcase
