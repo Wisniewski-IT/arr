@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.84.0] - 2026-12-15
+
 - Styleguide sections render linked token groups or component showcase
   sections in a table of contents floated into the left viewport gutter
   while the content keeps its centered page column
