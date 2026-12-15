@@ -9,6 +9,13 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { TableOfContents } from '@/components/molecules/table-of-contents'
+import {
+  ShowcaseAtoms,
+  ShowcaseMolecules,
+  ShowcaseOrganisms,
+  showcaseTocItems,
+  type ShowcaseSection,
+} from '@/components/component-showcase'
 
 const items = [
   { href: '#overview', label: 'Overview' },
@@ -128,6 +135,29 @@ describe('table of contents', () => {
         .querySelector('a[href="#connecting"]')
         ?.getAttribute('aria-current'),
     ).toBe('location')
+  })
+
+  it('generates styleguide TOC entries matching anchored showcase sections', () => {
+    const cases: [ShowcaseSection, typeof ShowcaseAtoms][] = [
+      ['atoms', ShowcaseAtoms],
+      ['molecules', ShowcaseMolecules],
+      ['organisms', ShowcaseOrganisms],
+    ]
+    for (const [section, Showcase] of cases) {
+      const entries = showcaseTocItems(section)
+      expect(entries.length).toBeGreaterThan(0)
+      expect(new Set(entries.map((entry) => entry.href)).size).toBe(
+        entries.length,
+      )
+      const html = render(<Showcase previews />)
+      for (const entry of entries) {
+        expect(html).toContain(`id="${entry.href.slice(1)}"`)
+      }
+    }
+    expect(showcaseTocItems('molecules')).toContainEqual({
+      href: '#styleguide-molecules-table-of-contents',
+      label: 'TableOfContents',
+    })
   })
 })
 

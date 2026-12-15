@@ -359,6 +359,9 @@ types:  npx payload generate:types && npx tsc
   scrolls to the top with reduced-motion users receiving instant scrolling.
 - An empty item list renders nothing; all visual styling uses `.toc*`
   contract classes and theme tokens.
+- Styleguide sections render the molecule as a left-side rail listing the
+  token groups or component showcase sections on the page; every entry
+  targets a matching generated anchor.
 
 ## Not tested
 

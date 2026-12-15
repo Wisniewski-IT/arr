@@ -12,8 +12,10 @@ import {
   ShowcaseAtoms,
   ShowcaseMolecules,
   ShowcaseOrganisms,
+  showcaseTocItems,
 } from '../component-showcase'
 import { Link } from '../atoms/link'
+import { TableOfContents } from '../molecules/table-of-contents'
 import { RichTooltip } from '../organisms/rich-tooltip'
 import type { TemplateProps } from './default'
 
@@ -367,6 +369,12 @@ const SECTION_TABS: { href: string; label: string; section: StyleguideSection }[
   { href: '/styleguide/organisms', label: 'Organisms', section: 'organisms' },
 ]
 
+const TOKEN_TOC_ITEMS = [
+  { href: '#styleguide-tokens-colors', label: 'Colors' },
+  { href: '#styleguide-tokens-typography', label: 'Typography' },
+  { href: '#styleguide-tokens-spacing', label: 'Spacing & shape' },
+] as const
+
 // Per-site styleguide — renders the theme's color tokens, typography and
 // core elements plus the component gallery. All values are CSS-var driven,
 // so the page reflects whichever theme the site pushed. Demo template.
@@ -407,8 +415,17 @@ export const StyleguideTemplate = async ({
     ]
       .at(-1)?.[1]?.trim()
 
+  const tocItems =
+    section === 'tokens' ? [...TOKEN_TOC_ITEMS] : showcaseTocItems(section)
+  const tocTitle = section === 'tokens' ? 'Token sections' : 'Components'
+
   return (
     <article className="page styleguide" data-template="styleguide">
+      <TableOfContents
+        className="styleguide-toc"
+        items={tocItems}
+        title={tocTitle}
+      />
       <Heading level={1}>
         {siteName ? `Styleguide for: ${siteName}` : page.title}
       </Heading>
@@ -434,7 +451,10 @@ export const StyleguideTemplate = async ({
 
       {section === 'tokens' ? (
         <>
-      <section className="styleguide-section styleguide-colors">
+      <section
+        className="styleguide-section styleguide-colors"
+        id="styleguide-tokens-colors"
+      >
         <Accordion
           items={[
             {
@@ -476,7 +496,10 @@ export const StyleguideTemplate = async ({
         />
       </section>
 
-      <section className="styleguide-section styleguide-typography">
+      <section
+        className="styleguide-section styleguide-typography"
+        id="styleguide-tokens-typography"
+      >
         <Accordion
           items={[
             {
@@ -652,7 +675,10 @@ export const StyleguideTemplate = async ({
         />
       </section>
 
-      <section className="styleguide-section styleguide-spacing">
+      <section
+        className="styleguide-section styleguide-spacing"
+        id="styleguide-tokens-spacing"
+      >
         <Accordion
           items={[
             {

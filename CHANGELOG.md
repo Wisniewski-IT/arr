@@ -11,6 +11,10 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- Styleguide sections render linked token groups or component showcase
+  sections in a table of contents floated into the left viewport gutter
+  while the content keeps its centered page column
+
 ## [0.83.0] - 2026-12-15
 
 - TableOfContents molecule: sticky on-this-page navigation with nested

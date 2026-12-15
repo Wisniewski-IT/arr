@@ -1,6 +1,7 @@
 import React from 'react'
 
 import type { Media } from '@/payload-types'
+import type { TableOfContentsItem } from '@/components/molecules'
 
 import {
   Avatar,
@@ -367,7 +368,51 @@ const decoratePreviewNode = (node: React.ReactNode): React.ReactNode => {
   )
 }
 
-const insertSectionDividers = (node: React.ReactNode, componentDividers = false) => {
+export type ShowcaseSection = 'atoms' | 'molecules' | 'organisms'
+
+const showcaseAnchor = (section: ShowcaseSection, label: string) => {
+  const slug = label
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  return `styleguide-${section}-${slug}`
+}
+
+const showcaseSectionLabel = (node: React.ReactNode) => {
+  if (!React.isValidElement(node) || node.type !== Heading) {
+    return undefined
+  }
+  const props = asRecord(node.props)
+  return props.level === 3 &&
+    typeof props.children === 'string' &&
+    !props.children.startsWith('Heading ')
+    ? props.children
+    : undefined
+}
+
+const collectShowcaseSectionLabels = (node: React.ReactNode): string[] => {
+  if (!React.isValidElement(node)) {
+    return []
+  }
+  return React.Children.toArray(asRecord(node.props).children as React.ReactNode).flatMap(
+    (child) => {
+      const label = showcaseSectionLabel(child)
+      if (label) {
+        return [label]
+      }
+      return React.isValidElement(child) && child.type === React.Fragment
+        ? collectShowcaseSectionLabels(child)
+        : []
+    },
+  )
+}
+
+const insertSectionDividers = (
+  node: React.ReactNode,
+  componentDividers = false,
+  section?: ShowcaseSection,
+) => {
   if (!React.isValidElement(node)) {
     return node
   }
@@ -377,8 +422,8 @@ const insertSectionDividers = (node: React.ReactNode, componentDividers = false)
   const divided: React.ReactNode[] = []
   children.forEach((child, index) => {
     const props = React.isValidElement(child) ? asRecord(child.props) : {}
-    const isSection =
-      React.isValidElement(child) && child.type === Heading && props.level === 3
+    const sectionLabel = showcaseSectionLabel(child)
+    const isSection = sectionLabel !== undefined
     const isPreview = React.isValidElement(child) && child.type === ComponentPreview
     const currentPreviewName = isPreview && typeof props.name === 'string' ? props.name : undefined
     if (isSection && sectionSeen) {
@@ -391,7 +436,13 @@ const insertSectionDividers = (node: React.ReactNode, componentDividers = false)
     ) {
       divided.push(<Divider key={`component-divider-${index}`} />)
     }
-    divided.push(child)
+    divided.push(
+      sectionLabel && section && React.isValidElement(child)
+        ? React.cloneElement(child as React.ReactElement<Record<string, unknown>>, {
+            id: showcaseAnchor(section, sectionLabel),
+          })
+        : child,
+    )
     if (isSection) {
       sectionSeen = true
       lastPreviewName = undefined
@@ -406,12 +457,15 @@ const decoratePreviewTree = (
   node: React.ReactNode,
   sectionDividers = false,
   componentDividers = false,
+  section?: ShowcaseSection,
 ) => {
   const decorated = decoratePreviewNode(node)
   return (
     <>
       <ComponentPreviewObserver />
-      {sectionDividers ? insertSectionDividers(decorated, componentDividers) : decorated}
+      {sectionDividers
+        ? insertSectionDividers(decorated, componentDividers, section)
+        : decorated}
     </>
   )
 }
@@ -565,7 +619,7 @@ const renderShowcaseAtoms = (media?: Media | null) => (
 
 export const ShowcaseAtoms = ({ media, previews = false }: ShowcaseProps) => {
   const content = renderShowcaseAtoms(media)
-  return previews ? decoratePreviewTree(content, true, true) : content
+  return previews ? decoratePreviewTree(content, true, true, 'atoms') : content
 }
 
 const renderShowcaseMolecules = (media?: Media | null) => (
@@ -818,7 +872,7 @@ const renderShowcaseMolecules = (media?: Media | null) => (
 
 export const ShowcaseMolecules = ({ media, previews = false }: ShowcaseProps) => {
   const content = renderShowcaseMolecules(media)
-  return previews ? decoratePreviewTree(content, true) : content
+  return previews ? decoratePreviewTree(content, true, false, 'molecules') : content
 }
 
 const renderShowcaseOrganisms = (media?: Media | null) => (
@@ -1277,9 +1331,22 @@ const renderShowcaseOrganisms = (media?: Media | null) => (
   </>
 )
 
+export const showcaseTocItems = (section: ShowcaseSection): TableOfContentsItem[] => {
+  const content =
+    section === 'atoms'
+      ? renderShowcaseAtoms()
+      : section === 'molecules'
+        ? renderShowcaseMolecules()
+        : renderShowcaseOrganisms()
+  return collectShowcaseSectionLabels(content).map((label) => ({
+    href: `#${showcaseAnchor(section, label)}`,
+    label,
+  }))
+}
+
 export const ShowcaseOrganisms = ({ media, previews = false }: ShowcaseProps) => {
   const content = renderShowcaseOrganisms(media)
-  return previews ? decoratePreviewTree(content, true) : content
+  return previews ? decoratePreviewTree(content, true, false, 'organisms') : content
 }
 
 export const ComponentShowcase = ({ media, themeControls }: { media?: Media | null; themeControls?: React.ReactNode }) => (
