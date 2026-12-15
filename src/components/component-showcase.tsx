@@ -719,13 +719,54 @@ const renderShowcaseMolecules = (media?: Media | null) => (
     <Heading level={3}>TableOfContents</Heading>
     <TableOfContents
       items={[
-        { href: '#overview', label: 'Overview' },
-        { href: '#before-you-start', label: 'Before you start' },
-        { href: '#connecting', label: 'Connecting' },
-        { href: '#custom-connector', label: 'Custom connector', level: 3 },
-        { href: '#troubleshooting', label: 'Troubleshooting' },
+        { href: '#table-of-contents-demo-overview', label: 'Overview' },
+        { href: '#table-of-contents-demo-start', label: 'Before you start' },
+        { href: '#table-of-contents-demo-connecting', label: 'Connecting' },
+        {
+          href: '#table-of-contents-demo-custom-connector',
+          label: 'Custom connector',
+          level: 3,
+        },
+        {
+          href: '#table-of-contents-demo-troubleshooting',
+          label: 'Troubleshooting',
+        },
       ]}
     />
+    <Heading id="table-of-contents-demo-overview" level={4}>
+      Overview
+    </Heading>
+    <Paragraph>
+      The fragment links above target these fixture sections, so scrolling
+      the styleguide updates the current entry in the navigation rail.
+    </Paragraph>
+    <Heading id="table-of-contents-demo-start" level={4}>
+      Before you start
+    </Heading>
+    <Paragraph>
+      Fixture content keeps the navigation on the page while giving the
+      intersection observer real headings to track.
+    </Paragraph>
+    <Heading id="table-of-contents-demo-connecting" level={4}>
+      Connecting
+    </Heading>
+    <Paragraph>
+      Level-two entries align with the rail edge; level-three entries use
+      the nested indentation shown below.
+    </Paragraph>
+    <Heading id="table-of-contents-demo-custom-connector" level={4}>
+      Custom connector
+    </Heading>
+    <Paragraph>
+      This nested fixture entry demonstrates the indented hierarchy state.
+    </Paragraph>
+    <Heading id="table-of-contents-demo-troubleshooting" level={4}>
+      Troubleshooting
+    </Heading>
+    <Paragraph>
+      After one viewport of scrolling, the back-to-top control becomes
+      visible and returns to the top of the page.
+    </Paragraph>
 
     <Heading level={3}>Tabs / Accordion</Heading>
     <Tabs

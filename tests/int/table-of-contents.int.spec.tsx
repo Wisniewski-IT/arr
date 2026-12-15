@@ -4,7 +4,7 @@ import {
   fireEvent,
   render as renderClient,
 } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -118,7 +118,7 @@ describe('table of contents', () => {
             boundingClientRect: { top: 20 },
             isIntersecting: true,
             target,
-          } as IntersectionObserverEntry,
+          } as unknown as IntersectionObserverEntry,
         ],
         {} as IntersectionObserver,
       )

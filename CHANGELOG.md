@@ -11,6 +11,9 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- TableOfContents molecule: sticky on-this-page navigation with nested
+  fragment links, scroll-spy current-section state and a reduced-motion-aware
+  back-to-top control, documented in the styleguide
 - Frontend hydration: inline theme CSS normalizes CRLF line endings and
   WitSpace edge positions use Firefox-stable percentage precision, preventing
   Firefox hydration mismatch warnings

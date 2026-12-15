@@ -28,7 +28,7 @@ const backTopVisibleServer = () => false
 const scrollToTop = () => {
   window.scrollTo({
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? 'auto'
+      ? 'instant'
       : 'smooth',
     top: 0,
   })
@@ -118,7 +118,7 @@ export const TableOfContents = ({
           type="button"
         >
           <span className="toc-back-top-icon">
-            <Icon name="chevron-up" />
+            <Icon name="circle-arrow-up" />
           </span>
           {backToTopLabel}
         </button>

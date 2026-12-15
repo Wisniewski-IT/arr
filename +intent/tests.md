@@ -351,8 +351,9 @@ types:  npx payload generate:types && npx tsc
   accessible name and visible heading use the configurable title (default
   "On this page"); entries render as fragment links in input order.
 - Level-3 entries carry the nested contract class; the initially active entry
-  carries `aria-current="location"` and scrolling or clicking updates it
-  client-side through the component's intersection observer.
+  carries `aria-current="location"`, scrolling updates it client-side through
+  the component's intersection observer, and clicking marks the clicked entry
+  current immediately.
 - The optional back-to-top control renders as a button with the circular
   upward-arrow affordance, is hidden before one viewport of scrolling and
   scrolls to the top with reduced-motion users receiving instant scrolling.

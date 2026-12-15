@@ -15,6 +15,13 @@ const paths = {
   'chevron-left': <path d="M10 4L6 8l4 4" />,
   'chevron-right': <path d="M6 4l4 4-4 4" />,
   'chevron-up': <path d="M4 10l4-4 4 4" />,
+  'circle-arrow-up': (
+    <>
+      <circle cx="8" cy="8" r="6.67" />
+      <path d="M10.67 8L8 5.33 5.33 8" />
+      <path d="M8 10.67V5.33" />
+    </>
+  ),
   clock: (
     <>
       <circle cx="8" cy="8" r="5.75" />
