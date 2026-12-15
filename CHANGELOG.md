@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.83.0] - 2026-12-15
+
 - TableOfContents molecule: sticky on-this-page navigation with nested
   fragment links, scroll-spy current-section state and a reduced-motion-aware
   back-to-top control, documented in the styleguide
