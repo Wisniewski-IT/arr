@@ -3,6 +3,7 @@ import { getPayload, Payload } from 'payload'
 import config from '@/payload.config'
 
 import { POST } from '@/app/(frontend)/jobs-apply/route'
+import { buildRss } from '@/lib/feed'
 import {
   jobToJsonLd,
   jobsWhere,
@@ -222,6 +223,48 @@ describe('jobs', () => {
     }
     expect(location.address.addressLocality).toBe('Dresden')
     expect(location.address.streetAddress).toBeUndefined()
+  })
+
+  it('emits canonical absolute original logo URLs in JSON-LD', () => {
+    const ld = jobToJsonLd(
+      {
+        ...minimalJob('jsonld-logo'),
+        hiringOrganization: {
+          logo: { url: '/api/media/file/logo.png' },
+          name: 'WIT',
+        },
+      } as never,
+      { baseUrl: 'https://site.test' },
+    )
+    const organization = ld.hiringOrganization as Record<string, unknown>
+    expect(organization.logo).toBe('https://site.test/api/media/file/logo.png')
+  })
+
+  it('emits RSS cover enclosures with canonical original URL, MIME type and byte length', () => {
+    const rss = buildRss(
+      {
+        description: 'Feed',
+        items: [
+          {
+            categories: [],
+            image: {
+              length: 12345,
+              type: 'image/png',
+              url: '/api/media/file/cover.png',
+            },
+            path: '/blog/person-x/post',
+            title: 'Post',
+            updatedAt: '2026-12-19T00:00:00.000Z',
+          },
+        ],
+        title: 'Feed',
+      },
+      'https://site.test',
+      '/feed',
+    )
+    expect(rss).toContain(
+      '<enclosure url="https://site.test/api/media/file/cover.png" type="image/png" length="12345"/>',
+    )
   })
 
   it('stores an application + CV and notifies the job recipient', async () => {

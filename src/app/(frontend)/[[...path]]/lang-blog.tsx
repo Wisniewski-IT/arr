@@ -6,7 +6,7 @@ import {
   getAgent,
   getAgentMap,
   getIntroPage,
-  getMediaUrl,
+  getMediaBySourcePath,
   getPostByPath,
   getPostsPage,
   getTags,
@@ -197,8 +197,8 @@ export async function LangBlog({
     if (!agent) {
       notFound()
     }
-    const [avatarUrl, result] = await Promise.all([
-      getMediaUrl(agent.avatar, draft),
+    const [avatarMedia, result] = await Promise.all([
+      getMediaBySourcePath(agent.avatar, draft, agent.avatarSourceRepo),
       getPostsPage({
         author: agent.slug,
         draft,
@@ -209,7 +209,7 @@ export async function LangBlog({
     return (
       <AuthorArchiveView
         agent={agent}
-        avatarUrl={avatarUrl}
+        avatarMedia={avatarMedia}
         basePath={`${base}/${agent.slug}`}
         current={result.page ?? current}
         emptyLabel={EMPTY_LABEL}
@@ -225,15 +225,15 @@ export async function LangBlog({
       notFound()
     }
     const agent = doc.author ? await getAgent(doc.author, draft) : undefined
-    const [avatarUrl, previewDoc] = await Promise.all([
-      getMediaUrl(agent?.avatar, draft),
+    const [avatarMedia, previewDoc] = await Promise.all([
+      getMediaBySourcePath(agent?.avatar, draft, agent?.avatarSourceRepo),
       withPublishedWordDiff('posts', doc, ['content']),
     ])
     return (
       <>
         <PostArticle
           agent={agent}
-          avatarUrl={avatarUrl}
+          avatarMedia={avatarMedia}
           doc={previewDoc}
         />
         <DraftBanner collection="posts" doc={doc} from={from} />

@@ -13,6 +13,7 @@ import {
   SiteFooter,
 } from '@/components/organisms/site-footer'
 import { SiteHeader } from '@/components/organisms/site-header'
+import { faviconLinkProps } from '@/lib/media'
 import { getRequestDraft } from '@/lib/review'
 
 import 'vanilla-cookieconsent/dist/cookieconsent.css'
@@ -139,9 +140,10 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         <Script id="lang-init" strategy="beforeInteractive">
           {LANG_INIT}
         </Script>
-        {theme?.favicon && typeof theme.favicon === 'object'
-          ? <link href={(theme.favicon as Media).url ?? ''} rel="icon" />
-          : null}
+        {(() => {
+          const favicon = faviconLinkProps(theme?.favicon as Media | null | undefined)
+          return favicon ? <link rel="icon" {...favicon} /> : null
+        })()}
         {gtagClientId ? <GtagLoader gaId={gtagClientId} /> : null}
         {cssLight ? (
           <style dangerouslySetInnerHTML={{ __html: cssLight }} />

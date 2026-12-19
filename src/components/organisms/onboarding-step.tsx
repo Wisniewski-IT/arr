@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { cx } from '@/lib/cx'
-import { mediaUrl } from '@/lib/media'
+import { fluidImageDescriptor } from '@/lib/media'
 
 import type { Media } from '@/payload-types'
 
@@ -9,6 +9,12 @@ import { Progress } from '../atoms/progress'
 import { Img } from '../atoms/image'
 import { ButtonGroup, type ButtonGroupItem } from '../molecules/button-group'
 import { TextBlock } from '../molecules/text-block'
+
+const StepMedia = ({ media }: { media: Media }) => {
+  const image = fluidImageDescriptor(media, 'onboarding-step-media')
+  if (!image) return null
+  return <Img alt={media.alt} className="onboarding-step-media" {...image} />
+}
 
 // Single step of a multi-step flow — TextBlock + optional media +
 // progress + actions (.onboarding-step contract classes).
@@ -36,13 +42,7 @@ export const OnboardingStep = ({
       value={step}
     />
     <TextBlock lead={lead} title={title} />
-    {mediaUrl(media, 'content', 960) ? (
-      <Img
-        alt={media?.alt ?? ''}
-        className="onboarding-step-media"
-        src={mediaUrl(media, 'content', 960)}
-      />
-    ) : null}
+    {media ? <StepMedia media={media} /> : null}
     {actions?.length ? <ButtonGroup items={actions} /> : null}
   </section>
 )

@@ -77,6 +77,46 @@ describe('featured post', () => {
   })
 })
 
+
+  it('emits the column-aware responsive sizes contract for card media', () => {
+    const cover = {
+      alt: 'Cover',
+      filename: 'cover.jpg',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      height: 1200,
+      id: 10,
+      mimeType: 'image/jpeg',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      url: '/api/media/file/cover.jpg',
+      width: 2400,
+    }
+    for (const [columns, sizes] of [
+      [1, '(min-width: 60rem) 910px, calc(100vw - 50px)'],
+      [2, '(min-width: 60rem) 446px, (max-width: 48rem) calc(100vw - 50px), calc(50vw - 34px)'],
+      [3, '(min-width: 60rem) 291.33px, (max-width: 48rem) calc(100vw - 50px), calc(33.333333vw - 28.666667px)'],
+    ] as const) {
+      const html = render(<PostList columns={columns} posts={[post({ cover } as Partial<Post>)]} />)
+      expect(html).toContain('srcSet=')
+      expect(html).toContain(sizes.replaceAll('&', '&amp;'))
+    }
+  })
+
+  it('uses the featured-media sizes contract for the featured card', () => {
+    const cover = {
+      alt: 'Cover',
+      filename: 'cover.jpg',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      height: 1200,
+      id: 10,
+      mimeType: 'image/jpeg',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      url: '/api/media/file/cover.jpg',
+      width: 2400,
+    }
+    const html = render(<PostList featured={post({ cover } as Partial<Post>)} posts={[post({ cover } as Partial<Post>)]} />)
+    expect(html).toContain('(min-width: 60rem) 360.8px, (min-width: 48rem) calc(40vw - 23.2px), calc(100vw - 50px)')
+  })
+
 describe('featured post selection', () => {
   it('prefers the post tagged "featured" over the newest', () => {
     const picked = pickFeaturedPost([

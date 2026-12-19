@@ -8,6 +8,8 @@ import { getAgents, pathPrefixWhere } from './blog'
 // /index.xml → RSS 2.0; /atom.xml → Atom). Published posts only — feeds
 // never go through draft mode.
 import { getPayload } from '@/lib/payload'
+
+import { absoluteMediaUrl } from './media'
 export const FEED_POST_LIMIT = 50
 
 export type FeedItem = {
@@ -86,10 +88,14 @@ export async function getFeedData(): Promise<FeedData> {
       ],
       excerpt: post.excerpt ?? post.meta?.description ?? undefined,
       image:
-        post.cover && typeof post.cover === 'object' && post.cover.url
+        post.cover &&
+        typeof post.cover === 'object' &&
+        post.cover.url &&
+        post.cover.mimeType &&
+        typeof post.cover.filesize === 'number'
           ? {
-              length: post.cover.filesize ?? 0,
-              type: post.cover.mimeType ?? 'image/jpeg',
+              length: post.cover.filesize,
+              type: post.cover.mimeType,
               url: post.cover.url,
             }
           : undefined,
@@ -132,7 +138,7 @@ export function buildRss(
           ? `      <description>${escapeXml(item.excerpt)}</description>`
           : '',
         item.image
-          ? `      <enclosure url="${escapeXml(base + item.image.url)}" type="${escapeXml(item.image.type)}" length="${item.image.length}"/>`
+          ? `      <enclosure url="${escapeXml(absoluteMediaUrl(item.image.url, base) ?? item.image.url)}" type="${escapeXml(item.image.type)}" length="${item.image.length}"/>`
           : '',
         ...item.categories.map(
           (c) => `      <category>${escapeXml(c)}</category>`,

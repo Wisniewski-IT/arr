@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { cx } from '@/lib/cx'
-import { mediaUrl } from '@/lib/media'
+import { fluidImageDescriptor } from '@/lib/media'
 
 import type { Media } from '@/payload-types'
 
@@ -11,6 +11,12 @@ import { Img } from '../atoms/image'
 import { BadgeGroup, type BadgeGroupItem } from './badge-group'
 import { IconButton } from '../molecules/icon-button'
 import { TextBlock } from '../molecules/text-block'
+
+const LeadMedia = ({ media }: { media: Media }) => {
+  const image = fluidImageDescriptor(media, 'lead-section-media')
+  if (!image) return null
+  return <Img alt={media.alt} className="lead-section-media" {...image} />
+}
 
 export type LeadAction = {
   href: string
@@ -80,13 +86,7 @@ export const LeadSection = ({
         )}
       </div>
     ) : null}
-    {mediaUrl(media, 'hero', 1920) ? (
-      <Img
-        alt={media?.alt ?? ''}
-        className="lead-section-media"
-        src={mediaUrl(media, 'hero', 1920)}
-      />
-    ) : null}
+    {media ? <LeadMedia media={media} /> : null}
     {children}
   </section>
 )

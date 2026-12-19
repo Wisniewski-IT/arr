@@ -26,7 +26,8 @@ import { Blockquote } from '@/components/atoms/text'
 import { Figure } from '@/components/molecules/figure'
 import { RichTooltip } from '@/components/organisms/rich-tooltip'
 import { WitSpace, type WitSpaceAuthor, type WitSpaceProps } from '@/components/organisms/wit-space'
-import { getAgents, getMediaUrl } from '@/lib/blog'
+import { getAgents, getMediaBySourcePaths, mediaSourceKey } from '@/lib/blog'
+import { fixedImageDescriptor, type FluidImageContext } from '@/lib/media'
 import {
   collectPreviewHrefs,
   getLinkPreview,
@@ -108,12 +109,15 @@ const heading = ({
 }
 
 // Upload nodes hold the populated media document when depth > 0 (default).
-const upload = ({ node }: { node: SerializedUploadNode }) => {
-  const media = node.value as Media | number | undefined
-  if (!media || typeof media !== 'object') {
-    return null
+const upload = (context: FluidImageContext = 'body-figure') => {
+  const UploadNode = ({ node }: { node: SerializedUploadNode }) => {
+    const media = node.value as Media | number | undefined
+    if (!media || typeof media !== 'object') {
+      return null
+    }
+    return <Figure context={context} media={media} />
   }
-  return <Figure media={media} />
+  return UploadNode
 }
 
 // CodeBlock() from the pages editor serializes as a block node
@@ -153,24 +157,39 @@ const WitSpaceScene = async ({
   if (rows.length) {
     const draft = await getRequestDraft()
     const agents = await getAgents(draft)
-    authors = (
-      await Promise.all(
-        rows.map(async (row): Promise<null | WitSpaceAuthor> => {
-          const agent = agents.find((a) => a.slug === row.agent)
-          if (!agent || row.vert == null) {
-            return null
-          }
-          return {
-            face: row.face === 'near' || row.face === 'far' ? row.face : undefined,
-            href: `/blog/${agent.slug}`,
-            name: agent.name,
-            picture: await getMediaUrl(agent.avatar, draft, 'avatar'),
-            role: agent.role,
-            vert: row.vert,
-          }
-        }),
-      )
-    ).filter((a): a is WitSpaceAuthor => a !== null)
+    const rowAgents = rows.map((row) => ({
+      agent: agents.find((a) => a.slug === row.agent),
+      row,
+    }))
+    const mediaByPath = await getMediaBySourcePaths(
+      rowAgents.flatMap(({ agent }) =>
+        agent?.avatar
+          ? [{ sourcePath: agent.avatar, sourceRepo: agent.avatarSourceRepo }]
+          : [],
+      ),
+      draft,
+    )
+    authors = rowAgents
+      .map(({ agent, row }): null | WitSpaceAuthor => {
+        if (!agent || row.vert == null) {
+          return null
+        }
+        const pictureMedia = agent.avatar
+          ? mediaByPath.get(
+              mediaSourceKey({ sourcePath: agent.avatar, sourceRepo: agent.avatarSourceRepo }),
+            )
+          : undefined
+        return {
+          face: row.face === 'near' || row.face === 'far' ? row.face : undefined,
+          href: `/blog/${agent.slug}`,
+          name: agent.name,
+          picture: pictureMedia?.sizes?.avatar?.url ?? pictureMedia?.url ?? undefined,
+          pictureImage: fixedImageDescriptor(pictureMedia, 'witspace-picture'),
+          role: agent.role,
+          vert: row.vert,
+        }
+      })
+      .filter((a): a is WitSpaceAuthor => a !== null)
   }
   return (
     <WitSpace
@@ -302,6 +321,7 @@ const link = async (
 // without batching — previews then resolve individually.
 export const createJsxConverters = (
   previewStore?: LinkPreviewStore,
+  uploadContext: FluidImageContext = 'body-figure',
 ): JSXConvertersFunction<DefaultNodeTypes> =>
   ({ defaultConverters }) => ({
     ...defaultConverters,
@@ -311,7 +331,7 @@ export const createJsxConverters = (
     tablecell,
     tablerow,
     text,
-    upload,
+    upload: upload(uploadContext),
     autolink: (args) => link(args, previewStore),
     link: (args) => link(args, previewStore),
     blocks: { Code, witSpace: WitSpaceScene },
@@ -327,8 +347,10 @@ export const jsxConverters: JSXConvertersFunction<DefaultNodeTypes> =
 // instead of bare RichText with jsxConverters.
 export const RichContent = async ({
   data,
+  uploadContext = 'body-figure',
 }: {
   data: Parameters<typeof RichText>[0]['data']
+  uploadContext?: FluidImageContext
 }) => {
   const root = data as { root?: { children?: unknown[] } } | null | undefined
   const children = (root?.root?.children ?? []) as Parameters<
@@ -339,5 +361,5 @@ export const RichContent = async ({
   if (hrefs.length) {
     await warmLinkPreviews(hrefs, await getRequestDraft(), previewStore)
   }
-  return <RichText converters={createJsxConverters(previewStore)} data={data} />
+  return <RichText converters={createJsxConverters(previewStore, uploadContext)} data={data} />
 }

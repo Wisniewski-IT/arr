@@ -80,6 +80,31 @@ describe('card anatomy', () => {
 })
 
 describe('card grid', () => {
+
+  it('derives item-count-aware media sizes for structured media items', () => {
+    const cover = {
+      alt: 'Cover',
+      filename: 'cover.jpg',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      height: 1200,
+      id: 10,
+      mimeType: 'image/jpeg',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      url: '/api/media/file/cover.jpg',
+      width: 2400,
+    }
+    const html = render(
+      <CardGrid
+        items={[
+          { media: cover, title: 'First' },
+          { media: cover, title: 'Second' },
+        ]}
+      />,
+    )
+    expect(html.match(/\(min-width: 60rem\) 446px/g)?.length).toBe(2)
+    expect(html).toContain('calc(50vw - 34px)')
+  })
+
   it('renders items in order under .card-grid plus consumer class', () => {
     const html = render(
       <CardGrid

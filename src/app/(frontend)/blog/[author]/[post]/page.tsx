@@ -4,7 +4,7 @@ import React from 'react'
 import { DraftBanner } from '@/components/draft-banner'
 import {
   getAgent,
-  getMediaUrl,
+  getMediaBySourcePath,
   getPostByPath,
 } from '@/lib/blog'
 import { withPublishedWordDiff } from '@/lib/preview-diff'
@@ -62,12 +62,12 @@ export default async function BlogPost({ params, searchParams }: Props) {
     notFound()
   }
   const agent = doc.author ? await getAgent(doc.author, draft) : undefined
-  const avatarUrl = await getMediaUrl(agent?.avatar, draft)
+  const avatarMedia = await getMediaBySourcePath(agent?.avatar, draft, agent?.avatarSourceRepo)
 
   const previewDoc = await withPublishedWordDiff('posts', doc, ['content'])
   return (
     <>
-      <PostArticle agent={agent} avatarUrl={avatarUrl} doc={previewDoc} />
+      <PostArticle agent={agent} avatarMedia={avatarMedia} doc={previewDoc} />
       <DraftBanner collection="posts" doc={doc} from={from} />
     </>
   )

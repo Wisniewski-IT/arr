@@ -1,6 +1,7 @@
 import { APIError, type GlobalConfig } from 'payload'
 
 import { editorOrBot } from '../access/roles'
+import { rebuildMediaVisibilityAfterGlobalChange } from '../hooks/mediaVisibility'
 
 // CSS never legitimately contains a closing tag; rejecting `</` here blocks
 // the </style><script> breakout on the public render path.
@@ -20,6 +21,7 @@ export const Theme: GlobalConfig = {
     update: editorOrBot,
   },
   hooks: {
+    afterChange: [rebuildMediaVisibilityAfterGlobalChange],
     beforeValidate: [
       ({ data }) => {
         rejectMarkup(data?.cssLight, 'cssLight')

@@ -2,6 +2,8 @@ import type { Where } from 'payload'
 
 import type { Job } from '@/payload-types'
 
+import { absoluteMediaUrl } from './media'
+
 // Shared jobs helpers (spec +wit/specs/arr/jobs/, FR-007/FR-009): the
 // filtered list query and the schema.org JobPosting JSON-LD builder.
 
@@ -111,7 +113,7 @@ export const jobToJsonLd = (
       name: org.name,
       ...(org.url ? { sameAs: org.url } : {}),
       ...(typeof org.logo === 'object' && org.logo?.url
-        ? { logo: org.logo.url }
+        ? { logo: absoluteMediaUrl(org.logo.url, opts.baseUrl ?? '') ?? org.logo.url }
         : {}),
     }
   }

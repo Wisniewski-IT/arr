@@ -1,5 +1,5 @@
 
-import type { Page, Post } from '@/payload-types'
+import type { Media, Page, Post } from '@/payload-types'
 import type { AgentProfile, AgentRef } from '@/lib/blog'
 import {
   blogRoot,
@@ -95,6 +95,7 @@ export const BlogIndexView = ({
 
 export const AuthorArchiveView = ({
   agent,
+  avatarMedia,
   avatarUrl,
   basePath,
   current,
@@ -103,6 +104,7 @@ export const AuthorArchiveView = ({
   totalPages,
 }: {
   agent: AgentProfile
+  avatarMedia?: Media | null
   avatarUrl?: string
   basePath: string
   current: number
@@ -112,7 +114,7 @@ export const AuthorArchiveView = ({
 }) => (
   <article className="page author-archive">
     <header className="author-header">
-      <Avatar name={agent.name} size="lg" src={avatarUrl} />
+      <Avatar media={avatarMedia} name={agent.name} size="lg" src={avatarUrl} />
       <div>
         <h1>{agent.name}</h1>
         {agent.role ? <p className="author-role">{agent.role}</p> : null}
@@ -123,6 +125,7 @@ export const AuthorArchiveView = ({
       <PostList
         agents={{
           [agent.slug]: {
+            avatarMedia,
             avatarUrl,
             name: agent.name,
             slug: agent.slug,
@@ -143,10 +146,12 @@ export const AuthorArchiveView = ({
 
 export const PostArticle = ({
   agent,
+  avatarMedia,
   avatarUrl,
   doc,
 }: {
   agent?: AgentProfile
+  avatarMedia?: Media | null
   avatarUrl?: string
   doc: Post
 }) => {
@@ -167,6 +172,7 @@ export const PostArticle = ({
           <time dateTime={date}>{formatDate(date, doc.path)}</time>
           {doc.author ? (
             <AuthorLine
+              avatarMedia={avatarMedia}
               avatarUrl={avatarUrl}
               href={parentPath(doc.path)}
               name={agent?.name ?? doc.author}
@@ -195,7 +201,7 @@ export const PostArticle = ({
         />
       ) : (
         <>
-          {cover ? <Figure media={cover} /> : null}
+          {cover ? <Figure context="post-cover-figure" media={cover} /> : null}
           {doc.content ? (
             <RichContent data={doc.content} />
           ) : null}

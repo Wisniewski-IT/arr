@@ -28,7 +28,7 @@ const section = (
   job[name] ? (
     <section className={`job-detail__${name}`}>
       <h2>{label}</h2>
-      <RichContent data={job[name]!} />
+      <RichContent data={job[name]!} uploadContext="job-body-figure" />
     </section>
   ) : null
 

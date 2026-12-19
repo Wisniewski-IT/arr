@@ -18,6 +18,8 @@ import {
   jobsDerivedTags,
 } from '../../../hooks/invalidateDerived'
 
+import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../../../hooks/mediaVisibility'
+
 import { markdownToSections } from '../hooks/markdownSections'
 
 // schema.org employmentType vocabulary (WP plugin's checkbox options).
@@ -77,8 +79,8 @@ export const Jobs: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(jobsDerivedTags, 'jobs')],
-    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(jobsDerivedTags, 'jobs')],
+    afterChange: [rebuildMediaVisibilityAfterChange, resubmitSitemapAfterChange, invalidateDerivedAfterChange(jobsDerivedTags, 'jobs')],
+    afterDelete: [rebuildMediaVisibilityAfterDelete, resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(jobsDerivedTags, 'jobs')],
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToSections(MARKDOWN_SECTIONS)],
     beforeChange: [enforceEditorPublish],

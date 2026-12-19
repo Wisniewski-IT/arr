@@ -1,7 +1,8 @@
 import React from 'react'
 
 import { cx } from '@/lib/cx'
-import { optimizeMediaUrl } from '@/lib/media'
+import { fixedImageDescriptor, optimizeMediaUrl } from '@/lib/media'
+import type { Media } from '@/payload-types'
 
 import { Img } from './image'
 
@@ -9,11 +10,13 @@ import { Img } from './image'
 // Falls back to initials from `name` when no `src` is given.
 export const Avatar = ({
   className,
+  media,
   name,
   size,
   src,
 }: {
   className?: string
+  media?: Media | null
   name: string
   size?: 'lg' | 'sm'
   src?: string
@@ -25,9 +28,14 @@ export const Avatar = ({
     .slice(0, 2)
     .join('')
     .toUpperCase()
+  const image = media
+    ? fixedImageDescriptor(media, size === 'lg' ? 'avatar-lg' : size === 'sm' ? 'avatar-sm' : 'avatar-base')
+    : undefined
   return (
     <span className={cx('avatar', size && `avatar-${size}`, className)}>
-      {src ? (
+      {image ? (
+        <Img alt={name} {...image} />
+      ) : src ? (
         <Img
           alt={name}
           src={optimizeMediaUrl(src, size === 'lg' ? 128 : 64)}

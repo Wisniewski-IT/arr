@@ -13,7 +13,24 @@ import type { NextRequest } from 'next/server'
 //
 // Cookie presence is the only signal here — no validation in the proxy
 // (per the proxy guide: optimistic checks only, no slow data access).
-export function proxy(request: NextRequest) {
+const internalImageToken = async () => {
+  const input = new TextEncoder().encode(
+    `${process.env.PAYLOAD_SECRET ?? ''}:arr-image-internal`,
+  )
+  const digest = await crypto.subtle.digest('SHA-256', input)
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === '/_next/image') {
+    const token = await internalImageToken()
+    if (request.headers.get('x-arr-image-internal') !== token) {
+      return new NextResponse(null, { status: 404 })
+    }
+    return NextResponse.next()
+  }
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return NextResponse.next()
   }
@@ -32,6 +49,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/_next/image',
     // frontend pages only — never the api, admin, preview/probe endpoints
     // themselves, media, docs assets or framework internals.
     '/((?!api|admin|draft-probe|preview|_next|docs|media|.*\..*).*)',

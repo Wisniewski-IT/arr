@@ -363,6 +363,21 @@ types:  npx payload generate:types && npx tsc
   token groups or component showcase sections on the page; every entry
   targets a matching generated anchor.
 
+### A39 Responsive image delivery (spec `+wit/specs/arr/images/`)
+
+- arr satisfies every applicable `RIMG-SC-001` through `RIMG-SC-013` for the image contexts owned by the spec, using the arr-bound context inventory, width ladder, reference matrix and budgets; Docusaurus static-site images remain verified under their owning spec. (A-SC-001)
+- Every arr-controlled raster image context in the inventory is implemented through the central responsive media contract according to its documented fluid/fixed classification, while non-raster, non-HTML, unsupported-input and explicitly separately owned contexts are traceably classified. (A-SC-002)
+- For each fluid context and reference-matrix point, browser-selectable candidates cover the rendered physical width without upscaling for sufficiently wide sources; narrower sources instead expose their natural-width maximum without upscaling, and the selected candidate respects the approved ladder. (A-SC-003)
+- Every context group meets its provisional transfer budget at every reference-matrix point. (A-SC-004)
+- Raster fixtures preserve aspect ratio, orientation, alpha transparency and documented animation behavior. (A-SC-005)
+- Existing representative pages continue to render during migration; legacy semantic variants are removed only after dependent callers migrate. (A-SC-006)
+- Runtime cold/warm measurements are recorded and either confirm the balanced envelope or trigger the pre-generation contingency; final backend and A06 amendment are recorded. (A-SC-007)
+- RSS enclosures, JSON-LD logo references and favicon metadata resolve to reachable original representations with metadata matching the exact resource. (A-SC-008)
+- Subsequent anonymous arr responses do not expose draft-only media, including after a formerly public image is unpublished or deleted, while authorized preview users can preview draft-referenced media and responsive descriptors remain equivalent. (A-SC-009)
+- External image input is rejected in Markdown, raw HTML, complete `<picture>` input and supported non-`img` embedded transports; raw HTML is sanitized; arr-managed raw/slide `img` images and fallback images extracted from supported complete `<picture>` input render through the arr responsive contract where an equivalent contract exists, while first-phase non-`img` transports resolve only to originals. (A-SC-010)
+- No additional CLS is introduced for intrinsic-dimension images in the reference scenarios. (A-SC-011)
+- Optimizer/media cache behavior remains compatible with the caching spec's transitional and fingerprinted-media contracts; image originals and derivatives carry `Cache-Control: no-store` while their media are not published-visible. (A-SC-012)
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`

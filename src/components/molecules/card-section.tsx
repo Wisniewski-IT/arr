@@ -1,6 +1,7 @@
 import React from 'react'
 
 import { cx } from '@/lib/cx'
+import type { ResponsiveImageDescriptor } from '@/lib/media'
 
 import { type IconName } from '../atoms/icon'
 import { Img } from '../atoms/image'
@@ -63,16 +64,23 @@ export const CardFooter = ({
 export const CardMedia = ({
   alt,
   href,
+  image,
   src,
 }: {
   alt: string
   href?: string
-  src: string
-}) =>
-  href ? (
+  image?: ResponsiveImageDescriptor
+  src?: string
+}) => {
+  if (!image && !src) return null
+  const img = (className?: string) => (
+    <Img alt={alt} className={className} {...image} src={image?.src ?? src ?? ''} />
+  )
+  return href ? (
     <Link className="card-media" href={href}>
-      <Img alt={alt} src={src} />
+      {img()}
     </Link>
   ) : (
-    <Img alt={alt} className="card-media" src={src} />
+    img('card-media')
   )
+}

@@ -38,6 +38,7 @@ export const parseTagsParam = (value?: string | string[]) =>
 export type AgentProfile = {
   // media sourcePath, resolved to a URL via getMediaUrl()
   avatar?: string
+  avatarSourceRepo?: string
   bio?: string
   name: string
   role?: string
@@ -212,7 +213,7 @@ export const getPostByPath = cache(async (path: string, draft: boolean) => {
   return docs[0] as Post | undefined
 })
 
-async function findStructure(name: string, draft: boolean) {
+async function findStructureDocument(name: string, draft: boolean) {
   try {
     const payload = await getPayload({ config: await config })
     const { docs } = await payload.find({
@@ -224,14 +225,19 @@ async function findStructure(name: string, draft: boolean) {
         ...publishedOnly(draft),
       },
     })
-    return docs[0]?.data
+    return docs[0]
   } catch {
     return undefined
   }
 }
 
+async function findStructure(name: string, draft: boolean) {
+  return (await findStructureDocument(name, draft))?.data
+}
+
 export const getAgents = cache(async (draft: boolean): Promise<AgentProfile[]> => {
-  const data = (await findStructure('agents', draft)) as
+  const structure = await findStructureDocument('agents', draft)
+  const data = structure?.data as
     | { agents?: unknown }
     | unknown[]
     | undefined
@@ -250,6 +256,7 @@ export const getAgents = cache(async (draft: boolean): Promise<AgentProfile[]> =
     return [
       {
         avatar: typeof agent.avatar === 'string' ? agent.avatar : undefined,
+        avatarSourceRepo: typeof structure?.sourceRepo === 'string' ? structure.sourceRepo : undefined,
         bio: typeof agent.bio === 'string' ? agent.bio : undefined,
         name: agent.name,
         role: typeof agent.role === 'string' ? agent.role : undefined,
@@ -263,7 +270,7 @@ export async function getAgent(slug: string, draft: boolean) {
   return (await getAgents(draft)).find((agent) => agent.slug === slug)
 }
 
-export type AgentRef = { avatarUrl?: string; name: string; slug: string }
+export type AgentRef = { avatarMedia?: Media | null; avatarUrl?: string; name: string; slug: string }
 
 // Display data for post-card bylines — one agents-doc lookup plus one
 // media lookup per author actually present in the list.
@@ -275,22 +282,29 @@ export async function getAgentMap(
   if (!wanted.size) {
     return {}
   }
-  const agents = await getAgents(draft)
-  const entries = await Promise.all(
-    agents
-      .filter((agent) => wanted.has(agent.slug))
-      .map(
-        async (agent) =>
-          [
-            agent.slug,
-            {
-              avatarUrl: await getMediaUrl(agent.avatar, draft, 'avatar'),
-              name: agent.name,
-              slug: agent.slug,
-            },
-          ] as const,
-      ),
+  const agents = (await getAgents(draft)).filter((agent) => wanted.has(agent.slug))
+  const mediaByPath = await getMediaBySourcePaths(
+    agents.flatMap((agent) =>
+      agent.avatar
+        ? [{ sourcePath: agent.avatar, sourceRepo: agent.avatarSourceRepo }]
+        : [],
+    ),
+    draft,
   )
+  const entries = agents.map((agent) => {
+    const avatarMedia = agent.avatar
+      ? mediaByPath.get(mediaSourceKey({ sourcePath: agent.avatar, sourceRepo: agent.avatarSourceRepo }))
+      : undefined
+    return [
+      agent.slug,
+      {
+        avatarMedia,
+        avatarUrl: avatarMedia?.sizes?.avatar?.url ?? avatarMedia?.url ?? undefined,
+        name: agent.name,
+        slug: agent.slug,
+      },
+    ] as const
+  })
   return Object.fromEntries(entries)
 }
 
@@ -321,27 +335,92 @@ export async function getTaxonomyTerm(
   }
 }
 
-export async function getMediaUrl(
-  sourcePath: string | undefined,
+export type MediaSourceReference =
+  | string
+  | { sourcePath: string; sourceRepo?: string }
+
+const normalizeMediaSourceReference = (
+  reference: MediaSourceReference,
+): { sourcePath: string; sourceRepo?: string} =>
+  typeof reference === 'string' ? { sourcePath: reference } : reference
+
+export const mediaSourceKey = (reference: MediaSourceReference) => {
+  const normalized = normalizeMediaSourceReference(reference)
+  return normalized.sourceRepo
+    ? `${normalized.sourceRepo} ${normalized.sourcePath}`
+    : normalized.sourcePath
+}
+
+export async function getMediaBySourcePaths(
+  references: MediaSourceReference[],
   draft: boolean,
-  size?: 'avatar' | 'card',
 ) {
-  if (!sourcePath) {
-    return undefined
+  const normalized = [
+    ...new Map(
+      references
+        .map(normalizeMediaSourceReference)
+        .filter((reference) => reference.sourcePath)
+        .map((reference) => [mediaSourceKey(reference), reference]),
+    ).values(),
+  ]
+  if (!normalized.length) {
+    return new Map<string, Media>()
   }
+  const unscoped = [...new Set(
+    normalized.filter((reference) => !reference.sourceRepo).map((reference) => reference.sourcePath),
+  )]
+  const scoped = normalized.filter((reference) => reference.sourceRepo)
+  const clauses: Where[] = [
+    ...(unscoped.length ? [{ sourcePath: { in: unscoped } } as Where] : []),
+    ...scoped.map((reference): Where => ({
+      and: [
+        { sourcePath: { equals: reference.sourcePath } },
+        { sourceRepo: { equals: reference.sourceRepo } },
+      ],
+    })),
+  ]
   try {
     const payload = await getPayload({ config: await config })
     const { docs } = await payload.find({
       collection: 'media',
       draft,
-      limit: 1,
-      where: { sourcePath: { equals: sourcePath } },
+      pagination: false,
+      where: clauses.length === 1 ? clauses[0] : { or: clauses },
     })
-    const doc = docs[0] as Media | undefined
-    return (size ? doc?.sizes?.[size]?.url : undefined) ?? doc?.url ?? undefined
+    const mediaDocs = docs as Media[]
+    const matches = normalized.flatMap((reference) => {
+      const doc = mediaDocs.find((candidate) =>
+        candidate.sourcePath === reference.sourcePath &&
+        (!reference.sourceRepo || candidate.sourceRepo === reference.sourceRepo),
+      )
+      return doc ? [[mediaSourceKey(reference), doc] as const] : []
+    })
+    return new Map(matches)
   } catch {
+    return new Map<string, Media>()
+  }
+}
+
+export async function getMediaBySourcePath(
+  sourcePath: string | undefined,
+  draft: boolean,
+  sourceRepo?: string,
+) {
+  if (!sourcePath) {
     return undefined
   }
+  const reference = sourceRepo ? { sourcePath, sourceRepo } : sourcePath
+  return (await getMediaBySourcePaths([reference], draft)).get(mediaSourceKey(reference))
+}
+
+export async function getMediaUrl(
+  sourcePath: string | undefined,
+  draft: boolean,
+  size?: 'avatar' | 'card',
+  sourceRepo?: string,
+) {
+  const doc = await getMediaBySourcePath(sourcePath, draft, sourceRepo)
+  return (size ? doc?.sizes?.[size]?.url : undefined) ?? doc?.url ?? undefined
 }
 
 export function formatDate(value?: null | string, path?: string) {

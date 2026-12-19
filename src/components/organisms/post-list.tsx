@@ -3,7 +3,7 @@ import React from 'react'
 import type { Post } from '@/payload-types'
 import type { AgentRef } from '@/lib/blog'
 import { formatDate, parentPath } from '@/lib/blog'
-import { mediaUrl } from '@/lib/media'
+import { postCardContext, type FluidImageContext } from '@/lib/media'
 import { cx } from '@/lib/cx'
 
 import { Avatar } from '../atoms/avatar'
@@ -16,6 +16,7 @@ import { Card, CardGrid, type CardItem } from './card'
 export const postToCardItem = (
   post: Post,
   agents?: Record<string, AgentRef>,
+  mediaContext: FluidImageContext = 'post-card-media-2',
 ): CardItem => {
   const media =
     post.cover && typeof post.cover === 'object' ? post.cover : undefined
@@ -30,10 +31,11 @@ export const postToCardItem = (
     description: post.excerpt || post.meta?.description || undefined,
     href: post.path,
     lead: post.author ? (
-      <Avatar name={name} size="lg" src={author?.avatarUrl} />
+      <Avatar media={author?.avatarMedia} name={name} size="lg" src={author?.avatarUrl} />
     ) : undefined,
+    media,
     mediaAlt: media?.alt ?? post.title,
-    mediaSrc: mediaUrl(media, 'card', 640),
+    mediaContext,
     subtitle: post.author ? (
       <Link href={parentPath(post.path)}>{name}</Link>
     ) : undefined,
@@ -60,14 +62,14 @@ export const PostList = ({
   <>
     {featured ? (
       <div className="post-list-featured">
-        <Card {...postToCardItem(featured, agents)} featured />
+        <Card {...postToCardItem(featured, agents, 'featured-post-card-media')} featured />
       </div>
     ) : null}
     <CardGrid
       className={cx('post-list', `post-list-cols-${columns}`, className)}
       items={posts
         .filter((post) => post.id !== featured?.id)
-        .map((post) => postToCardItem(post, agents))}
+        .map((post) => postToCardItem(post, agents, postCardContext(columns)))}
     />
   </>
 )

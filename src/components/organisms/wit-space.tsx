@@ -1,6 +1,7 @@
 'use client'
 
 import { cx } from '@/lib/cx'
+import type { ResponsiveImageDescriptor } from '@/lib/media'
 import * as React from 'react'
 
 import { useWeatherGuess, type WeatherAnimationState } from './weather-guess'
@@ -458,6 +459,7 @@ export interface WitSpaceAuthor {
   role?: string
   /** Avatar image URL (CMS Media url resolved at call site). */
   picture?: string
+  pictureImage?: ResponsiveImageDescriptor
   /** Link target — card renders as an anchor (e.g. the agent's blog page). */
   href?: string
 }
@@ -637,10 +639,14 @@ const WitSpace: React.FC<WitSpaceProps> = ({
         box.tabIndex = -1
       }
       box.className = 'wit-space-author'
-      if (a.picture) {
+      if (a.pictureImage || a.picture) {
         const img = document.createElement('img')
         img.className = 'wit-space-author-pic'
-        img.src = a.picture
+        img.src = a.pictureImage?.src ?? a.picture ?? ''
+        if (a.pictureImage?.srcSet) img.srcset = a.pictureImage.srcSet
+        if (a.pictureImage?.width) img.width = a.pictureImage.width
+        if (a.pictureImage?.height) img.height = a.pictureImage.height
+        if (a.pictureImage?.loading) img.loading = a.pictureImage.loading
         img.alt = ''
         box.appendChild(img)
       } else {

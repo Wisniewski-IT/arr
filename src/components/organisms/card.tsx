@@ -1,6 +1,8 @@
 import React, { useId } from 'react'
 
 import { cx } from '@/lib/cx'
+import { featureCardContext, fluidImageDescriptor, type FluidImageContext } from '@/lib/media'
+import type { Media } from '@/payload-types'
 
 import { Badge } from '../atoms/text'
 import { Link } from '../atoms/link'
@@ -14,7 +16,9 @@ export type CardItem = {
   href?: string
   icon?: IconName
   lead?: React.ReactNode
+  media?: Media | null
   mediaAlt?: string
+  mediaContext?: FluidImageContext
   mediaSrc?: string
   meta?: React.ReactNode
   subtitle?: React.ReactNode
@@ -33,17 +37,28 @@ export const Card = ({
   href,
   icon,
   lead,
+  media,
   mediaAlt,
+  mediaContext,
   mediaSrc,
   meta,
   subtitle,
   title,
 }: CardItem) => {
   const titleId = useId()
+  const image = media
+    ? fluidImageDescriptor(media, mediaContext ?? featureCardContext(1))
+    : undefined
+  const mediaSource = image?.src ?? mediaSrc
   return (
     <div aria-labelledby={titleId} className={cx('card', featured && 'featured')}>
-      {mediaSrc ? (
-        <CardMedia alt={mediaAlt ?? title} href={href} src={mediaSrc} />
+      {mediaSource ? (
+        <CardMedia
+          alt={mediaAlt ?? media?.alt ?? title}
+          href={href}
+          image={image}
+          src={mediaSrc}
+        />
       ) : null}
       <CardHeader
         href={href}
@@ -88,6 +103,13 @@ export const CardGrid = ({
   items?: CardItem[]
 }) => (
   <div className={cx('card-grid', className)}>
-    {children ?? items?.map((item) => <Card key={item.title} {...item} />)}
+    {children ??
+      items?.map((item) => (
+        <Card
+          key={item.title}
+          {...item}
+          mediaContext={item.mediaContext ?? featureCardContext(items.length)}
+        />
+      ))}
   </div>
 )

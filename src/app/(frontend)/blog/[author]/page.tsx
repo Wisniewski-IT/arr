@@ -3,7 +3,7 @@ import React from 'react'
 
 import {
   getAgent,
-  getMediaUrl,
+  getMediaBySourcePath,
   getPostsPage,
   parsePageParam,
 } from '@/lib/blog'
@@ -45,8 +45,8 @@ export default async function AuthorBlog({ params, searchParams }: Props) {
     notFound()
   }
   const current = parsePageParam(page)
-  const [avatarUrl, result] = await Promise.all([
-    getMediaUrl(agent.avatar, draft),
+  const [avatarMedia, result] = await Promise.all([
+    getMediaBySourcePath(agent.avatar, draft, agent.avatarSourceRepo),
     getPostsPage({
       author: agent.slug,
       draft: draft,
@@ -58,7 +58,7 @@ export default async function AuthorBlog({ params, searchParams }: Props) {
   return (
     <AuthorArchiveView
       agent={agent}
-      avatarUrl={avatarUrl}
+      avatarMedia={avatarMedia}
       basePath={`/blog/${agent.slug}`}
       current={result.page ?? current}
       posts={result.docs}

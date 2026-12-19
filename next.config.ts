@@ -3,6 +3,8 @@ import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
+import { DEVICE_SIZES, IMAGE_SIZES } from './src/lib/image-widths'
+
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
@@ -18,11 +20,16 @@ const nextConfig: NextConfig = {
   // when browsing the dev server from those origins.
   allowedDevOrigins: ['[::1]', '127.0.0.1', 'localhost', '192.168.2.135', '192.168.2.80', 'devansible.wit'],
   images: {
+    deviceSizes: DEVICE_SIZES,
+    formats: ['image/avif', 'image/webp'],
+    imageSizes: IMAGE_SIZES,
     localPatterns: [
       {
         pathname: '/api/media/file/**',
       },
     ],
+    minimumCacheTTL: 3600,
+    qualities: [75],
   },
   // /<name>.vcf at the domain root serves the matching media/ upload as
   // a vCard download — resolved in src/app/(frontend)/vcf/[file]

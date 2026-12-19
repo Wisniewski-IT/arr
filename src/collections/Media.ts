@@ -1,21 +1,89 @@
 import type { CollectionConfig } from 'payload'
 
+import { mediaRead } from '../access/media'
 import { authenticated, editorOnly } from '../access/roles'
 
 import { clampPublicFind } from '../hooks/clampPublicFind'
+import { populateImageMetadata } from '../hooks/imageMetadata'
+import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../hooks/mediaVisibility'
+import { protectedMediaFileHandler } from '../lib/protected-media-file'
 
 export const Media: CollectionConfig = {
   slug: 'media',
   access: {
-    read: () => true,
+    read: mediaRead,
     create: authenticated,
     update: authenticated,
     delete: editorOnly,
   },
   hooks: {
+    afterChange: [rebuildMediaVisibilityAfterChange],
+    afterDelete: [rebuildMediaVisibilityAfterDelete],
+    beforeChange: [populateImageMetadata],
     beforeOperation: [clampPublicFind],
   },
   fields: [
+    {
+      name: 'mediaKind',
+      type: 'select',
+      admin: { readOnly: true },
+      defaultValue: 'non-image',
+      index: true,
+      options: [
+        { label: 'Image', value: 'image' },
+        { label: 'Non-image', value: 'non-image' },
+      ],
+    },
+    {
+      name: 'animationState',
+      type: 'select',
+      admin: { readOnly: true },
+      defaultValue: 'unknown',
+      index: true,
+      options: [
+        { label: 'Animated', value: 'animated' },
+        { label: 'Static', value: 'static' },
+        { label: 'Unknown', value: 'unknown' },
+      ],
+    },
+    {
+      name: 'hasAlpha',
+      type: 'checkbox',
+      admin: { readOnly: true },
+    },
+    {
+      name: 'intrinsicWidth',
+      type: 'number',
+      admin: { readOnly: true },
+    },
+    {
+      name: 'intrinsicHeight',
+      type: 'number',
+      admin: { readOnly: true },
+    },
+    {
+      name: 'referenceState',
+      type: 'select',
+      admin: { readOnly: true },
+      defaultValue: 'unreferenced',
+      index: true,
+      options: [
+        { label: 'Unreferenced', value: 'unreferenced' },
+        { label: 'Draft only', value: 'draft-only' },
+        { label: 'Published visible', value: 'published-visible' },
+      ],
+    },
+    {
+      name: 'visibility',
+      type: 'select',
+      admin: { readOnly: true },
+      defaultValue: 'protected',
+      index: true,
+      options: [
+        { label: 'Public', value: 'public' },
+        { label: 'Protected', value: 'protected' },
+      ],
+    },
     {
       name: 'alt',
       type: 'text',
@@ -50,6 +118,7 @@ export const Media: CollectionConfig = {
   // bylines + wit-space cards, `card` for post-card media, `content`
   // for figures/steps in page bodies, `hero` for page/lead heroes.
   upload: {
+    handlers: [protectedMediaFileHandler],
     imageSizes: [
       { name: 'logo', width: 256, withoutEnlargement: true },
       { name: 'avatar', height: 128, position: 'centre', width: 128 },

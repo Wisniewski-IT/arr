@@ -1,19 +1,25 @@
 import React from 'react'
 
 import type { Media } from '@/payload-types'
-import { mediaUrl } from '@/lib/media'
+import { fluidImageDescriptor, type FluidImageContext } from '@/lib/media'
 
 import { Img } from '../atoms/image'
 
 // figure/img/figcaption — used by the lexical upload converter.
-export const Figure = ({ media }: { media: Media }) => {
-  const src = mediaUrl(media, 'content', 960)
-  if (!src) {
+export const Figure = ({
+  context = 'body-figure',
+  media,
+}: {
+  context?: FluidImageContext
+  media: Media
+}) => {
+  const image = fluidImageDescriptor(media, context)
+  if (!image) {
     return null
   }
   return (
     <figure>
-      <Img alt={media.alt} src={src} />
+      <Img alt={media.alt} {...image} />
       {media.caption ? <figcaption>{media.caption}</figcaption> : null}
     </figure>
   )

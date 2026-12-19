@@ -170,6 +170,13 @@ export interface User {
  */
 export interface Media {
   id: number;
+  mediaKind?: ('image' | 'non-image') | null;
+  animationState?: ('animated' | 'static' | 'unknown') | null;
+  hasAlpha?: boolean | null;
+  intrinsicWidth?: number | null;
+  intrinsicHeight?: number | null;
+  referenceState?: ('unreferenced' | 'draft-only' | 'published-visible') | null;
+  visibility?: ('public' | 'protected') | null;
   alt: string;
   caption?: string | null;
   sourceHash?: string | null;
@@ -643,6 +650,13 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  mediaKind?: T;
+  animationState?: T;
+  hasAlpha?: T;
+  intrinsicWidth?: T;
+  intrinsicHeight?: T;
+  referenceState?: T;
+  visibility?: T;
   alt?: T;
   caption?: T;
   sourceHash?: T;

@@ -9,6 +9,7 @@ import { pagesEditor } from '../editor'
 import { clampPublicFind } from '../hooks/clampPublicFind'
 import { enforceEditorPublish } from '../hooks/enforceEditorPublish'
 import { markdownToContent } from '../hooks/markdownToContent'
+import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../hooks/mediaVisibility'
 import {
   resubmitSitemapAfterChange,
   resubmitSitemapAfterDelete,
@@ -40,8 +41,8 @@ export const Posts: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [resubmitSitemapAfterChange, invalidateDerivedAfterChange(postsDerivedTags, 'posts')],
-    afterDelete: [resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(postsDerivedTags, 'posts')],
+    afterChange: [rebuildMediaVisibilityAfterChange, resubmitSitemapAfterChange, invalidateDerivedAfterChange(postsDerivedTags, 'posts')],
+    afterDelete: [rebuildMediaVisibilityAfterDelete, resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(postsDerivedTags, 'posts')],
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToContent],
     beforeChange: [enforceEditorPublish],

@@ -2,7 +2,7 @@ import React from 'react'
 
 import type { Media, Page } from '@/payload-types'
 import { cx } from '@/lib/cx'
-import { mediaUrl } from '@/lib/media'
+import { fluidImageDescriptor } from '@/lib/media'
 
 import { Img } from '../atoms/image'
 import { Heading, Lead } from '../atoms/text'
@@ -20,12 +20,12 @@ export const PageHero = ({
   media?: Media | null
   page: Page
 }) => {
-  const src = mediaUrl(media, 'hero', 1920)
+  const image = fluidImageDescriptor(media, 'page-hero')
   return (
-    <header className={cx('page-hero', src && 'page-hero--media')}>
-      {src ? (
+    <header className={cx('page-hero', image && 'page-hero--media')}>
+      {image ? (
         <div className="page-hero-media">
-          <Img alt={media?.alt ?? ''} loading="eager" src={src} />
+          <Img alt={media?.alt ?? ''} {...image} />
         </div>
       ) : null}
       <div className="page-hero-message">

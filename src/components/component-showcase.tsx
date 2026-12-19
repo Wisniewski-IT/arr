@@ -737,8 +737,8 @@ const renderShowcaseMolecules = (media?: Media | null) => (
         actions={
           <ButtonGroup items={[{ label: 'Profil', variant: 'secondary' }]} />
         }
+        media={media}
         mediaAlt="Logo"
-        mediaSrc={media.url}
         title="Media Object"
       >
         <p>Bild links, Titel und Text rechts, optionale Aktionen.</p>

@@ -14,6 +14,9 @@ import * as migration_20261110_121500_add_theme_consent from './20261110_121500_
 import * as migration_20261124_203038_add_theme_meta_lang_noindex from './20261124_203038_add_theme_meta_lang_noindex';
 import * as migration_20261126_212949_add_jobs from './20261126_212949_add_jobs';
 import * as migration_20261207_120000_fix_formatted_link_attributes from './20261207_120000_fix_formatted_link_attributes';
+import * as migration_20261219_110710_add_media_image_metadata from './20261219_110710_add_media_image_metadata';
+import * as migration_20261219_111209_add_media_visibility_projection from './20261219_111209_add_media_visibility_projection';
+import * as migration_20261219_111623_add_media_kind from './20261219_111623_add_media_kind';
 
 export const migrations = [
   {
@@ -89,11 +92,26 @@ export const migrations = [
   {
     up: migration_20261126_212949_add_jobs.up,
     down: migration_20261126_212949_add_jobs.down,
-    name: '20261126_212949_add_jobs'
+    name: '20261126_212949_add_jobs',
   },
   {
     up: migration_20261207_120000_fix_formatted_link_attributes.up,
     down: migration_20261207_120000_fix_formatted_link_attributes.down,
-    name: '20261207_120000_fix_formatted_link_attributes'
+    name: '20261207_120000_fix_formatted_link_attributes',
+  },
+  {
+    up: migration_20261219_110710_add_media_image_metadata.up,
+    down: migration_20261219_110710_add_media_image_metadata.down,
+    name: '20261219_110710_add_media_image_metadata',
+  },
+  {
+    up: migration_20261219_111209_add_media_visibility_projection.up,
+    down: migration_20261219_111209_add_media_visibility_projection.down,
+    name: '20261219_111209_add_media_visibility_projection',
+  },
+  {
+    up: migration_20261219_111623_add_media_kind.up,
+    down: migration_20261219_111623_add_media_kind.down,
+    name: '20261219_111623_add_media_kind'
   },
 ];

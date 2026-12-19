@@ -7,6 +7,7 @@ import {
 } from '../access/roles'
 import { clampPublicFind } from '../hooks/clampPublicFind'
 import { enforceEditorPublish } from '../hooks/enforceEditorPublish'
+import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../hooks/mediaVisibility'
 
 // Non-page site structure data (navigation, footer, header, …) pushed by the
 // sync tool from <site>/+structure/*.yml. `name` is the file stem and `data`
@@ -26,6 +27,8 @@ export const Structures: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
+    afterChange: [rebuildMediaVisibilityAfterChange],
+    afterDelete: [rebuildMediaVisibilityAfterDelete],
     beforeOperation: [clampPublicFind],
     beforeChange: [enforceEditorPublish],
   },
