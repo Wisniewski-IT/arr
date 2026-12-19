@@ -8,8 +8,17 @@ import sharp from 'sharp'
 import type { Media } from '@/payload-types'
 import config from '@/payload.config'
 
+import { mediaVersionFingerprint, readAnimatedDerivative, writeAnimatedDerivatives } from '@/lib/animated-derivatives'
 import { expectedDerivativeType, negotiatedImageFormat } from '@/lib/image-derivative'
-import { OPTIMIZER_WIDTHS } from '@/lib/image-widths'
+import { validateImageDerivative } from '@/lib/image-derivative-validation'
+import { FLUID_WIDTHS, OPTIMIZER_WIDTHS } from '@/lib/image-widths'
+import { readLogoDerivative, writeLogoDerivatives } from '@/lib/logo-derivatives'
+import {
+  readStaticDerivative,
+  selectStaticDerivativeFormat,
+  writeStaticDerivativesForWidth,
+} from '@/lib/static-derivatives'
+import { logoCandidateWidths } from '@/lib/logo-widths'
 import { getPayload } from '@/lib/payload'
 import { isEditor } from '@/lib/review'
 
@@ -30,42 +39,10 @@ const errorResponse = (status: number, message: string) =>
     },
   )
 
-const validateDerivative = async ({
-  alphaSource,
-  buffer,
-  contentType,
-  expectedType,
-  intrinsicHeight,
-  intrinsicWidth,
-  width,
-}: {
-  alphaSource?: boolean | null
-  buffer: Buffer
-  contentType: string
-  expectedType: string
-  intrinsicHeight?: null | number
-  intrinsicWidth?: null | number
-  width: number
-}) => {
-  if (!expectedType || contentType !== expectedType) return false
-  try {
-    const metadata = await sharp(buffer).metadata()
-    if (metadata.width !== width || !metadata.height) return false
-    if (intrinsicWidth && intrinsicHeight) {
-      const expectedHeight = Math.round((width * intrinsicHeight) / intrinsicWidth)
-      if (Math.abs(metadata.height - expectedHeight) > 1) return false
-    }
-    if (
-      alphaSource === true &&
-      ['image/avif', 'image/png', 'image/webp'].includes(contentType) &&
-      metadata.hasAlpha === false
-    ) {
-      return false
-    }
-    return true
-  } catch {
-    return false
-  }
+const validateDerivative = validateImageDerivative
+
+const logDerivativeError = (scope: string, error: unknown, details: Record<string, unknown> = {}) => {
+  console.error(`Image derivative ${scope}`, details, error)
 }
 
 const derivativeResponse = ({
@@ -91,6 +68,164 @@ const derivativeResponse = ({
   return new Response(new Uint8Array(buffer), { headers, status: 200 })
 }
 
+const mediaFilePath = (filename: string) => {
+  const root = path.resolve('media')
+  const filePath = path.resolve(root, filename)
+  if (!filePath.startsWith(root + path.sep)) return undefined
+  return filePath
+}
+
+
+const optimizerSourceUrl = (media: Media) => {
+  if (!media.url) return ''
+  const url = new URL(media.url, 'http://arr.local')
+  url.searchParams.set('v', media.sourceHash ?? `${media.id}:${media.updatedAt}`)
+  return `${url.pathname}${url.search}`
+}
+
+const alphaSafePngDerivative = async ({
+  media,
+  width,
+}: {
+  media: Media
+  width: number
+}) => {
+  if (!media.filename) return errorResponse(404, 'Media file is unavailable')
+  const filePath = mediaFilePath(media.filename)
+  if (!filePath) return errorResponse(400, 'Invalid media filename')
+  const input = await fs.readFile(filePath)
+  const result = await sharp(input)
+    .rotate()
+    .resize({ fit: 'inside', width, withoutEnlargement: true })
+    .png()
+    .toBuffer({ resolveWithObject: true })
+  const valid = await validateDerivative({
+    alphaSource: media.hasAlpha,
+    buffer: result.data,
+    contentType: 'image/png',
+    expectedType: 'image/png',
+    intrinsicHeight: media.intrinsicHeight ?? media.height,
+    intrinsicWidth: media.intrinsicWidth ?? media.width,
+    width,
+  })
+  if (!valid) return errorResponse(502, 'Image derivative did not match its promised representation')
+  return derivativeResponse({
+    buffer: result.data,
+    contentType: 'image/png',
+    etag: `${media.sourceHash ?? `${media.id}:${media.updatedAt}`}:${width}:png`,
+    publishedVisible: media.visibility === 'public',
+  })
+}
+
+const needsAlphaSafePngFallback = (accept: null | string, media: Media) =>
+  media.hasAlpha !== false && !negotiatedImageFormat(accept)
+
+const acceptsWebp = (accept: null | string) =>
+  !accept ||
+  accept.includes('image/webp') ||
+  accept.includes('image/*') ||
+  accept.includes('*/*')
+
+const animatedDerivative = async ({
+  accept,
+  media,
+  width,
+}: {
+  accept: null | string
+  media: Media
+  width: number
+}) => {
+  if (!acceptsWebp(accept)) {
+    return errorResponse(422, 'No animation-preserving derivative format is acceptable to this client')
+  }
+  let buffer = await readAnimatedDerivative(media, width).catch(() => undefined)
+  if (!buffer) {
+    await writeAnimatedDerivatives(media)
+    buffer = await readAnimatedDerivative(media, width).catch(() => undefined)
+  }
+  if (!buffer) {
+    return errorResponse(502, 'Animated image derivative did not preserve its promised frame sequence')
+  }
+  const valid = await validateDerivative({
+    alphaSource: media.hasAlpha,
+    buffer,
+    contentType: 'image/webp',
+    expectedType: 'image/webp',
+    intrinsicHeight: media.intrinsicHeight ?? media.height,
+    intrinsicWidth: media.intrinsicWidth ?? media.width,
+    width,
+  })
+  if (!valid) return errorResponse(502, 'Image derivative did not match its promised representation')
+  return derivativeResponse({
+    buffer,
+    contentType: 'image/webp',
+    etag: `${media.sourceHash ?? `${media.id}:${media.updatedAt}`}:${width}:animated-webp`,
+    publishedVisible: media.visibility === 'public',
+  })
+}
+
+const logoDerivative = async ({
+  accept,
+  media,
+  width,
+}: {
+  accept: null | string
+  media: Media
+  width: number
+}) => {
+  if (!acceptsWebp(accept)) {
+    return errorResponse(422, 'No alpha-capable logo derivative format is acceptable to this client')
+  }
+  let buffer = await readLogoDerivative(media, width)
+  if (!buffer) {
+    await writeLogoDerivatives(media)
+    buffer = await readLogoDerivative(media, width)
+  }
+  if (!buffer) {
+    return errorResponse(502, 'Logo image derivative could not be produced truthfully')
+  }
+  const valid = await validateDerivative({
+    alphaSource: media.hasAlpha,
+    buffer,
+    contentType: 'image/webp',
+    expectedType: 'image/webp',
+    intrinsicHeight: media.intrinsicHeight ?? media.height,
+    intrinsicWidth: media.intrinsicWidth ?? media.width,
+    width,
+  })
+  if (!valid) return errorResponse(502, 'Image derivative did not match its promised representation')
+  return derivativeResponse({
+    buffer,
+    contentType: 'image/webp',
+    etag: `${media.sourceHash ?? `${media.id}:${media.updatedAt}`}:${width}:logo-webp`,
+    publishedVisible: media.visibility === 'public',
+  })
+}
+
+const pregeneratedStaticDerivative = async ({
+  accept,
+  media,
+  width,
+}: {
+  accept: null | string
+  media: Media
+  width: number
+}) => {
+  const format = selectStaticDerivativeFormat(media, accept)
+  let derivative = await readStaticDerivative(media, width, format)
+  if (!derivative) {
+    await writeStaticDerivativesForWidth(media, width)
+    derivative = await readStaticDerivative(media, width, format)
+  }
+  if (!derivative) return undefined
+  return derivativeResponse({
+    buffer: derivative.buffer,
+    contentType: derivative.contentType,
+    etag: `${mediaVersionFingerprint(media)}:${width}:static-${format}`,
+    publishedVisible: media.visibility === 'public',
+  })
+}
+
 const publicOptimizerDerivative = async ({
   accept,
   media,
@@ -103,8 +238,11 @@ const publicOptimizerDerivative = async ({
   width: number
 }) => {
   if (!media.url) return errorResponse(404, 'Media file is unavailable')
+  if (needsAlphaSafePngFallback(accept, media)) {
+    return alphaSafePngDerivative({ media, width })
+  }
   const optimizerUrl = new URL('/_next/image', request.url)
-  optimizerUrl.searchParams.set('url', media.url)
+  optimizerUrl.searchParams.set('url', optimizerSourceUrl(media))
   optimizerUrl.searchParams.set('w', String(width))
   optimizerUrl.searchParams.set('q', '75')
 
@@ -116,6 +254,10 @@ const publicOptimizerDerivative = async ({
     },
   })
   if (!upstream.ok) {
+    logDerivativeError('upstream failed', new Error(`optimizer status ${upstream.status}`), {
+      mediaId: media.id,
+      width,
+    })
     return errorResponse(upstream.status, 'Image derivative could not be produced')
   }
   const buffer = Buffer.from(await upstream.arrayBuffer())
@@ -129,7 +271,17 @@ const publicOptimizerDerivative = async ({
     intrinsicWidth: media.intrinsicWidth ?? media.width,
     width,
   })
-  if (!valid) return errorResponse(502, 'Image derivative did not match its promised representation')
+  if (!valid) {
+    logDerivativeError('validation failed', new Error('public optimizer derivative mismatch'), {
+      contentType,
+      expectedType: expectedDerivativeType(media.mimeType, accept),
+      intrinsicHeight: media.intrinsicHeight ?? media.height,
+      intrinsicWidth: media.intrinsicWidth ?? media.width,
+      mediaId: media.id,
+      width,
+    })
+    return errorResponse(502, 'Image derivative did not match its promised representation')
+  }
   return derivativeResponse({
     buffer,
     contentType,
@@ -148,11 +300,11 @@ const protectedOptimizerDerivative = async ({
   width: number
 }) => {
   if (!media.filename) return errorResponse(404, 'Media file is unavailable')
-  const root = path.resolve('media')
-  const filePath = path.resolve(root, media.filename)
-  if (!filePath.startsWith(root + path.sep)) {
-    return errorResponse(400, 'Invalid media filename')
+  if (needsAlphaSafePngFallback(accept, media)) {
+    return alphaSafePngDerivative({ media, width })
   }
+  const filePath = mediaFilePath(media.filename)
+  if (!filePath) return errorResponse(400, 'Invalid media filename')
   const input = await fs.readFile(filePath)
   const result = await imageOptimizerTransform(
     {
@@ -194,7 +346,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const id = Number(searchParams.get('id'))
   const width = Number(searchParams.get('w'))
-  if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(width) || !OPTIMIZER_WIDTHS.includes(width)) {
+  if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(width) || width <= 0) {
     return errorResponse(400, 'Invalid image derivative parameters')
   }
 
@@ -220,9 +372,32 @@ export async function GET(request: Request) {
     return errorResponse(403, 'Image media is not publicly visible')
   }
 
+  const accept = request.headers.get('accept')
   const animationState = media.animationState ?? (media.mimeType === 'image/jpeg' ? 'static' : 'unknown')
+  if (!OPTIMIZER_WIDTHS.includes(width)) {
+    if (
+      ['animated', 'static'].includes(animationState) &&
+      logoCandidateWidths(media).includes(width)
+    ) {
+      try {
+        return await logoDerivative({ accept, media, width })
+      } catch (error) {
+        logDerivativeError('logo derivative failed', error, { mediaId: media.id, width })
+        return errorResponse(502, 'Logo image derivative could not be produced truthfully')
+      }
+    }
+    return errorResponse(400, 'Image derivative width is not in the documented allowlist')
+  }
+  if (animationState === 'animated') {
+    try {
+      return await animatedDerivative({ accept, media, width })
+    } catch (error) {
+      logDerivativeError('animated derivative failed', error, { mediaId: media.id, width })
+      return errorResponse(502, 'Animated image derivative could not be produced truthfully')
+    }
+  }
   if (animationState !== 'static') {
-    return errorResponse(422, 'Animated or unknown-image-state media cannot use runtime derivatives')
+    return errorResponse(422, 'Unknown-image-state media cannot use runtime derivatives')
   }
   const intrinsicWidth = media.intrinsicWidth ?? media.width
   const intrinsicHeight = media.intrinsicHeight ?? media.height
@@ -230,20 +405,19 @@ export async function GET(request: Request) {
     return errorResponse(400, 'Image derivative width exceeds the source representation')
   }
 
-  const accept = request.headers.get('accept')
-  if (
-    (media.mimeType === 'image/avif' || media.mimeType === 'image/webp') &&
-    media.hasAlpha !== false &&
-    !negotiatedImageFormat(accept)
-  ) {
-    return errorResponse(422, 'Alpha-preserving fallback is unavailable for this client')
-  }
-
   try {
+    if ((FLUID_WIDTHS as readonly number[]).includes(width)) {
+      const pregenerated = await pregeneratedStaticDerivative({ accept, media, width })
+      if (!pregenerated) {
+        return errorResponse(502, 'Pre-generated image derivative did not match its promised representation')
+      }
+      return pregenerated
+    }
     return publishedVisible
       ? await publicOptimizerDerivative({ accept, media, request, width })
       : await protectedOptimizerDerivative({ accept, media, width })
-  } catch {
+  } catch (error) {
+    logDerivativeError('failed', error, { mediaId: media.id, publishedVisible, width })
     return errorResponse(502, 'Image derivative could not be produced')
   }
 }

@@ -18,6 +18,7 @@ import {
   jobsDerivedTags,
 } from '../../../hooks/invalidateDerived'
 
+import { validateImageRelationship } from '../../../lib/image-input'
 import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../../../hooks/mediaVisibility'
 
 import { markdownToSections } from '../hooks/markdownSections'
@@ -193,7 +194,12 @@ export const Jobs: CollectionConfig = {
       fields: [
         { name: 'name', type: 'text' },
         { name: 'url', type: 'text' },
-        { name: 'logo', type: 'upload', relationTo: 'media' },
+        {
+          name: 'logo',
+          type: 'upload',
+          relationTo: 'media',
+          validate: validateImageRelationship({ label: 'Organization logo' }),
+        },
       ],
     },
     {

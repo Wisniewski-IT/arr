@@ -7,6 +7,7 @@ import type { Media } from '@/payload-types'
 
 import { inspectRasterImage, isRasterImageType } from './image-metadata'
 import { isImageMedia } from './media-visibility'
+import { findPayloadDocsInBatches } from './payload-batch'
 
 const extensionMimeType = (filename?: null | string) => {
   switch (path.extname(filename ?? '').toLowerCase()) {
@@ -27,15 +28,14 @@ const extensionMimeType = (filename?: null | string) => {
 }
 
 export async function backfillImageMetadata(payload: Payload) {
-  const result = await payload.find({
+  const docs = await findPayloadDocsInBatches<Media>(payload, {
     collection: 'media',
     depth: 0,
     overrideAccess: true,
-    pagination: false,
   })
   let scanned = 0
   let updated = 0
-  for (const media of result.docs as Media[]) {
+  for (const media of docs) {
     if (!isImageMedia(media) || !media.filename) continue
     const mimeType = media.mimeType ?? extensionMimeType(media.filename)
     if (!mimeType || !isRasterImageType(mimeType)) continue

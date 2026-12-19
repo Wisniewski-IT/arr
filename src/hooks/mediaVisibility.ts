@@ -3,15 +3,13 @@ import type {
   CollectionAfterDeleteHook,
   GlobalAfterChangeHook,
 } from 'payload'
+import type { PayloadRequest } from 'payload'
 
 import { rebuildMediaVisibilityProjection } from '../lib/media-visibility'
 
-const rebuild = async (req: {
-  context?: Record<string, unknown>
-  payload: Parameters<typeof rebuildMediaVisibilityProjection>[0]
-}) => {
+const rebuild = async (req: PayloadRequest) => {
   if (req.context?.mediaVisibilityProjection) return
-  await rebuildMediaVisibilityProjection(req.payload)
+  await rebuildMediaVisibilityProjection(req.payload, req)
 }
 
 export const rebuildMediaVisibilityAfterChange: CollectionAfterChangeHook = async ({
@@ -31,9 +29,9 @@ export const rebuildMediaVisibilityAfterDelete: CollectionAfterDeleteHook = asyn
 }
 
 export const rebuildMediaVisibilityAfterGlobalChange: GlobalAfterChangeHook = async ({
-  global,
+  doc,
   req,
 }) => {
   await rebuild(req)
-  return global
+  return doc
 }

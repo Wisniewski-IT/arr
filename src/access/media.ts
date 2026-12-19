@@ -1,7 +1,7 @@
 import type { Access, Where } from 'payload'
 
 export const mediaRead: Access = ({ isReadingStaticFile, req }) => {
-  if (!isReadingStaticFile || req.user) return true
+  if (!isReadingStaticFile || req.user?.role === 'editor') return true
   const constraint: Where = {
     or: [
       { visibility: { equals: 'public' } },

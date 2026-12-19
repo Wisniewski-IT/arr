@@ -1,7 +1,9 @@
 import { APIError, type GlobalConfig } from 'payload'
 
 import { editorOrBot } from '../access/roles'
+import { generateLogoDerivativesAfterThemeChange } from '../hooks/logoDerivatives'
 import { rebuildMediaVisibilityAfterGlobalChange } from '../hooks/mediaVisibility'
+import { validateImageRelationship } from '../lib/image-input'
 
 // CSS never legitimately contains a closing tag; rejecting `</` here blocks
 // the </style><script> breakout on the public render path.
@@ -21,7 +23,7 @@ export const Theme: GlobalConfig = {
     update: editorOrBot,
   },
   hooks: {
-    afterChange: [rebuildMediaVisibilityAfterGlobalChange],
+    afterChange: [generateLogoDerivativesAfterThemeChange, rebuildMediaVisibilityAfterGlobalChange],
     beforeValidate: [
       ({ data }) => {
         rejectMarkup(data?.cssLight, 'cssLight')
@@ -36,12 +38,14 @@ export const Theme: GlobalConfig = {
       name: 'logo',
       type: 'upload',
       relationTo: 'media',
+      validate: validateImageRelationship({ label: 'Site logo' }),
     },
     {
       // browser tab icon; rendered as <link rel="icon"> when set
       name: 'favicon',
       type: 'upload',
       relationTo: 'media',
+      validate: validateImageRelationship({ allowIco: true, label: 'Favicon' }),
     },
     {
       // analytics ids pushed from site.yml `tracking:` — the frontend

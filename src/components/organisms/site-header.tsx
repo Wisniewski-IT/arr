@@ -1,11 +1,8 @@
 import React from 'react'
 
 import type { Media } from '@/payload-types'
-import { mediaUrl } from '@/lib/media'
-
 import { Icon } from '../atoms/icon'
-import { Img } from '../atoms/image'
-import { SiteLogo } from '../atoms/site-logo'
+import { SiteLogo, SiteLogoImage } from '../atoms/site-logo'
 import { ThemeToggle } from '../atoms/theme-toggle'
 import { NavList, type NavItem } from '../molecules/nav-item'
 
@@ -28,13 +25,10 @@ export const SiteHeader = ({
   // item and align the first band cell to its left edge and width.
   const spacerBrand = (
     <span className="site-name">
-      {logo && typeof logo === 'object' && mediaUrl(logo, 'logo', 256) ? (
-        <Img
-          alt=""
-          className="site-logo"
-          loading="eager"
-          src={mediaUrl(logo, 'logo', 256)}
-        />
+      {logo && typeof logo === 'object' ? (
+        <span aria-hidden="true">
+          <SiteLogoImage logo={logo} siteName={siteName} />
+        </span>
       ) : (
         siteName
       )}

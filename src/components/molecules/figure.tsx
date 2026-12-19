@@ -8,12 +8,14 @@ import { Img } from '../atoms/image'
 // figure/img/figcaption — used by the lexical upload converter.
 export const Figure = ({
   context = 'body-figure',
+  displayWidth,
   media,
 }: {
   context?: FluidImageContext
+  displayWidth?: number
   media: Media
 }) => {
-  const image = fluidImageDescriptor(media, context)
+  const image = fluidImageDescriptor(media, context, { displayWidth })
   if (!image) {
     return null
   }

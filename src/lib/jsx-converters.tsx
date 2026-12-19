@@ -115,7 +115,13 @@ const upload = (context: FluidImageContext = 'body-figure') => {
     if (!media || typeof media !== 'object') {
       return null
     }
-    return <Figure context={context} media={media} />
+    const fields = (node as SerializedUploadNode & {
+      fields?: { layoutWidth?: unknown }
+    }).fields
+    const displayWidth = typeof fields?.layoutWidth === 'number' && fields.layoutWidth > 0
+      ? fields.layoutWidth
+      : undefined
+    return <Figure context={context} displayWidth={displayWidth} media={media} />
   }
   return UploadNode
 }
@@ -183,7 +189,7 @@ const WitSpaceScene = async ({
           face: row.face === 'near' || row.face === 'far' ? row.face : undefined,
           href: `/blog/${agent.slug}`,
           name: agent.name,
-          picture: pictureMedia?.sizes?.avatar?.url ?? pictureMedia?.url ?? undefined,
+          picture: pictureMedia?.url ?? undefined,
           pictureImage: fixedImageDescriptor(pictureMedia, 'witspace-picture'),
           role: agent.role,
           vert: row.vert,

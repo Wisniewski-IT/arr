@@ -9,6 +9,7 @@ import { pagesEditor } from '../editor'
 import { clampPublicFind } from '../hooks/clampPublicFind'
 import { enforceEditorPublish } from '../hooks/enforceEditorPublish'
 import { markdownToContent } from '../hooks/markdownToContent'
+import { validateImageRelationship } from '../lib/image-input'
 import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../hooks/mediaVisibility'
 import {
   resubmitSitemapAfterChange,
@@ -135,6 +136,7 @@ export const Posts: CollectionConfig = {
       name: 'cover',
       type: 'upload',
       relationTo: 'media',
+      validate: validateImageRelationship({ label: 'Post cover' }),
     },
     {
       // render template name resolved by the frontend registry; empty = default

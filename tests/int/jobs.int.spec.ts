@@ -228,7 +228,7 @@ describe('jobs', () => {
   it('emits canonical absolute original logo URLs in JSON-LD', () => {
     const ld = jobToJsonLd(
       {
-        ...minimalJob('jsonld-logo'),
+        datePosted: '2026-11-20',
         hiringOrganization: {
           logo: { url: '/api/media/file/logo.png' },
           name: 'WIT',

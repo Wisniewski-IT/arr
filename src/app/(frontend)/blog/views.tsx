@@ -8,6 +8,7 @@ import {
   pickFeaturedPost,
 } from '@/lib/blog'
 import { stripMarkdownAttributes } from '@/lib/markdownAttributes'
+import { resolveSlideMediaMarkdown } from '@/lib/slide-media'
 import { RichContent } from '@/lib/jsx-converters'
 
 import { asSlideOptions } from '@/lib/slides'
@@ -144,7 +145,7 @@ export const AuthorArchiveView = ({
   </article>
 )
 
-export const PostArticle = ({
+export const PostArticle = async ({
   agent,
   avatarMedia,
   avatarUrl,
@@ -196,7 +197,10 @@ export const PostArticle = ({
       </header>
       {doc.template === 'slide' ? (
         <SlideDeck
-          markdown={stripMarkdownAttributes(doc.markdownRaw ?? '')}
+          markdown={await resolveSlideMediaMarkdown(
+            stripMarkdownAttributes(doc.markdownRaw ?? ''),
+            { slideWidth: Number(asSlideOptions(doc.slideOptions)?.width) || 960 },
+          )}
           options={asSlideOptions(doc.slideOptions)}
         />
       ) : (

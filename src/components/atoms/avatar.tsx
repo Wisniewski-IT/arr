@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { cx } from '@/lib/cx'
-import { fixedImageDescriptor, optimizeMediaUrl } from '@/lib/media'
+import { fixedImageDescriptor } from '@/lib/media'
 import type { Media } from '@/payload-types'
 
 import { Img } from './image'
@@ -38,7 +38,7 @@ export const Avatar = ({
       ) : src ? (
         <Img
           alt={name}
-          src={optimizeMediaUrl(src, size === 'lg' ? 128 : 64)}
+          src={src}
         />
       ) : (
         initials

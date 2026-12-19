@@ -88,6 +88,7 @@ export const SlideDeck = ({
           toggleOverview(): void
         }
       | undefined
+    let cleanupMeasureImageSizes: (() => void) | undefined
     const config = JSON.parse(optionsKey) as SlideOptions
     // slideOptions width/height accept absolute px or viewport-relative
     // units (vmin/vmax/vh/vw) — reveal needs numbers, so convert here
@@ -160,8 +161,34 @@ export const SlideDeck = ({
           }
         }
         deckRef.current = api
+
+        // reveal scales the whole deck after layout, so the correct `sizes`
+        // value is the measured post-scale CSS width of each image rather
+        // than a static viewport expression. The server markup carries an
+        // initial approximation for progressive enhancement; once reveal has
+        // laid out the deck we replace it and keep it current across resize,
+        // fullscreen and reveal layout changes.
+        const measureImageSizes = () => {
+          for (const image of Array.from(revealEl.querySelectorAll('img'))) {
+            const measured = image.getBoundingClientRect().width
+            if (measured > 0) {
+              image.sizes = `${Math.max(1, Math.ceil(measured))}px`
+            }
+          }
+        }
+        const scheduleMeasureImageSizes = () => {
+          requestAnimationFrame(measureImageSizes)
+        }
+        measureImageSizes()
+        window.addEventListener('resize', scheduleMeasureImageSizes)
+        document.addEventListener('fullscreenchange', scheduleMeasureImageSizes)
+        api.on('resize', scheduleMeasureImageSizes)
         api.on('overviewshown', () => setOverview(true))
         api.on('overviewhidden', () => setOverview(false))
+        cleanupMeasureImageSizes = () => {
+          window.removeEventListener('resize', scheduleMeasureImageSizes)
+          document.removeEventListener('fullscreenchange', scheduleMeasureImageSizes)
+        }
       } catch (error) {
         console.error('SlideDeck failed to initialize', error)
       } finally {
@@ -174,6 +201,7 @@ export const SlideDeck = ({
     void boot()
     return () => {
       cancelled = true
+      cleanupMeasureImageSizes?.()
       deck?.destroy()
     }
   }, [markdown, optionsKey, height, width])

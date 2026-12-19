@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { fluidImageDescriptor } from '@/lib/media'
 import type { Media } from '@/payload-types'
 import type { TableOfContentsItem } from '@/components/molecules'
 
@@ -609,7 +610,7 @@ const renderShowcaseAtoms = (media?: Media | null) => (
     <Heading level={3}>Image</Heading>
     {media?.url ? (
       <Paragraph>
-        <Img alt={media.alt} src={media.url} style={{ maxWidth: '12rem' }} />
+        <Img alt={media.alt} style={{ maxWidth: '12rem' }} {...fluidImageDescriptor(media, 'showcase-image')} />
       </Paragraph>
     ) : (
       <Paragraph>No media fixture (push a theme logo first).</Paragraph>
@@ -900,8 +901,8 @@ const renderShowcaseOrganisms = (media?: Media | null) => (
         {
           badge: 'Neu',
           description: 'Karte mit Badge und Media-Header.',
+          media,
           mediaAlt: 'Logo',
-          mediaSrc: media?.url ?? undefined,
           title: 'Karte vier',
         },
       ]}

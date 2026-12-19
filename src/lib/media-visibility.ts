@@ -1,6 +1,8 @@
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import type { Media } from '@/payload-types'
+
+import { findPayloadDocsInBatches } from './payload-batch'
 
 export type ReferenceVisibility = 'draft' | 'published'
 
@@ -59,7 +61,7 @@ export const addMediaReference = (
 
 const IMAGE_FILE_PATTERN = /\.(avif|gif|ico|jpe?g|png|svg|webp)$/i
 const MEDIA_URL_PATTERN = /\/api\/media\/file\/([^\s"'<>?#)]+)/g
-const SLIDE_MEDIA_PATTERN = /!\[media:(\d+)\]\(\)/g
+const SLIDE_MEDIA_PATTERN = /media:([0-9]+)/g
 
 export const isImageMedia = (media: {
   filename?: null | string
@@ -188,24 +190,25 @@ const scanVersionedCollection = async (
   collection: 'jobs' | 'pages' | 'posts' | 'structures',
   scanDocument: (doc: Record<string, unknown>, scan: MediaReferenceScan, visibility: ReferenceVisibility) => void,
   scan: MediaReferenceScan,
+  req?: PayloadRequest,
 ) => {
-  const published = await payload.find({
+  const published = await findPayloadDocsInBatches<Record<string, unknown>>(payload, {
     collection,
     depth: 0,
     overrideAccess: true,
-    pagination: false,
+    req,
     where: { _status: { equals: 'published' } },
   })
-  for (const doc of published.docs) scanDocument(doc as unknown as Record<string, unknown>, scan, 'published')
+  for (const doc of published) scanDocument(doc, scan, 'published')
 
-  const latest = await payload.find({
+  const latest = await findPayloadDocsInBatches<Record<string, unknown>>(payload, {
     collection,
     depth: 0,
     draft: true,
     overrideAccess: true,
-    pagination: false,
+    req,
   })
-  for (const doc of latest.docs) {
+  for (const doc of latest) {
     if ((doc as { _status?: unknown })._status !== 'published') {
       scanDocument(doc as unknown as Record<string, unknown>, scan, 'draft')
     }
@@ -218,22 +221,23 @@ const mergeFlags = (target: ReferenceFlags, source?: ReferenceFlags) => {
   target.published ||= source.published
 }
 
-export async function scanMediaReferences(payload: Payload): Promise<MediaReferenceScan> {
+export async function scanMediaReferences(payload: Payload, req?: PayloadRequest): Promise<MediaReferenceScan> {
   const scan = createMediaReferenceScan()
 
-  await scanVersionedCollection(payload, 'pages', scanPageOrPost, scan)
+  await scanVersionedCollection(payload, 'pages', scanPageOrPost, scan, req)
   await scanVersionedCollection(payload, 'posts', (doc, target, visibility) => {
     addMediaReference(target, doc.cover, visibility)
     scanPageOrPost(doc, target, visibility)
-  }, scan)
-  await scanVersionedCollection(payload, 'jobs', scanJob, scan)
-  await scanVersionedCollection(payload, 'structures', scanStructure, scan)
+  }, scan, req)
+  await scanVersionedCollection(payload, 'jobs', scanJob, scan, req)
+  await scanVersionedCollection(payload, 'structures', scanStructure, scan, req)
 
   try {
     const theme = await payload.findGlobal({
       slug: 'theme',
       depth: 0,
       overrideAccess: true,
+      req,
     })
     addMediaReference(scan, theme.logo, 'published')
     addMediaReference(scan, theme.favicon, 'published')
@@ -252,18 +256,18 @@ const sourcePathMatches = (
   return media.sourceRepo === reference.sourceRepo
 }
 
-export async function rebuildMediaVisibilityProjection(payload: Payload) {
-  const scan = await scanMediaReferences(payload)
-  const mediaResult = await payload.find({
+export async function rebuildMediaVisibilityProjection(payload: Payload, req?: PayloadRequest) {
+  const scan = await scanMediaReferences(payload, req)
+  const mediaDocs = await findPayloadDocsInBatches<Media>(payload, {
     collection: 'media',
     depth: 0,
     overrideAccess: true,
-    pagination: false,
+    req,
   })
 
   let scannedImages = 0
   let updated = 0
-  for (const media of mediaResult.docs as Media[]) {
+  for (const media of mediaDocs) {
     if (!isImageMedia(media)) continue
     scannedImages += 1
     const flags = emptyFlags()
@@ -286,13 +290,14 @@ export async function rebuildMediaVisibilityProjection(payload: Payload) {
         context: { mediaVisibilityProjection: true },
         data: { referenceState, visibility },
         overrideAccess: true,
+        req,
       })
       updated += 1
     }
   }
 
   return {
-    media: mediaResult.docs.length,
+    media: mediaDocs.length,
     scannedImages,
     updated,
   }

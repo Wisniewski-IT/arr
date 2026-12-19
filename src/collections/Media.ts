@@ -3,10 +3,16 @@ import type { CollectionConfig } from 'payload'
 import { mediaRead } from '../access/media'
 import { authenticated, editorOnly } from '../access/roles'
 
+import { generateAnimatedDerivativesAfterChange } from '../hooks/animatedDerivatives'
 import { clampPublicFind } from '../hooks/clampPublicFind'
+import { generateLogoDerivativesAfterMediaChange } from '../hooks/logoDerivatives'
 import { populateImageMetadata } from '../hooks/imageMetadata'
 import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../hooks/mediaVisibility'
 import { protectedMediaFileHandler } from '../lib/protected-media-file'
+import { protectReferencedMediaDelete } from '../hooks/protectReferencedMediaDelete'
+import { cleanupMediaDerivativesAfterDelete, generateStaticDerivativesAfterChange } from '../hooks/staticDerivatives'
+import { enforceMediaInputBoundary } from '../hooks/mediaInputBoundary'
+import { noStoreMediaError } from '../hooks/noStoreMediaError'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -17,10 +23,12 @@ export const Media: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [rebuildMediaVisibilityAfterChange],
-    afterDelete: [rebuildMediaVisibilityAfterDelete],
+    afterChange: [generateStaticDerivativesAfterChange, generateAnimatedDerivativesAfterChange, generateLogoDerivativesAfterMediaChange, rebuildMediaVisibilityAfterChange],
+    afterDelete: [cleanupMediaDerivativesAfterDelete, rebuildMediaVisibilityAfterDelete],
+    afterError: [noStoreMediaError],
     beforeChange: [populateImageMetadata],
-    beforeOperation: [clampPublicFind],
+    beforeDelete: [protectReferencedMediaDelete],
+    beforeOperation: [clampPublicFind, enforceMediaInputBoundary],
   },
   fields: [
     {
@@ -113,18 +121,13 @@ export const Media: CollectionConfig = {
       index: true,
     },
   ],
-  // Variants generated at upload so no render path ships full-size
-  // originals: `logo` for header/footer marks, `avatar` for sm/lg
-  // bylines + wit-space cards, `card` for post-card media, `content`
-  // for figures/steps in page bodies, `hero` for page/lead heroes.
+  // Only the authoritative uploaded original is stored; browser-sized
+  // variants are produced by the central `/image` derivative contract.
   upload: {
     handlers: [protectedMediaFileHandler],
-    imageSizes: [
-      { name: 'logo', width: 256, withoutEnlargement: true },
-      { name: 'avatar', height: 128, position: 'centre', width: 128 },
-      { name: 'card', width: 640, withoutEnlargement: true },
-      { name: 'content', width: 960, withoutEnlargement: true },
-      { name: 'hero', width: 1920, withoutEnlargement: true },
-    ],
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Cache-Control', 'public, max-age=3600, must-revalidate')
+      return headers
+    },
   },
 }

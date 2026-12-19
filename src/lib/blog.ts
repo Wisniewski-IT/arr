@@ -10,6 +10,7 @@ import config from '@/payload.config'
 // live in the `structures` doc "agents", optional term labels in
 // "taxonomies" — both pushed from <site>/+structure/*.yml.
 import { getPayload } from '@/lib/payload'
+import { findPayloadDocsInBatches } from '@/lib/payload-batch'
 export const POSTS_PER_PAGE = 12
 
 // ?page= parser shared by all blog routes — Number() alone would pass
@@ -299,7 +300,7 @@ export async function getAgentMap(
       agent.slug,
       {
         avatarMedia,
-        avatarUrl: avatarMedia?.sizes?.avatar?.url ?? avatarMedia?.url ?? undefined,
+        avatarUrl: avatarMedia?.url ?? undefined,
         name: agent.name,
         slug: agent.slug,
       },
@@ -346,9 +347,7 @@ const normalizeMediaSourceReference = (
 
 export const mediaSourceKey = (reference: MediaSourceReference) => {
   const normalized = normalizeMediaSourceReference(reference)
-  return normalized.sourceRepo
-    ? `${normalized.sourceRepo} ${normalized.sourcePath}`
-    : normalized.sourcePath
+  return JSON.stringify([normalized.sourceRepo ?? '', normalized.sourcePath])
 }
 
 export async function getMediaBySourcePaths(
@@ -381,13 +380,11 @@ export async function getMediaBySourcePaths(
   ]
   try {
     const payload = await getPayload({ config: await config })
-    const { docs } = await payload.find({
+    const mediaDocs = await findPayloadDocsInBatches<Media>(payload, {
       collection: 'media',
       draft,
-      pagination: false,
       where: clauses.length === 1 ? clauses[0] : { or: clauses },
     })
-    const mediaDocs = docs as Media[]
     const matches = normalized.flatMap((reference) => {
       const doc = mediaDocs.find((candidate) =>
         candidate.sourcePath === reference.sourcePath &&
@@ -411,16 +408,6 @@ export async function getMediaBySourcePath(
   }
   const reference = sourceRepo ? { sourcePath, sourceRepo } : sourcePath
   return (await getMediaBySourcePaths([reference], draft)).get(mediaSourceKey(reference))
-}
-
-export async function getMediaUrl(
-  sourcePath: string | undefined,
-  draft: boolean,
-  size?: 'avatar' | 'card',
-  sourceRepo?: string,
-) {
-  const doc = await getMediaBySourcePath(sourcePath, draft, sourceRepo)
-  return (size ? doc?.sizes?.[size]?.url : undefined) ?? doc?.url ?? undefined
 }
 
 export function formatDate(value?: null | string, path?: string) {

@@ -17,6 +17,8 @@ import * as migration_20261207_120000_fix_formatted_link_attributes from './2026
 import * as migration_20261219_110710_add_media_image_metadata from './20261219_110710_add_media_image_metadata';
 import * as migration_20261219_111209_add_media_visibility_projection from './20261219_111209_add_media_visibility_projection';
 import * as migration_20261219_111623_add_media_kind from './20261219_111623_add_media_kind';
+import * as migration_20261219_130000_remove_legacy_media_image_sizes from './20261219_130000_remove_legacy_media_image_sizes';
+
 
 export const migrations = [
   {
@@ -113,5 +115,10 @@ export const migrations = [
     up: migration_20261219_111623_add_media_kind.up,
     down: migration_20261219_111623_add_media_kind.down,
     name: '20261219_111623_add_media_kind'
+  },
+  {
+    up: migration_20261219_130000_remove_legacy_media_image_sizes.up,
+    down: migration_20261219_130000_remove_legacy_media_image_sizes.down,
+    name: '20261219_130000_remove_legacy_media_image_sizes'
   },
 ];

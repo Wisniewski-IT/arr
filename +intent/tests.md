@@ -383,3 +383,103 @@ types:  npx payload generate:types && npx tsc
 - REST-level publish denial by the bot key — covered by the `beforeChange`
   guard; verify once against the live instance (field-level `_status` access
   remains the documented alternative).
+
+### A29 Responsive markup validity (spec `+wit/specs/arr/images/`; RIMG-SC-001)
+
+- Automated markup inspection finds no invalid fluid responsive image: every such image has fallback `src`, `sizes`, unique width descriptors and descriptor/natural-width agreement.
+
+### A30 Responsive sizes geometry (spec `+wit/specs/arr/images/`; RIMG-SC-002)
+
+- At every arr reference-matrix viewport, measured rendered image width, including documented scaled-visual targets, matches the documented `sizes` contract within 5%.
+
+### A31 Responsive candidate correctness (spec `+wit/specs/arr/images/`; RIMG-SC-003)
+
+- Candidate generation and selection tests show no upscaling, no duplicate width descriptors and no mixed aspect ratios within any width source set.
+
+### A32 Responsive ladder and transfer budgets (spec `+wit/specs/arr/images/`; RIMG-SC-004)
+
+- Network traces at the arr reference matrix show selected candidates from the approved width ladder and transfer weights within the arr context budgets.
+
+### A33 Fixed raster density descriptors (spec `+wit/specs/arr/images/`; RIMG-SC-005)
+
+- Fixed raster images use their documented density mechanism and do not use viewport-width descriptors.
+
+### A34 Responsive format and fallback compatibility (spec `+wit/specs/arr/images/`; RIMG-SC-006)
+
+- A client not accepting the modern format receives a decodable fallback representation; a client ignoring `srcset` receives fallback `src` with documented 1x width coverage.
+
+### A35 Image semantic preservation (spec `+wit/specs/arr/images/`; RIMG-SC-007)
+
+- Multi-frame sources retain animation and alpha-channel sources retain transparency, or intentional removal is documented in the arr contract.
+
+### A36 Runtime derivative reuse (spec `+wit/specs/arr/images/`; RIMG-SC-008)
+
+- A repeated runtime-generated variant within its cache/storage lifetime is served from cache/stored output without repeating the full transformation.
+
+### A37 Derivative cacheability (spec `+wit/specs/arr/images/`; RIMG-SC-009)
+
+- Every tested derivative response carries the cacheability behavior assigned by the arr caching contract.
+
+### A38 Derivative invalidation (spec `+wit/specs/arr/images/`; RIMG-SC-010)
+
+- A replaced source does not serve a stale derivative beyond the documented staleness budget.
+
+### A39 Controlled transformation failure (spec `+wit/specs/arr/images/`; RIMG-SC-011)
+
+- A forced transformation failure produces the documented controlled error or fallback representation without preventing the surrounding document from rendering.
+
+### A40 Image layout stability (spec `+wit/specs/arr/images/`; RIMG-SC-012)
+
+- A throttled reference page load shows no image-caused layout shift beyond the arr CLS threshold.
+
+### A41 Responsive proof environment (spec `+wit/specs/arr/images/`; RIMG-SC-013)
+
+- The mechanism is demonstrated end-to-end in arr for at least one full-bleed hero, one constrained content image and one column-dependent card image.
+
+### A42 Images spec applicability (spec `+wit/specs/arr/images/`; A-SC-001)
+
+- arr satisfies every applicable `RIMG-SC-001` through `RIMG-SC-013` for image contexts owned by `arr/images`; Docusaurus static-site images remain owned by `arr/docusaurus`.
+
+### A43 Responsive context coverage (spec `+wit/specs/arr/images/`; A-SC-002)
+
+- Every arr-controlled raster image context in the inventory is implemented through the central responsive media contract according to its fluid/fixed classification; non-raster, non-HTML, unsupported-input and separately owned contexts are traceably classified.
+
+### A44 Fluid candidate coverage (spec `+wit/specs/arr/images/`; A-SC-003)
+
+- For each fluid context and reference-matrix point, browser-selectable candidates cover the rendered physical width without upscaling for sufficiently wide sources; narrower sources expose their natural-width maximum without upscaling and selected candidates respect the approved ladder.
+
+### A45 Image transfer budgets (spec `+wit/specs/arr/images/`; A-SC-004)
+
+- Every context group meets its provisional transfer budget at every reference-matrix point.
+
+### A46 Raster fixture preservation (spec `+wit/specs/arr/images/`; A-SC-005)
+
+- Raster fixtures preserve aspect ratio, orientation, alpha transparency and documented animation behavior.
+
+### A47 Image migration compatibility (spec `+wit/specs/arr/images/`; A-SC-006)
+
+- Existing representative pages continue to render during migration; legacy semantic variants are removed only after dependent callers migrate.
+
+### A48 Image backend decision (spec `+wit/specs/arr/images/`; A-SC-007)
+
+- Runtime cold/warm measurements are recorded and either confirm the balanced envelope or trigger the pre-generation contingency; the final backend and A06 amendment are recorded.
+
+### A49 Original image representations (spec `+wit/specs/arr/images/`; A-SC-008)
+
+- RSS enclosures, JSON-LD logo references and favicon metadata resolve to reachable original representations with metadata matching the exact resource.
+
+### A50 Draft media access parity (spec `+wit/specs/arr/images/`; A-SC-009)
+
+- Subsequent anonymous arr responses do not expose draft-only media, including after a formerly public image is unpublished or deleted; authorized preview users can preview draft-referenced media and responsive descriptors remain equivalent.
+
+### A51 Raw and embedded image input boundary (spec `+wit/specs/arr/images/`; A-SC-010)
+
+- External image input is rejected in Markdown, raw HTML, complete `<picture>` input and supported non-`img` embedded transports; raw HTML is sanitized; arr-managed raw/slide `img` images and extracted `<picture>` fallback images render through the arr responsive contract where an equivalent contract exists, while first-phase non-`img` transports resolve only to originals.
+
+### A52 Image CLS (spec `+wit/specs/arr/images/`; A-SC-011)
+
+- No additional CLS is introduced for intrinsic-dimension images in the reference scenarios.
+
+### A53 Image cache compatibility (spec `+wit/specs/arr/images/`; A-SC-012)
+
+- Optimizer/media cache behavior remains compatible with the caching spec's transitional and fingerprinted-media contracts; image originals and derivatives carry `Cache-Control: no-store` while their media are not published-visible.

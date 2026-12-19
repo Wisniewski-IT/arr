@@ -1,6 +1,13 @@
+import fs from 'fs/promises'
+import os from 'os'
+import zlib from 'zlib'
+import path from 'path'
+
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import sharp from 'sharp'
+import { imageOptimizerTransform } from 'next/experimental/image-optimizer-transform.js'
+import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import { describe, expect, it } from 'vitest'
 
 import { Avatar } from '@/components/atoms/avatar'
@@ -9,7 +16,27 @@ import { Figure } from '@/components/molecules/figure'
 import { LeadSection } from '@/components/organisms/lead-section'
 import { OnboardingStep } from '@/components/organisms/onboarding-step'
 import { PageHero } from '@/components/organisms/page-hero'
+import { mediaRead } from '@/access/media'
+import { Media } from '@/collections/Media'
+import { Pages } from '@/collections/Pages'
+import { Jobs } from '@/plugins/jobs/collections/Jobs'
+import { markdownToSections } from '@/plugins/jobs/hooks/markdownSections'
 import { populateImageMetadata } from '@/hooks/imageMetadata'
+import { enforceMediaInputBoundary } from '@/hooks/mediaInputBoundary'
+import { noStoreMediaError } from '@/hooks/noStoreMediaError'
+import { findMarkdownImageInputErrors, markdownImageInputErrorMessage } from '@/lib/markdown-image-validation'
+import { sanitizeMarkdownRawHtml } from '@/lib/raw-html-sanitize'
+import { IMAGE_UPLOAD_REQUEST_LIMIT_BYTES, sniffImageMimeType, validateImageUploadInput } from '@/lib/image-input'
+import { readAnimatedDerivative, writeAnimatedDerivatives } from '@/lib/animated-derivatives'
+import { validateImageDerivative } from '@/lib/image-derivative-validation'
+import { inspectRasterImage } from '@/lib/image-metadata'
+import { readLogoDerivative, writeLogoDerivatives } from '@/lib/logo-derivatives'
+import {
+  readStaticDerivative,
+  selectStaticDerivativeFormat,
+  staticDerivativeCacheDirectory,
+  writeStaticDerivatives,
+} from '@/lib/static-derivatives'
 import { OPTIMIZER_WIDTHS } from '@/lib/image-widths'
 import {
   createMediaReferenceScan,
@@ -21,8 +48,12 @@ import {
   faviconLinkProps,
   fixedImageDescriptor,
   fluidImageDescriptor,
+  logoImageDescriptor,
   type MediaWithImageMetadata,
 } from '@/lib/media'
+import { collectArrHtmlMediaFilenames } from '@/lib/html-media'
+import { applyMarkdownImageLayoutMarkers, normalizeMarkdownHtmlImages } from '@/lib/markdown-html-media'
+import { mediaSlideHtml, prioritizeInitialSlideMedia, replaceArrHtmlMedia, replaceSlideMediaMarkdown } from '@/lib/slide-media'
 
 const media = (over: Partial<MediaWithImageMetadata> = {}): MediaWithImageMetadata =>
   ({
@@ -147,30 +178,23 @@ describe('format, animation and type safety', () => {
     expect(descriptor?.srcSet).toBeTruthy()
   })
 
-  it('suppresses unsafe WebP/AVIF JPEG downlevel candidates when alpha is meaningful or unknown', () => {
-    for (const hasAlpha of [true, null, undefined]) {
+  it('keeps WebP/AVIF alpha sources responsive because the gateway has an alpha-safe PNG fallback', () => {
+    for (const hasAlpha of [true, null]) {
       const descriptor = fluidImageDescriptor(
         media({ hasAlpha, mimeType: 'image/webp' }),
         'body-figure',
       )
-      expect(descriptor?.srcSet).toBeUndefined()
+      expect(descriptor?.srcSet).toContain('/image?id=1&w=480')
     }
-    const opaque = fluidImageDescriptor(
-      media({ hasAlpha: false, mimeType: 'image/webp' }),
-      'body-figure',
-    )
-    expect(opaque?.srcSet).toBeTruthy()
   })
-})
-
-describe('fixed density descriptors', () => {
   it('emits explicit 1x/2x/3x density candidates for a square avatar source', () => {
     const descriptor = fixedImageDescriptor(
       media({ height: 1000, width: 1000 }),
       'avatar-lg',
     )
-    expect(descriptor?.srcSet).toContain(' 1x')
-    expect(descriptor?.srcSet).toContain(' 2x')
+    expect(descriptor?.srcSet).toContain('/image?id=1&w=64 1x')
+    expect(descriptor?.srcSet).toContain('/image?id=1&w=128 2x')
+    expect(descriptor?.srcSet).toContain('/image?id=1&w=192 3x')
     expect(descriptor?.srcSet).toContain(' 3x')
     expect(descriptor?.src).toContain('w=64')
     expect(descriptor?.width).toBe(56)
@@ -234,6 +258,14 @@ describe('image atom', () => {
 
 
 describe('migrated rendering contexts', () => {
+  it('clamps fluid descriptors to an explicit raw-html display width', () => {
+    const descriptor = fluidImageDescriptor(media(), 'body-figure', { displayWidth: 600 })
+    expect(descriptor?.width).toBe(600)
+    expect(descriptor?.height).toBe(300)
+    expect(descriptor?.sizes).toBe('(min-width: 648px) 600px, calc(100vw - 48px)')
+    expect(Math.max(...widthCandidates(descriptor?.srcSet).map((candidate) => candidate.width))).toBeLessThanOrEqual(1280)
+  })
+
   it('renders figure media through the bound content context', () => {
     const html = renderToStaticMarkup(<Figure media={media()} />)
     expect(html).toContain('srcSet=')
@@ -269,6 +301,16 @@ describe('fixed context rendering', () => {
     expect(html).toContain(' 3x')
     expect(html).toContain('width="56"')
     expect(html).toContain('height="56"')
+  })
+})
+
+
+
+describe('media upload original contract', () => {
+  it('stores authoritative uploaded originals without legacy semantic sizes or lossy upload-time conversion', () => {
+    expect(Media.upload).not.toHaveProperty('imageSizes')
+    expect(Media.upload).not.toHaveProperty('formatOptions')
+    expect(Media.upload).not.toHaveProperty('resizeOptions')
   })
 })
 
@@ -318,6 +360,43 @@ describe('upload image metadata extraction', () => {
       animationState?: string
     }
     expect(result.animationState).toBe('unknown')
+  })
+
+  it('keeps intrinsic dimensions when animation state is unknown', async () => {
+    const chunk = (type: string, data: Buffer) => {
+      const length = Buffer.alloc(4)
+      length.writeUInt32BE(data.length)
+      const body = Buffer.concat([Buffer.from(type), data])
+      const crc = Buffer.alloc(4)
+      crc.writeUInt32BE(zlib.crc32(body))
+      return Buffer.concat([length, body, crc])
+    }
+    const ihdr = Buffer.alloc(13)
+    ihdr.writeUInt32BE(100, 0)
+    ihdr.writeUInt32BE(40, 4)
+    ihdr[8] = 8
+    ihdr[9] = 6
+    const actl = Buffer.alloc(8)
+    actl.writeUInt32BE(2, 0)
+    actl.writeUInt32BE(0, 4)
+    const scanlines = Buffer.alloc((100 * 4 + 1) * 40)
+    const input = Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      chunk('IHDR', ihdr),
+      chunk('acTL', actl),
+      chunk('IDAT', zlib.deflateSync(scanlines)),
+      chunk('IEND', Buffer.alloc(0)),
+    ])
+    const result = (await populate(input, 'image/png')) as {
+      animationState?: string
+      intrinsicHeight?: number
+      intrinsicWidth?: number
+    }
+    expect(result).toMatchObject({
+      animationState: 'unknown',
+      intrinsicHeight: 40,
+      intrinsicWidth: 100,
+    })
   })
 })
 
@@ -378,5 +457,796 @@ describe('non-HTML original image representations', () => {
       href: '/api/media/file/favicon.ico',
       type: 'image/x-icon',
     })
+  })
+})
+
+
+describe('image input boundary', () => {
+  it('accepts matching supported raster input', async () => {
+    const png = await sharp({
+      create: { background: '#fff', channels: 3, height: 2, width: 2 },
+    }).png().toBuffer()
+    expect(sniffImageMimeType(png)).toBe('image/png')
+    expect(
+      validateImageUploadInput({
+        contentLength: IMAGE_UPLOAD_REQUEST_LIMIT_BYTES,
+        data: png,
+        filename: 'ok.png',
+        mimeType: 'image/png',
+      }),
+    ).toBe('image')
+  })
+
+  it('rejects mismatched extension, MIME and byte identity', async () => {
+    const png = await sharp({
+      create: { background: '#fff', channels: 3, height: 2, width: 2 },
+    }).png().toBuffer()
+    expect(() =>
+      validateImageUploadInput({
+        data: png,
+        filename: 'wrong.jpg',
+        mimeType: 'image/jpeg',
+      }),
+    ).toThrow(/mislabeled/)
+    expect(() =>
+      validateImageUploadInput({
+        data: png,
+        filename: 'wrong.png',
+        mimeType: 'image/jpeg',
+      }),
+    ).toThrow(/mislabeled/)
+  })
+
+  it('strips client-supplied derived media state while preserving projection updates', () => {
+    const stripped = enforceMediaInputBoundary({
+      args: {
+        data: {
+          alt: 'Client state attempt',
+          mediaKind: 'image',
+          referenceState: 'published-visible',
+          sourcePath: 'media/example.jpg',
+          visibility: 'public',
+        },
+      },
+      operation: 'create',
+      req: {},
+    } as never) as { data: Record<string, unknown> }
+    expect(stripped.data).toEqual({
+      alt: 'Client state attempt',
+      sourcePath: 'media/example.jpg',
+    })
+
+    const projected = enforceMediaInputBoundary({
+      args: { data: { referenceState: 'published-visible', visibility: 'public' } },
+      operation: 'update',
+      req: { context: { mediaVisibilityProjection: true } },
+    } as never) as { data: Record<string, unknown> }
+    expect(projected.data.visibility).toBe('public')
+  })
+
+  it('rejects image multipart requests above the exact 8 MiB boundary', async () => {
+    const png = await sharp({
+      create: { background: '#fff', channels: 3, height: 2, width: 2 },
+    }).png().toBuffer()
+    expect(() =>
+      validateImageUploadInput({
+        contentLength: IMAGE_UPLOAD_REQUEST_LIMIT_BYTES + 1,
+        data: png,
+        filename: 'large.png',
+        mimeType: 'image/png',
+      }),
+    ).toThrow(/8 MiB multipart request-body limit/)
+  })
+
+
+  it('rejects chunked image uploads whose file bytes alone reach the boundary', async () => {
+    const png = await sharp({
+      create: { background: '#fff', channels: 3, height: 2, width: 2 },
+    }).png().toBuffer()
+    expect(() =>
+      validateImageUploadInput({
+        data: Buffer.concat([png, Buffer.alloc(IMAGE_UPLOAD_REQUEST_LIMIT_BYTES)]),
+        filename: 'chunked.png',
+        mimeType: 'image/png',
+      }),
+    ).toThrow(/8 MiB multipart request-body limit/)
+  })
+
+
+  it('classifies uploaded images and leaves non-image assets non-image', async () => {
+    const png = await sharp({
+      create: { background: '#fff', channels: 3, height: 2, width: 2 },
+    }).png().toBuffer()
+    const imageArgs = { data: {} }
+    enforceMediaInputBoundary({
+      args: imageArgs,
+      operation: 'create',
+      req: {
+        file: { data: png, mimetype: 'image/png', name: 'ok.png' },
+        headers: { 'content-length': '100' },
+      },
+    } as never)
+    expect(imageArgs.data).toMatchObject({ mediaKind: 'image' })
+
+    const assetArgs = { data: {} }
+    enforceMediaInputBoundary({
+      args: assetArgs,
+      operation: 'create',
+      req: {
+        file: { data: Buffer.from('%PDF-1.4'), mimetype: 'application/pdf', name: 'doc.pdf' },
+        headers: { 'content-length': String(IMAGE_UPLOAD_REQUEST_LIMIT_BYTES * 2) },
+      },
+    } as never)
+    expect(assetArgs.data).toMatchObject({ mediaKind: 'non-image' })
+  })
+
+  it('leaves non-image media assets outside the image input boundary', () => {
+    expect(
+      validateImageUploadInput({
+        contentLength: IMAGE_UPLOAD_REQUEST_LIMIT_BYTES + 1024,
+        data: Buffer.from('%PDF-1.4 fixture'),
+        filename: 'document.pdf',
+        mimeType: 'application/pdf',
+      }),
+    ).toBe('non-image')
+  })
+})
+
+
+describe('markdown image input validation', () => {
+  it('accepts arr media placeholders and arr file URLs', () => {
+    expect(
+      findMarkdownImageInputErrors(
+        '![media:12]() <img src="/api/media/file/a.png">',
+      ),
+    ).toEqual([])
+  })
+
+
+  it('normalizes raw html image input into upload placeholders through one batched lookup', async () => {
+    const calls: unknown[] = []
+    const payload = {
+      find: async (args: unknown) => {
+        calls.push(args)
+        return { docs: [{ filename: 'fixture.jpg', id: 7 }] }
+      },
+    }
+    const result = await normalizeMarkdownHtmlImages(
+      '<picture><source srcset="/api/media/file/fixture.webp"><img src="/api/media/file/fixture.jpg"></picture>\n<img src="/api/media/file/fixture.jpg">',
+      payload as never,
+    )
+    expect(result).toBe('![media:7]()\n![media:7]()')
+    expect(calls).toHaveLength(1)
+  })
+
+
+
+  it('rejects explicit media placeholders that do not resolve to media documents', async () => {
+    const payload = { find: async () => ({ docs: [] }) }
+    await expect(
+      normalizeMarkdownHtmlImages('![media:404]()', payload as never),
+    ).rejects.toThrow(/media:404/)
+  })
+
+  it('rejects arr html image references that do not resolve to media documents', async () => {
+    const payload = { find: async () => ({ docs: [] }) }
+    await expect(
+      normalizeMarkdownHtmlImages('<img src="/api/media/file/missing.jpg">', payload as never),
+    ).rejects.toThrow(/does not resolve/)
+  })
+
+
+
+  it('rejects explicit media placeholders for non-image and favicon-only ICO media', async () => {
+    const payload = {
+      find: async () => ({
+        docs: [
+          { filename: 'asset.pdf', id: 7, mediaKind: 'non-image', mimeType: 'application/pdf' },
+        ],
+      }),
+    }
+    await expect(
+      normalizeMarkdownHtmlImages('![media:7]()', payload as never),
+    ).rejects.toThrow(/supported content image/)
+
+    payload.find = async () => ({
+      docs: [
+        { filename: 'favicon.ico', id: 7, mediaKind: 'image', mimeType: 'image/x-icon' },
+      ],
+    })
+    await expect(
+      normalizeMarkdownHtmlImages('![media:7]()', payload as never),
+    ).rejects.toThrow(/ICO is favicon-only/)
+  })
+
+  it('converts normalized upload placeholders into media upload nodes', () => {
+    const field = Pages.fields.find(
+      (candidate) => 'name' in candidate && candidate.name === 'content',
+    )
+    const content = convertMarkdownToLexical({
+      editorConfig: editorConfigFactory.fromField({ field: field as never }),
+      markdown: '![media:7]()',
+    }) as { root: { children: Record<string, unknown>[] } }
+    expect(content.root.children[0]).toMatchObject({
+      relationTo: 'media',
+      type: 'upload',
+      value: 7,
+    })
+  })
+
+  it('carries raw HTML fallback layout width into the normalized upload node', async () => {
+    const payload = {
+      find: async () => ({
+        docs: [{
+          filename: 'fixture.jpg',
+          id: 7,
+          intrinsicHeight: 600,
+          intrinsicWidth: 1200,
+          mediaKind: 'image',
+          mimeType: 'image/jpeg',
+        }],
+      }),
+    }
+    const normalized = await normalizeMarkdownHtmlImages(
+      '<picture><source srcset="/api/media/file/fixture.webp"><img src="/api/media/file/fixture.jpg" width="600"></picture>',
+      payload as never,
+    )
+    const field = Pages.fields.find(
+      (candidate) => 'name' in candidate && candidate.name === 'content',
+    )
+    const content = applyMarkdownImageLayoutMarkers(convertMarkdownToLexical({
+      editorConfig: editorConfigFactory.fromField({ field: field as never }),
+      markdown: normalized,
+    })) as { root: { children: Record<string, unknown>[] } }
+    expect(content.root.children).toHaveLength(1)
+    expect(content.root.children[0]).toMatchObject({
+      fields: { layoutHeight: 300, layoutWidth: 600 },
+      relationTo: 'media',
+      type: 'upload',
+      value: 7,
+    })
+    expect(JSON.stringify(content)).not.toContain('arr-image-layout:')
+  })
+
+  it('rejects external markdown, protocol-relative HTML and data CSS image references with line numbers', () => {
+    const errors = findMarkdownImageInputErrors(
+      '![remote](https://example.com/a.png)\n<img src="//example.com/b.png">\n<div style="background:url(data:image/png;base64,x)"></div>',
+    )
+    expect(errors.map((error) => [error.line, error.target])).toEqual([
+      [1, 'https://example.com/a.png'],
+      [2, '//example.com/b.png'],
+      [3, 'data:image/png;base64,x'],
+    ])
+    expect(markdownImageInputErrorMessage('![x](blob:x)')).toContain('line 1')
+  })
+
+
+  it('carries raw HTML fallback layout width into job rich-text upload nodes', async () => {
+    const payload = {
+      find: async () => ({
+        docs: [{
+          filename: 'fixture.jpg',
+          id: 7,
+          intrinsicHeight: 600,
+          intrinsicWidth: 1200,
+          mediaKind: 'image',
+          mimeType: 'image/jpeg',
+        }],
+      }),
+    }
+    const hook = markdownToSections([['descriptionRaw', 'description']])
+    const result = await hook({
+      collection: Jobs,
+      data: {
+        descriptionRaw: '<picture><source srcset="/api/media/file/fixture.webp"><img src="/api/media/file/fixture.jpg" width="600"></picture>',
+      },
+      operation: 'create',
+      req: { payload },
+    } as never) as {
+      description?: { root?: { children?: Record<string, unknown>[] } }
+    }
+    expect(result.description?.root?.children?.[0]).toMatchObject({
+      fields: { layoutHeight: 300, layoutWidth: 600 },
+      type: 'upload',
+      value: 7,
+    })
+  })
+
+  it('rejects external picture source candidates and malformed or unusable picture fallbacks', () => {
+    expect(
+      findMarkdownImageInputErrors(
+        '<picture><source srcset="https://example.com/a.avif 1x, /api/media/file/a.webp 2x"><img src="/api/media/file/a.jpg"></picture>',
+      ).map((error) => [error.transport, error.target] as const),
+    ).toContainEqual(['HTML srcset', 'https://example.com/a.avif'])
+    expect(markdownImageInputErrorMessage('<picture><source srcset="/api/media/file/a.avif"></picture>')).toContain('fallback')
+    expect(markdownImageInputErrorMessage('<picture><img src="/api/media/file/a.jpg">')).toContain('missing closing')
+    expect(markdownImageInputErrorMessage('<picture><img src="/api/media/file/a.jpg"><source srcset="/api/media/file/a.avif"></picture>')).toContain('exactly one arr-managed fallback')
+    expect(markdownImageInputErrorMessage('<picture><picture><img src="/api/media/file/a.jpg"></picture></picture>')).toContain('no nested <picture>')
+    expect(markdownImageInputErrorMessage('<picture><img src="/api/media/file/a.jpg"><img src="/api/media/file/b.jpg"></picture>')).toContain('exactly one arr-managed fallback')
+    expect(markdownImageInputErrorMessage('<picture>text<img src="/api/media/file/a.jpg"></picture>')).toContain('Unsupported <picture>')
+  })
+
+  it('rejects non-arr-managed relative markdown and non-img transport references', () => {
+    expect(
+      findMarkdownImageInputErrors(
+        '![local](images/a.png)\n<video poster="/media/poster.jpg"></video><section data-background-image="media/bg.png"></section>',
+      ).map((error) => error.target),
+    ).toEqual(['images/a.png', '/media/poster.jpg', 'media/bg.png'])
+  })
+})
+
+
+describe('site logo descriptors', () => {
+  it('uses aspect-derived fixed dimensions and density candidates for raster logos', () => {
+    const descriptor = logoImageDescriptor(media({
+      height: 200,
+      intrinsicHeight: 200,
+      intrinsicWidth: 400,
+      width: 400,
+    }))
+    expect(descriptor?.height).toBe(40)
+    expect(descriptor?.width).toBe(80)
+    expect(descriptor?.loading).toBe('eager')
+    expect(descriptor?.srcSet).toContain('/image?id=1&w=80 1x')
+    expect(descriptor?.srcSet).toContain('/image?id=1&w=160 2x')
+    expect(descriptor?.srcSet).toContain('/image?id=1&w=240 3x')
+  })
+
+  it('uses vector originals without raster candidates', () => {
+    const descriptor = logoImageDescriptor(media({
+      filename: 'logo.svg',
+      mimeType: 'image/svg+xml',
+      url: '/api/media/file/logo.svg',
+    }))
+    expect(descriptor?.src).toBe('/api/media/file/logo.svg')
+    expect(descriptor?.srcSet).toBeUndefined()
+  })
+})
+
+
+describe('raw HTML sanitization', () => {
+  it('removes executable markup and attributes without altering markdown code examples', () => {
+    const input = [
+      '<img src="/api/media/file/fixture.jpg" onclick="alert(1)"><script>alert(1)</script><a href="javascript:alert(1)">x</a>',
+      '```html',
+      '<script>alert(1)</script>',
+      '```',
+    ].join('\n')
+    const result = sanitizeMarkdownRawHtml(input)
+    expect(result).toContain('<img src="/api/media/file/fixture.jpg">')
+    expect(result).not.toContain('onclick')
+    expect(result).not.toContain('<script>alert(1)</script><a')
+    expect(result).toContain('<a>x</a>')
+    expect(result).toContain([
+      '```html',
+      '<script>alert(1)</script>',
+      '```',
+    ].join('\n'))
+  })
+})
+
+describe('slide media resolution', () => {
+  it('serializes slide media as controlled responsive plain-img HTML', () => {
+    const html = mediaSlideHtml(media({ height: 900, intrinsicHeight: 900, intrinsicWidth: 1800, width: 1800 }))
+    expect(html).toContain('srcset=')
+    expect(html).toContain('sizes="(min-width: 60rem) 855px, calc((100vw - 48px) * 0.9375)"')
+    expect(html).toContain('width="1800"')
+    expect(html).toContain('height="900"')
+    expect(html).toContain('alt="Fixture image"')
+    expect(html).not.toContain('<script')
+  })
+
+
+  it('normalizes arr-managed raw img and complete picture fallbacks in slide markup', () => {
+    const input = '<img src="/api/media/file/fixture.jpg">\n<picture><source srcset="/api/media/file/fixture.avif"><img src="/api/media/file/fixture.jpg" height="40"></picture>'
+    const docs = [media({ id: 2 }) as never]
+    expect(collectArrHtmlMediaFilenames(input)).toEqual(['fixture.jpg'])
+    const result = replaceArrHtmlMedia(input, docs)
+    expect(result.match(/<img /g)).toHaveLength(2)
+    expect(result).not.toContain('<picture>')
+    expect(result).not.toContain('srcset="/api/media/file/fixture.avif"')
+    expect(result).toContain('(min-width: 60rem) 1140px')
+    expect(result).toContain('width="80"')
+    expect(result).toContain('height="40"')
+    expect(result).toContain('(min-width: 60rem) 38px')
+  })
+
+
+  it('progressively prioritizes only the first image in the initial horizontal slide', () => {
+    const first = '<img src="/image?id=1&amp;w=480" alt="a" loading="lazy" fetchpriority="auto">'
+    const second = '<img src="/image?id=2&amp;w=480" alt="b" loading="lazy" fetchpriority="auto">'
+    const result = prioritizeInitialSlideMedia(`intro
+${first}
+---
+${second}`)
+    expect(result).toContain('loading="eager"')
+    expect(result).toContain('fetchpriority="high"')
+    expect(result).toContain(`---
+${second}`)
+  })
+
+  it('replaces unique media placeholders in one pass without inventing missing media', () => {
+    const result = replaceSlideMediaMarkdown(
+      '![media:1]() ![media:99]()',
+      [media({ id: 1 }) as never],
+    )
+    expect(result).toContain('<img ')
+    expect(result).toContain('![media:99]()')
+    expect(result.match(/<img /g)).toHaveLength(1)
+  })
+})
+
+
+describe('real image fixture semantics', () => {
+  const fixture = (name: string) => fs.readFile(path.join('tests/fixtures/images', name))
+
+  it('preserves static aspect and EXIF-oriented intrinsic dimensions', async () => {
+    const landscape = await inspectRasterImage(await fixture('landscape.jpg'))
+    expect(landscape).toMatchObject({
+      animationState: 'static',
+      intrinsicHeight: 60,
+      intrinsicWidth: 120,
+    })
+    const rotated = await inspectRasterImage(await fixture('exif-orientation-6.jpg'))
+    expect(rotated).toMatchObject({
+      intrinsicHeight: 80,
+      intrinsicWidth: 40,
+    })
+  })
+
+  it('detects meaningful alpha in a real PNG fixture', async () => {
+    const input = await fixture('alpha.png')
+    const metadata = await inspectRasterImage(input)
+    expect(metadata).toMatchObject({
+      animationState: 'static',
+      hasAlpha: true,
+    })
+    const derivative = await sharp(input).resize({ width: 40 }).png().toBuffer()
+    await expect(validateImageDerivative({
+      alphaSource: true,
+      buffer: derivative,
+      contentType: 'image/png',
+      expectedType: 'image/png',
+      intrinsicHeight: 40,
+      intrinsicWidth: 80,
+      width: 40,
+    })).resolves.toBe(true)
+  })
+
+  it('detects animated GIF/WebP fixtures and preserves GIF frame timing in derivatives', async () => {
+    await expect(inspectRasterImage(await fixture('animated.gif'))).resolves.toMatchObject({
+      animationState: 'animated',
+      intrinsicHeight: 40,
+      intrinsicWidth: 100,
+    })
+    await expect(inspectRasterImage(await fixture('animated.webp'))).resolves.toMatchObject({
+      animationState: 'animated',
+      intrinsicHeight: 40,
+      intrinsicWidth: 100,
+    })
+
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'arr-gif-fixture-'))
+    try {
+      await fs.copyFile(path.join('tests/fixtures/images', 'animated.gif'), path.join(root, 'animated.gif'))
+      const animatedMedia = media({
+        animationState: 'animated',
+        filename: 'animated.gif',
+        height: 40,
+        id: 993,
+        intrinsicHeight: 40,
+        intrinsicWidth: 100,
+        mimeType: 'image/gif',
+        width: 100,
+      })
+      await writeAnimatedDerivatives(animatedMedia as never, root)
+      const derivative = await readAnimatedDerivative(animatedMedia as never, 64, root)
+      const derivativeMetadata = await sharp(derivative!, { animated: true }).metadata()
+      expect(derivativeMetadata.pages).toBe(2)
+      expect(derivativeMetadata.delay).toEqual([100, 200])
+    } finally {
+      await fs.rm(root, { force: true, recursive: true })
+    }
+  })
+
+  it('uses documented original-only fallback for animated PNG/AVIF sequences sharp cannot preserve', async () => {
+    for (const [filename, mimeType] of [
+      ['animated.png', 'image/png'],
+      ['animated.avif', 'image/avif'],
+    ] as const) {
+      const metadata = await inspectRasterImage(await fixture(filename))
+      expect(metadata.animationState).toBe('unknown')
+      const descriptor = fluidImageDescriptor(media({
+        animationState: metadata.animationState === 'unknown' ? 'unknown' : 'static',
+        filename,
+        mimeType,
+        url: `/api/media/file/${filename}`,
+      }), 'body-figure')
+      expect(descriptor?.src).toBe(`/api/media/file/${filename}`)
+      expect(descriptor?.srcSet).toBeUndefined()
+    }
+  })
+
+  it('keeps SVG vector originals external to raster markup and ICO favicon metadata accurate', async () => {
+    const svg = await fixture('vector.svg')
+    expect(sniffImageMimeType(svg)).toBe('image/svg+xml')
+    const descriptor = fluidImageDescriptor(media({
+      filename: 'vector.svg',
+      mimeType: 'image/svg+xml',
+      url: '/api/media/file/vector.svg',
+    }), 'body-figure')
+    expect(descriptor?.src).toBe('/api/media/file/vector.svg')
+    expect(descriptor?.srcSet).toBeUndefined()
+
+    const ico = await fixture('favicon.ico')
+    expect(sniffImageMimeType(ico)).toBe('image/x-icon')
+    expect(faviconLinkProps(media({
+      filename: 'favicon.ico',
+      mimeType: 'image/x-icon',
+      url: '/api/media/file/favicon.ico',
+    }) as never)).toEqual({
+      href: '/api/media/file/favicon.ico',
+      type: 'image/x-icon',
+    })
+  })
+
+  it('handles corrupt image bytes as unknown input rather than inventing metadata', async () => {
+    const corrupt = await fixture('corrupt.png')
+    expect(sniffImageMimeType(corrupt)).toBeUndefined()
+    await expect(inspectRasterImage(corrupt)).resolves.toEqual({ animationState: 'unknown' })
+    expect(() => validateImageUploadInput({
+      data: corrupt,
+      filename: 'corrupt.png',
+      mimeType: 'image/png',
+    })).toThrow(/corrupt|supported/)
+  })
+
+  it('rejects fallback original bytes masquerading as a smaller truthful derivative', async () => {
+    const input = await fixture('landscape.jpg')
+    const originalFallback = await sharp(input).jpeg().toBuffer()
+    await expect(validateImageDerivative({
+      alphaSource: false,
+      buffer: originalFallback,
+      contentType: 'image/jpeg',
+      expectedType: 'image/jpeg',
+      intrinsicHeight: 60,
+      intrinsicWidth: 120,
+      width: 64,
+    })).resolves.toBe(false)
+    const truthful = await sharp(input).resize({ width: 64 }).jpeg().toBuffer()
+    await expect(validateImageDerivative({
+      alphaSource: false,
+      buffer: truthful,
+      contentType: 'image/jpeg',
+      expectedType: 'image/jpeg',
+      intrinsicHeight: 60,
+      intrinsicWidth: 120,
+      width: 64,
+    })).resolves.toBe(true)
+  })
+})
+
+describe('media static-file access', () => {
+  it('allows published-visible or non-image media to anonymous file reads only', () => {
+    const constraint = mediaRead({
+      isReadingStaticFile: true,
+      req: { user: null },
+    } as never)
+    expect(constraint).toEqual({
+      or: [
+        { visibility: { equals: 'public' } },
+        { mediaKind: { equals: 'non-image' } },
+      ],
+    })
+  })
+
+  it('limits protected preview file reads to editors rather than every API user', () => {
+    expect(mediaRead({ isReadingStaticFile: true, req: { user: { role: 'editor' } } } as never)).toBe(true)
+    expect(mediaRead({ isReadingStaticFile: true, req: { user: { role: 'content-bot' } } } as never)).not.toBe(true)
+    expect(mediaRead({ isReadingStaticFile: false, req: { user: null } } as never)).toBe(true)
+  })
+})
+
+
+
+
+describe('optimizer transformation proof', () => {
+  it('downlevels opaque WebP to JPEG when no modern format is negotiated', async () => {
+    const input = await sharp({
+      create: { background: '#336699', channels: 3, height: 40, width: 100 },
+    }).webp().toBuffer()
+    const result = await imageOptimizerTransform(
+      { buffer: input, cacheControl: 'public, max-age=3600', contentType: 'image/webp', etag: 'fixture' },
+      { href: '/fixture.webp', mimeType: '', quality: 75, width: 64 },
+    )
+    expect(result.optimized).toBe(true)
+    expect(result.contentType).toBe('image/jpeg')
+    const metadata = await sharp(result.buffer).metadata()
+    expect(metadata.format).toBe('jpeg')
+    expect(metadata.width).toBe(64)
+    await expect(validateImageDerivative({
+      alphaSource: false,
+      buffer: result.buffer,
+      contentType: result.contentType,
+      expectedType: 'image/jpeg',
+      intrinsicHeight: 40,
+      intrinsicWidth: 100,
+      width: 64,
+    })).resolves.toBe(true)
+  })
+
+  it('exposes optimizer failure fallback bytes so validation can reject untruthful derivatives', async () => {
+    const corruptPng = Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      Buffer.from('truncated-after-signature'),
+    ])
+    const result = await imageOptimizerTransform(
+      { buffer: corruptPng, cacheControl: 'public, max-age=3600', contentType: 'image/png', etag: 'corrupt' },
+      { href: '/corrupt.png', mimeType: '', quality: 75, width: 64 },
+    )
+    expect(result.optimized).toBe(false)
+    expect(result.buffer.equals(corruptPng)).toBe(true)
+    await expect(validateImageDerivative({
+      alphaSource: false,
+      buffer: result.buffer,
+      contentType: result.contentType,
+      expectedType: 'image/png',
+      intrinsicHeight: 40,
+      intrinsicWidth: 100,
+      width: 64,
+    })).resolves.toBe(false)
+  })
+})
+
+describe('media response cache contract', () => {
+  it('sets public revalidation caching on successful static-file responses', () => {
+    const modify = typeof Media.upload === 'object' ? Media.upload.modifyResponseHeaders : undefined
+    expect(modify).toBeTypeOf('function')
+    const headers = modify?.({ headers: new Headers() } as never) as Headers
+    expect(headers.get('Cache-Control')).toBe('public, max-age=3600, must-revalidate')
+  })
+
+  it('marks media API errors no-store', () => {
+    const req = {} as { responseHeaders?: Headers }
+    noStoreMediaError({ req } as never)
+    expect(req.responseHeaders?.get('Cache-Control')).toBe('no-store')
+  })
+})
+
+describe('static fluid derivative pre-generation', () => {
+  it('pre-generates truthful AVIF, WebP and fallback fluid width-ladder derivatives', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'arr-static-media-'))
+    try {
+      const input = await sharp({
+        create: { background: '#336699', channels: 3, height: 600, width: 1200 },
+      }).jpeg({ quality: 90 }).toBuffer()
+      await fs.writeFile(path.join(root, 'fixture.jpg'), input)
+      const staticMedia = media({
+        filename: 'fixture.jpg',
+        hasAlpha: false,
+        height: 600,
+        id: 990,
+        intrinsicHeight: 600,
+        intrinsicWidth: 1200,
+        mimeType: 'image/jpeg',
+        sourceHash: 'static-fixture-v1',
+        width: 1200,
+      })
+      expect(selectStaticDerivativeFormat(staticMedia as never, 'image/avif,image/webp')).toBe('avif')
+      expect(selectStaticDerivativeFormat(staticMedia as never, 'image/webp')).toBe('webp')
+      expect(selectStaticDerivativeFormat(staticMedia as never, 'image/jpeg')).toBe('fallback')
+
+      const written = await writeStaticDerivatives(staticMedia as never, root)
+      expect(written).toEqual([480, 768, 960])
+      for (const [format, type] of [['avif', 'image/avif'], ['webp', 'image/webp'], ['fallback', 'image/jpeg']] as const) {
+        const derivative = await readStaticDerivative(staticMedia as never, 960, format, root)
+        expect(derivative?.contentType).toBe(type)
+        const metadata = await sharp(derivative!.buffer).metadata()
+        expect(metadata.width).toBe(960)
+        expect(metadata.height).toBe(480)
+      }
+    } finally {
+      await fs.rm(root, { force: true, recursive: true })
+    }
+  })
+
+  it('keys pre-generated derivatives by replacement fingerprint and prunes superseded versions', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'arr-static-versioned-media-'))
+    try {
+      const input = await sharp({
+        create: { background: '#336699', channels: 3, height: 600, width: 1200 },
+      }).jpeg({ quality: 90 }).toBuffer()
+      await fs.writeFile(path.join(root, 'fixture.jpg'), input)
+      const base = {
+        animationState: 'static' as const,
+        filename: 'fixture.jpg',
+        hasAlpha: false,
+        height: 600,
+        id: 989,
+        intrinsicHeight: 600,
+        intrinsicWidth: 1200,
+        mimeType: 'image/jpeg',
+        width: 1200,
+      }
+      await writeStaticDerivatives({ ...base, sourceHash: 'version-one' } as never, root)
+      await writeStaticDerivatives({ ...base, sourceHash: 'version-two' } as never, root)
+      const cacheRoot = path.dirname(staticDerivativeCacheDirectory(989, 'version-two', root))
+      const versions = await fs.readdir(cacheRoot)
+      expect(versions).toEqual(['version-two'])
+    } finally {
+      await fs.rm(root, { force: true, recursive: true })
+    }
+  })
+})
+
+describe('animated derivative generation', () => {
+  it('preserves frame count and timing while resizing animated WebP sources', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'arr-animated-media-'))
+    try {
+      const frames = [0, 1].map((_, index) => ({
+        create: {
+          background: index
+            ? { alpha: 1, b: 255, g: 0, r: 0 }
+            : { alpha: 1, b: 0, g: 0, r: 255 },
+          channels: 4 as const,
+          height: 40,
+          width: 100,
+        },
+      }))
+      const input = await sharp(frames as never, { join: { animated: true } })
+        .webp({ delay: [100, 200] })
+        .toBuffer()
+      await fs.writeFile(path.join(root, 'animated.webp'), input)
+      const animatedMedia = media({
+        animationState: 'animated',
+        filename: 'animated.webp',
+        height: 40,
+        id: 991,
+        intrinsicHeight: 40,
+        intrinsicWidth: 100,
+        mimeType: 'image/webp',
+        width: 100,
+      })
+      await writeAnimatedDerivatives(animatedMedia as never, root)
+      const derivative = await readAnimatedDerivative(animatedMedia as never, 64, root)
+      expect(derivative).toBeTruthy()
+      const metadata = await sharp(derivative!, { animated: true }).metadata()
+      expect(metadata.pages).toBe(2)
+      expect(metadata.delay).toEqual([100, 200])
+      expect(metadata.width).toBe(64)
+      expect(metadata.pageHeight).toBe(26)
+    } finally {
+      await fs.rm(root, { force: true, recursive: true })
+    }
+  })
+})
+
+
+describe('logo derivative generation', () => {
+  it('pre-generates exact aspect-dependent density widths', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'arr-logo-media-'))
+    try {
+      const input = await sharp({
+        create: { background: '#336699', channels: 3, height: 200, width: 400 },
+      }).png().toBuffer()
+      await fs.writeFile(path.join(root, 'logo.png'), input)
+      const logo = media({
+        filename: 'logo.png',
+        height: 200,
+        id: 992,
+        intrinsicHeight: 200,
+        intrinsicWidth: 400,
+        mimeType: 'image/png',
+        width: 400,
+      })
+      await writeLogoDerivatives(logo as never, root)
+      const derivative = await readLogoDerivative(logo as never, 240, root)
+      expect(derivative).toBeTruthy()
+      const metadata = await sharp(derivative!).metadata()
+      expect(metadata.width).toBe(240)
+      expect(metadata.height).toBe(120)
+      expect(metadata.format).toBe('webp')
+    } finally {
+      await fs.rm(root, { force: true, recursive: true })
+    }
   })
 })

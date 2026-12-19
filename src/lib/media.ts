@@ -2,6 +2,7 @@ import type { Media } from '@/payload-types'
 
 import { imageDerivativeUrl } from './image-derivative'
 import { FLUID_WIDTHS, OPTIMIZER_WIDTHS } from './image-widths'
+import { logoCandidateWidths } from './logo-widths'
 
 // Payload media is stored full-size (AI avatars are ~400 KB PNGs);
 // display URLs go through the built-in image optimizer (/_next/image)
@@ -35,18 +36,6 @@ export function faviconLinkProps(
   }
 }
 
-export function optimizeMediaUrl(
-  url: string | undefined,
-  width: number,
-  quality = 75,
-): string | undefined {
-  // SVGs are vectors — the raster optimizer refuses them (400) anyway.
-  if (!url || !url.startsWith('/api/media/file/') || url.endsWith('.svg')) {
-    return url
-  }
-  return `/_next/image?url=${encodeURIComponent(url)}&w=${width}&q=${quality}`
-}
-
 export type MediaWithImageMetadata = Media & {
   animationState?: 'animated' | 'static' | 'unknown' | null
   hasAlpha?: boolean | null
@@ -74,6 +63,8 @@ export type FluidImageContext =
   | 'job-body-figure'
   | 'onboarding-step-media'
   | 'lead-section-media'
+  | 'slide-deck-media'
+  | 'showcase-image'
   | 'post-card-media-1'
   | 'post-card-media-2'
   | 'post-card-media-3'
@@ -96,6 +87,8 @@ const FLUID_SIZES: Record<FluidImageContext, string> = {
   'job-body-figure': '(min-width: 60rem) 912px, calc(100vw - 48px)',
   'onboarding-step-media': '(min-width: 39rem) 576px, calc(100vw - 48px)',
   'lead-section-media': '(min-width: 60rem) 912px, calc(100vw - 48px)',
+  'slide-deck-media': '50vw',
+  'showcase-image': '192px',
   'post-card-media-1': '(min-width: 60rem) 910px, calc(100vw - 50px)',
   'post-card-media-2': '(min-width: 60rem) 446px, (max-width: 48rem) calc(100vw - 50px), calc(50vw - 34px)',
   'post-card-media-3': '(min-width: 60rem) 291.33px, (max-width: 48rem) calc(100vw - 50px), calc(33.333333vw - 28.666667px)',
@@ -112,6 +105,8 @@ const FALLBACK_WIDTHS: Record<FluidImageContext, number> = {
   'job-body-figure': 912,
   'onboarding-step-media': 576,
   'lead-section-media': 912,
+  'slide-deck-media': 960,
+  'showcase-image': 480,
   'post-card-media-1': 910,
   'post-card-media-2': 910,
   'post-card-media-3': 910,
@@ -128,6 +123,8 @@ const MAX_PHYSICAL_WIDTHS: Record<FluidImageContext, number> = {
   'job-body-figure': 1824,
   'onboarding-step-media': 1152,
   'lead-section-media': 1824,
+  'slide-deck-media': 2560,
+  'showcase-image': 576,
   'post-card-media-1': 1820,
   'post-card-media-2': 1436,
   'post-card-media-3': 1436,
@@ -170,9 +167,6 @@ const animationState = (media: MediaWithImageMetadata) => {
   return 'unknown'
 }
 
-const unsafeAlphaDownlevel = (media: MediaWithImageMetadata) =>
-  (media.mimeType === 'image/webp' || media.mimeType === 'image/avif') && media.hasAlpha !== false
-
 const canUseRuntimeOptimizer = (
   media: MediaWithImageMetadata | null | undefined,
   original: string,
@@ -184,8 +178,7 @@ const canUseRuntimeOptimizer = (
   !isIco(media) &&
   isLocalMediaUrl(original) &&
   Boolean(width && height) &&
-  animationState(media) === 'static' &&
-  !unsafeAlphaDownlevel(media)
+  ['animated', 'static'].includes(animationState(media))
 }
 
 const candidateUrl = (
@@ -235,11 +228,19 @@ const clampedNaturalSizes = (context: FluidImageContext, intrinsicWidth?: null |
 export function fluidImageDescriptor(
   media: MediaWithImageMetadata | null | undefined,
   context: FluidImageContext,
+  { displayWidth }: { displayWidth?: number } = {},
 ): ResponsiveImageDescriptor | undefined {
   const original = media?.url ?? undefined
   if (!media || !original) return undefined
-  const width = media?.intrinsicWidth ?? media?.width ?? undefined
-  const height = media?.intrinsicHeight ?? media?.height ?? undefined
+  const intrinsicWidth = media?.intrinsicWidth ?? media?.width ?? undefined
+  const intrinsicHeight = media?.intrinsicHeight ?? media?.height ?? undefined
+  const constrainedWidth = displayWidth && intrinsicWidth
+    ? Math.max(1, Math.min(Math.round(displayWidth), intrinsicWidth))
+    : undefined
+  const width = constrainedWidth ?? intrinsicWidth
+  const height = constrainedWidth && intrinsicWidth && intrinsicHeight
+    ? Math.max(1, Math.round((constrainedWidth * intrinsicHeight) / intrinsicWidth))
+    : intrinsicHeight
   const priority = context === 'page-hero' || context === 'post-cover-figure'
   const base: ResponsiveImageDescriptor = {
     fetchPriority: priority ? 'high' : 'auto',
@@ -248,16 +249,19 @@ export function fluidImageDescriptor(
     src: original,
     width,
   }
-  if (!canUseRuntimeOptimizer(media, original, width, height)) return base
-  const widths = fluidCandidateWidths(width as number, MAX_PHYSICAL_WIDTHS[context])
+  if (!canUseRuntimeOptimizer(media, original, intrinsicWidth, intrinsicHeight)) return base
+  const maximumPhysicalWidth = constrainedWidth
+    ? Math.min(MAX_PHYSICAL_WIDTHS[context], constrainedWidth * 2)
+    : MAX_PHYSICAL_WIDTHS[context]
+  const widths = fluidCandidateWidths(intrinsicWidth as number, maximumPhysicalWidth)
   if (!widths.length) return base
-  const fallbackWidth = FALLBACK_WIDTHS[context]
-  const fallback = widths.find((candidate) => candidate >= Math.min(fallbackWidth, width as number)) ?? widths[widths.length - 1]
+  const fallbackWidth = Math.min(FALLBACK_WIDTHS[context], width as number)
+  const fallback = widths.find((candidate) => candidate >= Math.min(fallbackWidth, intrinsicWidth as number)) ?? widths[widths.length - 1]
   return {
     ...base,
     sizes: clampedNaturalSizes(context, width),
-    src: candidateUrl(media, original, fallback, width as number),
-    srcSet: srcsetFor(media, original, widths, width as number),
+    src: candidateUrl(media, original, fallback, intrinsicWidth as number),
+    srcSet: srcsetFor(media, original, widths, intrinsicWidth as number),
   }
 }
 
@@ -308,24 +312,71 @@ export function fixedImageDescriptor(
   }
 }
 
+export function slideImageDescriptor(
+  media: MediaWithImageMetadata | null | undefined,
+  slideWidth = 960,
+): ResponsiveImageDescriptor | undefined {
+  const descriptor = fluidImageDescriptor(media, 'slide-deck-media')
+  const intrinsicWidth = media?.intrinsicWidth ?? media?.width
+  if (!descriptor || !intrinsicWidth) return descriptor
+  const halfWidth = intrinsicWidth / 2
+  const factor = halfWidth / slideWidth
+  const largeWidth = Math.max(1, Math.round(factor * 912))
+  return {
+    ...descriptor,
+    sizes: `(min-width: 60rem) ${largeWidth}px, calc((100vw - 48px) * ${Number(factor.toFixed(6))})`,
+  }
+}
+
+export function logoImageDescriptor(
+  media: MediaWithImageMetadata | null | undefined,
+): ResponsiveImageDescriptor | undefined {
+  const original = media?.url ?? undefined
+  if (!media || !original) return undefined
+  const intrinsicWidth = media?.intrinsicWidth ?? media?.width ?? undefined
+  const intrinsicHeight = media?.intrinsicHeight ?? media?.height ?? undefined
+  const aspect = intrinsicWidth && intrinsicHeight ? intrinsicWidth / intrinsicHeight : undefined
+  const cssHeight = 40
+  const cssWidth = aspect ? Math.max(1, Math.round(cssHeight * aspect)) : undefined
+  const base: ResponsiveImageDescriptor = {
+    fetchPriority: 'auto',
+    height: cssHeight,
+    loading: 'eager',
+    src: original,
+    width: cssWidth,
+  }
+  const animation = animationState(media)
+  if (
+    !isVector(media) &&
+    !isIco(media) &&
+    isLocalMediaUrl(original) &&
+    intrinsicWidth &&
+    intrinsicHeight &&
+    ['animated', 'static'].includes(animation) &&
+    cssWidth
+  ) {
+  } else {
+    return base
+  }
+  const exactWidths = logoCandidateWidths(media)
+  const densities = exactWidths
+    .map((exactWidth, index) => ({ density: index + 1, width: exactWidth }))
+    .filter((candidate) => candidate.width <= (intrinsicWidth as number))
+  const first = densities.find((candidate) => candidate.density === 1)
+  if (!first) return base
+  return {
+    ...base,
+    src: candidateUrl(media, original, first.width, intrinsicWidth as number),
+    srcSet: densities
+      .map((candidate) => `${candidateUrl(media, original, candidate.width, intrinsicWidth as number)} ${candidate.density}x`)
+      .join(', '),
+  }
+}
+
 export function postCardContext(columns: 1 | 2 | 3): FluidImageContext {
   return `post-card-media-${columns}` as FluidImageContext
 }
 
 export function featureCardContext(itemCount: number): FluidImageContext {
   return itemCount <= 1 ? 'feature-card-media-1' : itemCount === 2 ? 'feature-card-media-2' : 'feature-card-media-3'
-}
-
-// Prefer the pre-generated variant (Media.imageSizes) for a display
-// context; fall back to the optimizer for docs uploaded before sizes
-// existed, then to the raw original for non-media/external URLs.
-export function mediaUrl(
-  media: Media | null | undefined,
-  size: 'avatar' | 'card' | 'content' | 'hero' | 'logo',
-  fallbackWidth: number,
-): string | undefined {
-  return (
-    media?.sizes?.[size]?.url ??
-    optimizeMediaUrl(media?.url ?? undefined, fallbackWidth)
-  )
 }
