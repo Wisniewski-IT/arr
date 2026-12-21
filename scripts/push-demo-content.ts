@@ -168,9 +168,17 @@ async function ensureLocalMedia(relativePath: string, alt: string): Promise<numb
   }
   const buffer = readFileSync(filePath)
   const name = path.basename(filePath)
-  const mimetype = path.extname(name).toLowerCase() === '.svg'
-    ? 'image/svg+xml'
-    : 'application/octet-stream'
+  const mimetypes: Record<string, string> = {
+    '.avif': 'image/avif',
+    '.gif': 'image/gif',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.webp': 'image/webp',
+    '.woff2': 'font/woff2',
+  }
+  const mimetype = mimetypes[path.extname(name).toLowerCase()] ?? 'application/octet-stream'
   const doc = await payload.create({
     collection: 'media',
     data: { alt, sourcePath, sourceRepo: SOURCE_REPO },
@@ -228,14 +236,26 @@ async function ensureFont(
   return `@font-face{font-family:'${family}';src:url('${url}') format('woff2');font-style:${style};font-weight:${weight};font-display:swap}`
 }
 
+const LOCAL_IMAGE_RE = /!\[([^\]]*)\]\((media\/[^)\s]+)\)/g
+
 async function collectAndUpload(markdown: string): Promise<string> {
   const urls = [...markdown.matchAll(MARKDOWN_IMAGE_RE)]
   for (const [, , url] of urls) {
     await ensureMedia(url!)
   }
-  return markdown.replace(
+  const hotlinked = markdown.replace(
     MARKDOWN_IMAGE_RE,
     (_m, _alt, url) => `![media:${mediaIds.get(url!)}]()`,
+  )
+  // Relative `media/...` references (the customer-repo format) resolve
+  // against the demo content tree, mirroring production sites.
+  const locals = [...hotlinked.matchAll(LOCAL_IMAGE_RE)]
+  for (const [, alt, rel] of locals) {
+    await ensureLocalMedia(rel!, alt ?? '')
+  }
+  return hotlinked.replace(
+    LOCAL_IMAGE_RE,
+    (_m, alt, rel) => `![media:${mediaIds.get(rel!)}]()`,
   )
 }
 

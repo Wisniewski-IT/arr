@@ -1,5 +1,8 @@
 items:
-  - {label: Home, path: /}
+  - label: Home
+    path: /
+    children:
+      - {label: Hero Example, path: /hero-example}
   - {label: Blog, path: /blog}
   - {label: FAQ, path: /faq}
   - label: Team
