@@ -52,7 +52,7 @@ bash scripts/trivy-fs-scan.sh
 ```
 
 The scan script excludes generated output, installed dependency trees and
-submodule checkouts by default; arr adds generated documentation output
+submodule checkouts by default; ARR adds generated documentation output
 through `.trivy-skip-dirs`. Scan submodule repositories in their own
 checkouts.
 `.trivyignore` exceptions need a reason comment and an `exp:` expiry date.

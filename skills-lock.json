@@ -3,6 +3,7 @@
   "source": "+wit/agents/skills",
   "skills": {
     "testpayload": "942f12dd32377410baae7f7be9386994f7e69b28039824922fc313da58f2ef9e",
+    "evaluate-project-posting": "1a0c83bbdc607bcee93cb54f755d3dec0ab9bb04f6d6434010bf104a5c849d70",
     "research-item": "a7d5448c2f72876167424605867e9cefbb2f7de8643f2cec471fbb501f1fa55f",
     "wit-product-competitors": "b90ed9f08f849588510be9819d41bfa069c68af041981b4faf37952f28e2c06a",
     "wit-product-define": "c2ef1f9fc6bfa93c300e80a87ac2adb4ea616dd790aabde4605b8d65d31bac39",
@@ -16,7 +17,7 @@
     "review-standards": "fe560358fa56e4a90362fba13b0dbcbe7ea8caebcc249c6e08d79cd370159176",
     "template-refinement": "31af31866c4799643d75bce6aa39a6508ff5f266d372c383a10571a07d957edd",
     "wit-review": "514915ce9198b7f14a2735dc9e29f2034fb55b86bc9bffaf9fe066c0a970d6ad",
-    "wit-structure-check": "6cb7703a3f7592ce8edfb6abe0efcba4dbdd7b95b2547b5468fb8a4e56652707",
+    "wit-structure-check": "b28928b0bf8a27cb7d60ba7461766d4f9409eb8c85d8d28ffe8f83eefa31ad0f",
     "tasks-prioritize": "830f712945cbf97a4f3577295f3859dc8e76e9589b011420170e0c8f23d41390",
     "w1t-update-team": "44c4520c8a142be9c9bbce4c8ef296a7b5ab953bcacb639118885df22a162048",
     "code-review-pocock": "eae88095d0840259293d841e5358f625badad86495e269ee17ea36fc7e5735ca",
@@ -51,6 +52,7 @@
     "inheritance-game-design": "8e3799870b1b959f9038f118de88d1c62dd1710fb895fa9a6622525e488c3de8",
     "legal-grounding": "b207a04a4effd3feec5823b8f4debd2297a219238a83a6c864d0d6001c971cb2",
     "llm-eval-run-and-report": "626bf961a2a3551ef622b34d8bcff0adfedf2bc79d959704b540394ff3e59a1f",
-    "strategic-incentive-analysis": "d91ef729368b6ac578c0094c6108542c0f5a2b6e61531c2ce314281c36419923"
+    "strategic-incentive-analysis": "d91ef729368b6ac578c0094c6108542c0f5a2b6e61531c2ce314281c36419923",
+    "iac-domain-setup": "b6b9665a8d83e20df96d8fb89ef9d8324c2de0e7dbaf6c7581a8e50dd4b4e316"
   }
 }

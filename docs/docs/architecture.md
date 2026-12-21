@@ -24,7 +24,10 @@ image build: src/ + docs export ─► Docker image ─► GHCR ─► wit.docke
 - **`structures`** — generic site-layout documents (`name`, `data` JSON,
   `sourcePath`, `sourceRepo`); the `navigation` doc drives the header menu.
 - **`media`** — uploads with `alt`, `caption`, `sourceHash` (sha256 dedup),
-  `sourcePath`; named `imageSizes` per display context.
+  `sourcePath`; hook-populated `mediaKind`, `visibility`, `referenceState`
+  and intrinsic-dimension/alpha/animation metadata. Only the authoritative
+  original is stored — browser variants come from the `/image` derivative
+  gateway (see [Image handling](images.md)).
 - **`users`** — API-key auth (`useAPIKey`) plus `role`
   (`editor` / `content-bot`).
 - **`theme` global** — `cssLight`, `cssDark`,

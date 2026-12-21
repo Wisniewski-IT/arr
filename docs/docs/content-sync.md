@@ -1,5 +1,5 @@
 ---
-sidebar_position: 4
+sidebar_position: 5
 ---
 
 # Content sync contract
@@ -27,9 +27,11 @@ model — re-syncs are idempotent and the DB can always be rebuilt.
 ## Media
 
 `POST /api/media` deduplicates on `sourceHash` (sha256). In markdown,
-`![media:<id>]()` becomes a Lexical upload node. Components never serve
-`doc.url` directly — they resolve a named `imageSizes` variant via
-`mediaUrl()`/`getMediaUrl()`.
+`![media:<id>]()` becomes a Lexical upload node. External image URLs in
+markdown or raw HTML are rejected at the input boundary. Components never
+serve `doc.url` directly for display — they render through the responsive
+descriptor contract backed by the `/image` derivative gateway (see
+[Image handling](images.md)).
 
 ## Theme
 
