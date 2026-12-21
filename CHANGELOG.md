@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.87.1] - 2026-12-21
+
 ## [0.87.0] - 2026-12-21
 
 - Responsive image delivery: media render through one central responsive
