@@ -349,8 +349,10 @@ types:  npx payload generate:types && npx tsc
   every invocation.
 - A filesystem scan with scanners `vuln,misconfig`, severities `HIGH,CRITICAL`
   and `--ignore-unfixed` exits nonzero on any unignored finding; the GitHub
-  filesystem-scan workflow runs for dependency/Dockerfile/workflow changes
-  and on a schedule.
+  filesystem-scan workflow runs for scan-relevant dependency, container,
+  configuration and scanner changes and on a schedule.
+- `bash scripts/trivy-fs-scan.sh` is the canonical local and CI filesystem-scan
+  command; arr-specific generated-output skip entries live in `.trivy-skip-dirs`.
 - Before the existing multi-arch publish step, the image workflow builds a
   local `linux/amd64` image and scans it with the same enforcement settings;
   a finding prevents publication.

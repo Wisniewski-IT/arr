@@ -95,9 +95,13 @@ if [ ! -f "$bin" ]; then
   extract_archive "$tmp/$asset" "$tmp/extract"
   mkdir -p "$bin_dir"
   if [ ! -f "$bin" ]; then
-    if mv "$tmp/extract/trivy$exe" "$bin" 2>/dev/null; then
-      chmod +x "$bin"
-    elif [ ! -f "$bin" ]; then
+    tmp_bin="$bin_dir/.trivy-download.$$"
+    if mv "$tmp/extract/trivy$exe" "$tmp_bin" 2>/dev/null; then
+      chmod +x "$tmp_bin"
+      mv -n "$tmp_bin" "$bin" 2>/dev/null || true
+      rm -f "$tmp_bin"
+    fi
+    if [ ! -f "$bin" ]; then
       echo "failed to install Trivy at $bin" >&2
       exit 1
     fi

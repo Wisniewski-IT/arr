@@ -3,18 +3,47 @@ name: trivy-fs-scan
 on:
   push:
     paths:
-      - 'package.json'
-      - 'package-lock.json'
-      - 'docs/package.json'
-      - 'docs/package-lock.json'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'docker-compose*.yml'
-      - 'scripts/test-image.sh'
+      - '**/package.json'
+      - '**/package-lock.json'
+      - '**/npm-shrinkwrap.json'
+      - '**/pnpm-lock.yaml'
+      - '**/yarn.lock'
+      - '**/bun.lock'
+      - '**/bun.lockb'
+      - '**/requirements*.txt'
+      - '**/pyproject.toml'
+      - '**/poetry.lock'
+      - '**/Pipfile'
+      - '**/Pipfile.lock'
+      - '**/uv.lock'
+      - '**/go.mod'
+      - '**/go.sum'
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - '**/pom.xml'
+      - '**/build.gradle'
+      - '**/build.gradle.kts'
+      - '**/gradle.lockfile'
+      - '**/composer.json'
+      - '**/composer.lock'
+      - '**/Gemfile'
+      - '**/Gemfile.lock'
+      - '**/Dockerfile'
+      - '**/.dockerignore'
+      - '**/docker-compose*.yml'
+      - '**/docker-compose*.yaml'
+      - '**/compose*.yml'
+      - '**/compose*.yaml'
+      - '**/*.tf'
+      - '**/*.tfvars'
+      - '**/*.yaml'
+      - '**/*.yml'
       - 'scripts/trivy.sh'
+      - 'scripts/trivy-fs-scan.sh'
       - '.trivyignore'
-      - '.github/workflows/build.yml'
-      - '.github/workflows/trivy-fs-scan.yml'
+      - '.trivy-skip-dirs'
+      - '.gitmodules'
+      - 'trivy.yaml'
   schedule:
     - cron: '23 4 * * *'
   workflow_dispatch:
@@ -29,26 +58,5 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Trivy filesystem scan
-        run: |
-          bash scripts/trivy.sh fs \
-            --scanners vuln,misconfig \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 1 \
-            --disable-telemetry \
-            --no-progress \
-            --skip-dirs .git \
-            --skip-dirs .next \
-            --skip-dirs node_modules \
-            --skip-dirs docs/node_modules \
-            --skip-dirs docs/build \
-            --skip-dirs docs/.docusaurus \
-            --skip-dirs public/docs \
-            --skip-dirs coverage \
-            --skip-dirs test-results \
-            --skip-dirs playwright-report \
-            --skip-dirs .agents \
-            --skip-dirs biti \
-            --skip-dirs wit_pytools \
-            --skip-dirs +wit \
-            .
+        shell: bash
+        run: bash scripts/trivy-fs-scan.sh

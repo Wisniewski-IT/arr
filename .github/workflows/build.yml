@@ -42,29 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - run: |
-          bash scripts/trivy.sh fs \
-            --scanners vuln,misconfig \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 1 \
-            --disable-telemetry \
-            --no-progress \
-            --skip-dirs .git \
-            --skip-dirs .next \
-            --skip-dirs node_modules \
-            --skip-dirs docs/node_modules \
-            --skip-dirs docs/build \
-            --skip-dirs docs/.docusaurus \
-            --skip-dirs public/docs \
-            --skip-dirs coverage \
-            --skip-dirs test-results \
-            --skip-dirs playwright-report \
-            --skip-dirs .agents \
-            --skip-dirs biti \
-            --skip-dirs wit_pytools \
-            --skip-dirs +wit \
-            .
+      - run: bash scripts/trivy-fs-scan.sh
 
   image:
     needs: [secret-scan, trivy-fs-scan]

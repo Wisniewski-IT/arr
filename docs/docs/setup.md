@@ -48,31 +48,13 @@ Trivy covers only `vuln,misconfig` — Betterleaks remains the secret scanner.
 Run the filesystem scan locally with:
 
 ```sh
-bash scripts/trivy.sh fs \
-  --scanners vuln,misconfig \
-  --severity HIGH,CRITICAL \
-  --ignore-unfixed \
-  --exit-code 1 \
-  --disable-telemetry \
-  --skip-dirs .git \
-  --skip-dirs .next \
-  --skip-dirs node_modules \
-  --skip-dirs docs/node_modules \
-  --skip-dirs docs/build \
-  --skip-dirs docs/.docusaurus \
-  --skip-dirs public/docs \
-  --skip-dirs coverage \
-  --skip-dirs test-results \
-  --skip-dirs playwright-report \
-  --skip-dirs .agents \
-  --skip-dirs biti \
-  --skip-dirs wit_pytools \
-  --skip-dirs +wit \
-  .
+bash scripts/trivy-fs-scan.sh
 ```
 
-The skip list excludes generated output, installed dependency trees, and
-submodule repositories. Scan submodule repositories in their own checkouts.
+The scan script excludes generated output, installed dependency trees and
+submodule checkouts by default; arr adds generated documentation output
+through `.trivy-skip-dirs`. Scan submodule repositories in their own
+checkouts.
 `.trivyignore` exceptions need a reason comment and an `exp:` expiry date.
 Never commit raw scan reports; they contain package inventories or local
 paths.
@@ -101,7 +83,7 @@ test:   npm run test:int        (vitest, needs PostgreSQL via docker compose up)
 lint:   npm run lint && npx markdownlint-cli2 "**/*.md"
 types:  npx payload generate:types && npx tsc
 scan:   bash scripts/scan-secrets.sh history
-trivy:  bash scripts/trivy.sh fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --disable-telemetry --skip-dirs .git --skip-dirs .next --skip-dirs node_modules --skip-dirs docs/node_modules --skip-dirs docs/build --skip-dirs docs/.docusaurus --skip-dirs public/docs --skip-dirs coverage --skip-dirs test-results --skip-dirs playwright-report --skip-dirs .agents --skip-dirs biti --skip-dirs wit_pytools --skip-dirs +wit .
+trivy:  bash scripts/trivy-fs-scan.sh
 ```
 
 ## The demo/test server

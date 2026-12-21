@@ -25,7 +25,7 @@ lint:   npm run lint && npx markdownlint-cli2 "**/*.md" && bash scripts/vale-lin
 vale:   bash scripts/vale-lint.sh  (English docs prose only)
 types:  npx payload generate:types
 scan:   bash scripts/scan-secrets.sh history  (staged changes: bash scripts/scan-secrets.sh staged)
-trivy:  bash scripts/trivy.sh fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --disable-telemetry --skip-dirs .git --skip-dirs .next --skip-dirs node_modules --skip-dirs docs/node_modules --skip-dirs docs/build --skip-dirs docs/.docusaurus --skip-dirs public/docs --skip-dirs coverage --skip-dirs test-results --skip-dirs playwright-report --skip-dirs .agents --skip-dirs biti --skip-dirs wit_pytools --skip-dirs +wit .
+trivy:  bash scripts/trivy-fs-scan.sh
 ```
 
 <!-- markdownlint-disable MD025 -->

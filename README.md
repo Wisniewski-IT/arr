@@ -125,33 +125,15 @@ invocation. Secret scanning remains Betterleaks-only; Trivy runs with the
 Manual filesystem scan:
 
 ```sh
-bash scripts/trivy.sh fs \
-  --scanners vuln,misconfig \
-  --severity HIGH,CRITICAL \
-  --ignore-unfixed \
-  --exit-code 1 \
-  --disable-telemetry \
-  --skip-dirs .git \
-  --skip-dirs .next \
-  --skip-dirs node_modules \
-  --skip-dirs docs/node_modules \
-  --skip-dirs docs/build \
-  --skip-dirs docs/.docusaurus \
-  --skip-dirs public/docs \
-  --skip-dirs coverage \
-  --skip-dirs test-results \
-  --skip-dirs playwright-report \
-  --skip-dirs .agents \
-  --skip-dirs biti \
-  --skip-dirs wit_pytools \
-  --skip-dirs +wit \
-  .
+bash scripts/trivy-fs-scan.sh
 ```
 
-The skip list keeps generated output, installed dependency trees, and
-submodule repositories out of the arr scan. Scan submodule repositories in
-their own checkouts. GitHub runs the filesystem scan for dependency and
-Dockerfile changes and daily; `build.yml` runs it again as an
+The scan script skips generated output, installed dependency trees and
+submodule checkouts by default. arr adds its generated documentation output
+through `.trivy-skip-dirs`. Scan submodule repositories in their own
+checkouts.
+GitHub runs the filesystem scan for scan-relevant dependency, container and
+configuration changes and daily; `build.yml` runs it again as an
 image-publication gate. Before the existing multi-arch publish step, the
 image workflow builds and scans a local `linux/amd64` image. A local
 equivalent is:

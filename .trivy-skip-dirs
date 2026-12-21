@@ -1,0 +1,5 @@
+# arr generated output
+docs/node_modules
+docs/build
+docs/.docusaurus
+public/docs
