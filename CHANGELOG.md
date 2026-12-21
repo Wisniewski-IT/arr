@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.89.1] - 2026-12-21
+
 ## [0.89.0] - 2026-12-21
 
 - Navbar scrolled-state support: the header script toggles `.is-scrolled`
