@@ -17,6 +17,7 @@ import { LeadSection } from '@/components/organisms/lead-section'
 import { OnboardingStep } from '@/components/organisms/onboarding-step'
 import { PageHero } from '@/components/organisms/page-hero'
 import { mediaRead } from '@/access/media'
+import { protectedMediaFileHandler } from '@/lib/protected-media-file'
 import { Media } from '@/collections/Media'
 import { Pages } from '@/collections/Pages'
 import { Jobs } from '@/plugins/jobs/collections/Jobs'
@@ -1071,6 +1072,38 @@ describe('media static-file access', () => {
     expect(mediaRead({ isReadingStaticFile: false, req: { user: null } } as never)).toBe(true)
   })
 })
+  it('serves protected images when access passes no doc (editor boolean-true path)', async () => {
+    const filename = `visibility-${Date.now()}-handler-test.png`
+    await fs.writeFile(path.resolve('media', filename), zlib.gzipSync(Buffer.from('png-bytes')))
+    const mediaDoc = { filename, mediaKind: 'image', mimeType: 'image/png', visibility: 'protected' }
+    const req = {
+      headers: new Headers(),
+      payload: { find: async () => ({ docs: [mediaDoc] }) },
+    }
+    try {
+      const response = (await protectedMediaFileHandler(req as never, {
+        doc: undefined as never,
+        params: { collection: 'media', filename },
+      })) as Response
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+    } finally {
+      await fs.unlink(path.resolve('media', filename)).catch(() => undefined)
+    }
+  })
+
+  it('falls through to default serving when the doc lookup finds nothing', async () => {
+    const req = {
+      headers: new Headers(),
+      payload: { find: async () => ({ docs: [] }) },
+    }
+    const response = await protectedMediaFileHandler(req as never, {
+      doc: undefined as never,
+      params: { collection: 'media', filename: 'missing.png' },
+    })
+    expect(response).toBeUndefined()
+  })
+
 
 
 

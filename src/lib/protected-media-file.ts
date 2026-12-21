@@ -42,8 +42,18 @@ const handler = async (
     params: { collection: string; filename: string; prefix?: string }
   },
 ) => {
-  const media = doc as Media
-  if (media.mediaKind !== 'image' || media.visibility === 'public') return undefined
+  let media = doc as Media | undefined
+  if (!media) {
+    const found = await req.payload.find({
+      collection: 'media',
+      limit: 1,
+      overrideAccess: true,
+      req,
+      where: { filename: { equals: params.filename } },
+    })
+    media = found.docs[0]
+  }
+  if (!media || media.mediaKind !== 'image' || media.visibility === 'public') return undefined
 
   const root = path.resolve('media')
   const filePath = path.resolve(root, params.filename)
