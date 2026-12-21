@@ -2,7 +2,17 @@ items:
   - label: Home
     path: /
     children:
-      - {label: Hero Example, path: /hero-example}
+      - {label: Hero Template, path: /templates/hero}
+      - {label: Contact Template, path: /templates/contact}
+      - {label: Dashboard Template, path: /templates/dashboard}
+      - {label: Default Template, path: /templates/default}
+      - {label: Docs Template, path: /templates/docs}
+      - {label: Features Template, path: /templates/features}
+      - {label: Jobs-List Template, path: /templates/jobs-list}
+      - {label: Journey Template, path: /templates/journey}
+      - {label: Pricing Template, path: /templates/pricing}
+      - {label: Showcase Template, path: /templates/showcase}
+      - {label: Slide Template, path: /templates/slide}
   - {label: Blog, path: /blog}
   - {label: FAQ, path: /faq}
   - label: Team

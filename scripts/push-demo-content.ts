@@ -524,6 +524,7 @@ for (const file of files) {
       path: routePath,
       markdownRaw,
       template: str(fm.template),
+      slideOptions: (fm.slideOptions as Record<string, unknown>) ?? undefined,
       meta: {
         title: str(fm.meta_title) ?? str(fm.title),
         description: str(fm.meta_description) ?? str(fm.description),

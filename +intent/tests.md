@@ -492,6 +492,12 @@ types:  npx payload generate:types && npx tsc
 
 - Optimizer/media cache behavior remains compatible with the caching spec's transitional and fingerprinted-media contracts; image originals and derivatives carry `Cache-Control: no-store` while their media are not published-visible.
 
+### A65 Sticky shrinking navbar (spec `+wit/specs/arr/arr/`; FR-015)
+
+- The site header remains visible at the top of the viewport while scrolling and returns to its full size at the top of the page.
+- In the scrolled sticky state, primary navigation items and submenu-band items share the same reduced token-driven height, and the brand image uses its reduced token-driven maximum height.
+- The state change uses the shell.css contract values (navigation items 56px → 40px, brand image 40px → 32px) and is removed again at scroll top.
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`

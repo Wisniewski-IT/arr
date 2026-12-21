@@ -1,0 +1,35 @@
+# Fixture for the pricing template demo (/templates/pricing).
+plans:
+  - name: Basic
+    price: "49 €"
+    period: per month
+    ctaLabel: Choose Basic
+    ctaHref: /contact
+    features:
+      - Monitoring of one server
+      - Monthly report
+      - E-mail support
+  - name: Business
+    price: "149 €"
+    period: per month
+    badge: Popular
+    ctaLabel: Choose Business
+    ctaHref: /contact
+    ctaVariant: primary
+    features:
+      - Up to ten systems
+      - Tested backups included
+      - Phone support
+  - name: Enterprise
+    price: on request
+    ctaLabel: Contact us
+    ctaHref: /contact
+    features:
+      - Unlimited systems
+      - Dedicated contact person
+      - Quarterly audits
+faq:
+  - title: Is there a minimum term?
+    content: No — every plan can be cancelled monthly.
+  - title: What does tested backup mean?
+    content: We restore your data regularly and document the result.

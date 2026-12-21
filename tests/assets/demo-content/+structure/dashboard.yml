@@ -1,0 +1,21 @@
+# Fixture for the dashboard template demo (/templates/dashboard).
+notifications:
+  - {text: "Backup completed successfully", time: "08:00", tone: positive}
+  - {text: "Certificate renews in 14 days", time: "07:45", tone: warning}
+  - {text: "New login from unknown device", time: "06:30", tone: negative}
+steps:
+  - {title: "Inventory", description: "Systems catalogued", status: done}
+  - {title: "Hardening", description: "Baseline applied", status: current}
+  - {title: "Audit", description: "External review", status: upcoming}
+table:
+  columns:
+    - {key: system, label: System}
+    - {key: status, label: Status}
+    - {key: updated, label: Updated}
+  rows:
+    - {system: "mail-01", status: "healthy", updated: "08:00"}
+    - {system: "files-02", status: "degraded", updated: "07:12"}
+widgets:
+  - {title: "Systems", value: "24", footer: "3 in maintenance"}
+  - {title: "Incidents", value: "1", footer: "open since Monday"}
+  - {title: "Coverage", value: "96%", footer: "of endpoints"}

@@ -11,6 +11,10 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- Navbar scrolled-state support: the header script toggles `.is-scrolled`
+  while the page is scrolled and removes it at scroll top so the shell theme
+  can compact navigation items and the brand image in the sticky state.
+
 ## [0.87.2] - 2026-12-21
 
 ## [0.87.1] - 2026-12-21

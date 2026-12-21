@@ -1,0 +1,15 @@
+# Fixture for the features template demo (/templates/features).
+items:
+  - icon: check
+    title: Verified backups
+    description: Restore tests with documented results, not promises.
+    href: /templates/pricing
+  - icon: clock
+    title: Monitoring around the clock
+    description: Systems report anomalies before they become outages.
+  - icon: download
+    title: Documented access
+    description: Every permission change lands in an audit report.
+  - icon: grid
+    title: One contact person
+    description: The engineer who set it up also operates it.
