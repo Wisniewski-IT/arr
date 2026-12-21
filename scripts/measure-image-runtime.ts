@@ -1,5 +1,7 @@
 import 'dotenv/config'
 
+import crypto from 'node:crypto'
+
 import fs from 'fs/promises'
 import path from 'path'
 
@@ -18,11 +20,16 @@ const percentile95 = (values: number[]) => {
   return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)] ?? 0
 }
 
+const internalToken = crypto
+  .createHash('sha256')
+  .update(`${process.env.PAYLOAD_SECRET ?? ''}:arr-image-internal`)
+  .digest('hex')
+
 const timed = async (url: string) => {
   const started = performance.now()
   const response = await fetch(url, {
     cache: 'no-store',
-    headers: { accept: 'image/avif,image/webp,image/jpeg' },
+    headers: { accept: 'image/avif,image/webp,image/jpeg', 'x-arr-image-internal': internalToken },
   })
   const bytes = (await response.arrayBuffer()).byteLength
   return {
@@ -75,6 +82,18 @@ const cacheDiff = (
   ).length,
 })
 
+
+const runtimeOptimizerUrl = (media: Media) => {
+  if (!media.url) throw new Error('measurement media has no URL')
+  const source = new URL(media.url, baseURL)
+  source.searchParams.set('v', media.sourceHash ?? `${media.id}:${media.updatedAt}`)
+  const url = new URL('/_next/image', baseURL)
+  url.searchParams.set('url', `${source.pathname}${source.search}`)
+  url.searchParams.set('w', String(width))
+  url.searchParams.set('q', '75')
+  return url.toString()
+}
+
 const payload = await getPayload({ config: await config })
 const created: number[] = []
 const uploadLarge = async (input: Buffer, index: number) => {
@@ -87,6 +106,7 @@ const uploadLarge = async (input: Buffer, index: number) => {
       sourcePath: `media/${name}`,
       sourceRepo: 'arr-runtime-measurement',
     },
+    context: { skipStaticDerivativeGeneration: true },
     file: { data: input, mimetype: 'image/png', name, size: input.length },
     overrideAccess: true,
   }) as Media
@@ -111,14 +131,15 @@ try {
   const warm: number[] = []
   const outcomes = []
 
-  const cacheRoot = path.resolve('.next/cache/images')
+  const devCacheRoot = path.resolve('.next/dev/cache/images')
+  const cacheRoot = await fs.stat(devCacheRoot).then(() => devCacheRoot).catch(() => path.resolve('.next/cache/images'))
   const cacheBefore = await cacheSnapshot(cacheRoot)
   const coldMedia = await publishMeasurementMedia(await Promise.all(
     Array.from({ length: iterations }, (_, index) => uploadLarge(input, index)),
   ))
   const warmMedia = coldMedia[0]
   for (const media of coldMedia) {
-    const result = await timed(`${baseURL}/image?id=${media.id}&w=${width}`)
+    const result = await timed(runtimeOptimizerUrl(media))
     if (result.status !== 200) {
       throw new Error(`cold derivative failed with ${result.status}`)
     }
@@ -129,7 +150,7 @@ try {
   const cacheAfterCold = await cacheSnapshot(cacheRoot)
   if (!warmMedia) throw new Error('no measurement media created')
   for (let index = 0; index < Math.max(5, iterations * 2); index += 1) {
-    const result = await timed(`${baseURL}/image?id=${warmMedia.id}&w=${width}`)
+    const result = await timed(runtimeOptimizerUrl(warmMedia))
     if (result.status !== 200) {
       throw new Error(`warm derivative failed with ${result.status}`)
     }
@@ -142,7 +163,7 @@ try {
     Array.from({ length: 4 }, (_, index) => uploadLarge(input, iterations + index)),
   ))
   const concurrentStarted = performance.now()
-  const concurrent = await Promise.all(concurrentMedia.map((media) => timed(`${baseURL}/image?id=${media.id}&w=${width}`)))
+  const concurrent = await Promise.all(concurrentMedia.map((media) => timed(runtimeOptimizerUrl(media))))
   const concurrentWallMs = performance.now() - concurrentStarted
   if (concurrent.some((result) => result.status !== 200)) {
     throw new Error('concurrent derivative measurement failed')
@@ -153,6 +174,7 @@ try {
     byteOutcomes: outcomes,
     cache: {
       cold: cacheDiff(cacheBefore, cacheAfterCold),
+      root: cacheRoot,
       warm: cacheDiff(cacheAfterCold, cacheAfterWarm),
     },
     coldP95Ms: percentile95(cold),
@@ -179,4 +201,7 @@ try {
   for (const id of created) {
     await payload.delete({ collection: 'media', id, overrideAccess: true }).catch(() => undefined)
   }
+  await payload.destroy()
 }
+
+process.exit(process.exitCode ?? 0)

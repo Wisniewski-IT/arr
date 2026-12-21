@@ -5,7 +5,7 @@ import { FLUID_WIDTHS, OPTIMIZER_WIDTHS } from './image-widths'
 import { logoCandidateWidths } from './logo-widths'
 
 // Payload media is stored full-size (AI avatars are ~400 KB PNGs);
-// display URLs go through the built-in image optimizer (/_next/image)
+// display URLs go through the arr-controlled `/image` derivative gateway
 // so cards and bylines don't pull originals. Only local
 // /api/media/file/** paths are optimizable (next.config localPatterns) —
 // anything else passes through unchanged.

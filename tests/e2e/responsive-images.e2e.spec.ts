@@ -1,7 +1,7 @@
 import fs from 'fs/promises'
 import path from 'path'
 
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Browser, type Page } from '@playwright/test'
 import { getPayload } from 'payload'
 import sharp from 'sharp'
 
@@ -199,6 +199,9 @@ async function cleanupResponsiveContent(payload: PayloadInstance) {
 const imageMeasurement = async (page: Page, selector: string) => {
   const locator = page.locator(selector).first()
   await expect(locator).toBeVisible()
+  await expect.poll(async () =>
+    locator.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+  ).toBe(true)
   return await locator.evaluate((image: HTMLImageElement) => {
     const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
     const resource = resources.find((entry) => entry.name === image.currentSrc)
@@ -240,6 +243,68 @@ const candidateWidth = (url: string) => {
   return width ? Number(width) : undefined
 }
 
+type ReferenceViewport = {
+  deviceScaleFactor: number
+  height: number
+  name: string
+  width: number
+}
+
+const REFERENCE_VIEWPORTS: ReferenceViewport[] = [
+  { deviceScaleFactor: 1, height: 740, name: 'minimum-320x1', width: 320 },
+  { deviceScaleFactor: 3, height: 740, name: 'mobile-360x3', width: 360 },
+  { deviceScaleFactor: 1, height: 1024, name: 'breakpoint-768x1', width: 768 },
+  { deviceScaleFactor: 2, height: 1024, name: 'tablet-768x2', width: 768 },
+  { deviceScaleFactor: 1, height: 900, name: 'laptop-1280x1', width: 1280 },
+  { deviceScaleFactor: 2, height: 900, name: 'retina-1280x2', width: 1280 },
+  { deviceScaleFactor: 1, height: 1080, name: 'desktop-1920x1', width: 1920 },
+  { deviceScaleFactor: 1, height: 1440, name: 'wide-2560x1', width: 2560 },
+]
+
+const expectCardCandidate = (
+  measurement: Awaited<ReturnType<typeof imageMeasurement>>,
+  viewport: ReferenceViewport,
+) => {
+  expect(measurement.complete).toBe(true)
+  expect(measurement.srcSet).toContain('/image?')
+  expect(measurement.encodedBodySize).toBeLessThan(200 * 1024)
+  const width = candidateWidth(measurement.currentSrc)
+  if (width) {
+    expect(width).toBeGreaterThanOrEqual(Math.floor(measurement.width * viewport.deviceScaleFactor))
+  }
+}
+
+const measureCardAndFixedGroups = async (browser: Browser, viewport: ReferenceViewport) => {
+  const context = await browser.newContext({
+    deviceScaleFactor: viewport.deviceScaleFactor,
+    viewport: { height: viewport.height, width: viewport.width },
+  })
+  try {
+    const page = await context.newPage()
+    await page.goto(`${baseURL}/blog`, { waitUntil: 'networkidle' })
+
+    const featured = await imageMeasurement(page, '.post-list-featured .card-media img')
+    expect(featured.sizes).toBe('(min-width: 60rem) 360.8px, (min-width: 48rem) calc(40vw - 23.2px), calc(100vw - 50px)')
+    expectCardCandidate(featured, viewport)
+
+    await page.locator('.post-list.card-grid .card-media img').first().scrollIntoViewIfNeeded()
+    const gridCard = await imageMeasurement(page, '.post-list.card-grid .card-media img')
+    expect(gridCard.sizes).toBe('(min-width: 60rem) 446px, (max-width: 48rem) calc(100vw - 50px), calc(50vw - 34px)')
+    expectCardCandidate(gridCard, viewport)
+
+    await page.locator('.avatar img').first().scrollIntoViewIfNeeded()
+    const avatar = await imageMeasurement(page, '.avatar img')
+    expect(avatar.srcSet).toMatch(/\d+x/)
+    expect(avatar.encodedBodySize).toBeLessThan(75 * 1024)
+
+    const logo = await imageMeasurement(page, 'img.site-logo')
+    expect(logo.srcSet).toMatch(/\d+x/)
+    expect(logo.encodedBodySize).toBeLessThan(75 * 1024)
+  } finally {
+    await context.close()
+  }
+}
+
 test.describe.configure({ mode: 'serial' })
 
 test.describe('responsive image browser contract', () => {
@@ -272,16 +337,7 @@ test.describe('responsive image browser contract', () => {
     await cleanupResponsiveContent(payload)
   })
 
-  for (const viewport of [
-    { deviceScaleFactor: 1, height: 740, name: 'minimum-320x1', width: 320 },
-    { deviceScaleFactor: 3, height: 740, name: 'mobile-360x3', width: 360 },
-    { deviceScaleFactor: 1, height: 1024, name: 'breakpoint-768x1', width: 768 },
-    { deviceScaleFactor: 2, height: 1024, name: 'tablet-768x2', width: 768 },
-    { deviceScaleFactor: 1, height: 900, name: 'laptop-1280x1', width: 1280 },
-    { deviceScaleFactor: 2, height: 900, name: 'retina-1280x2', width: 1280 },
-    { deviceScaleFactor: 1, height: 1080, name: 'desktop-1920x1', width: 1920 },
-    { deviceScaleFactor: 1, height: 1440, name: 'wide-2560x1', width: 2560 },
-  ]) {
+  for (const viewport of REFERENCE_VIEWPORTS) {
     test(`measures hero and content candidates at ${viewport.name}`, async ({ browser }) => {
       const context = await browser.newContext({
         deviceScaleFactor: viewport.deviceScaleFactor,
@@ -323,7 +379,7 @@ test.describe('responsive image browser contract', () => {
       expect(hero.width).toBeGreaterThan(viewport.width * 0.95)
       const heroCandidate = candidateWidth(hero.currentSrc)
       if (heroCandidate) {
-        expect(heroCandidate).toBeGreaterThanOrEqual(Math.floor(hero.width * viewport.deviceScaleFactor * 0.8))
+        expect(heroCandidate).toBeGreaterThanOrEqual(Math.floor(hero.width * viewport.deviceScaleFactor))
         expect(heroCandidate).toBeLessThanOrEqual(2560)
       }
       expect(hero.encodedBodySize).toBeGreaterThan(0)
@@ -341,7 +397,7 @@ test.describe('responsive image browser contract', () => {
       expect(Math.abs(figure.width - expectedContentWidth)).toBeLessThanOrEqual(expectedContentWidth * 0.06)
       const figureCandidate = candidateWidth(figure.currentSrc)
       if (figureCandidate) {
-        expect(figureCandidate).toBeGreaterThanOrEqual(Math.floor(figure.width * viewport.deviceScaleFactor * 0.8))
+        expect(figureCandidate).toBeGreaterThanOrEqual(Math.floor(figure.width * viewport.deviceScaleFactor))
       }
       expect(figure.encodedBodySize).toBeGreaterThan(0)
       expect(figure.encodedBodySize).toBeLessThan(350 * 1024)
@@ -370,6 +426,7 @@ test.describe('responsive image browser contract', () => {
       expect(cls).toBeLessThan(0.01)
       expect(derivativeTypes.some((type) => type.includes('avif') || type.includes('webp'))).toBe(true)
       await context.close()
+      await measureCardAndFixedGroups(browser, viewport)
     })
   }
 

@@ -7,9 +7,15 @@ import type { PayloadRequest } from 'payload'
 
 import { rebuildMediaVisibilityProjection } from '../lib/media-visibility'
 
+let projectionQueue: Promise<void> = Promise.resolve()
+
 const rebuild = async (req: PayloadRequest) => {
   if (req.context?.mediaVisibilityProjection) return
-  await rebuildMediaVisibilityProjection(req.payload, req)
+  const run = projectionQueue.then(() =>
+    rebuildMediaVisibilityProjection(req.payload, req).then(() => undefined),
+  )
+  projectionQueue = run.catch(() => undefined)
+  await run
 }
 
 export const rebuildMediaVisibilityAfterChange: CollectionAfterChangeHook = async ({

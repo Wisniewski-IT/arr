@@ -85,14 +85,16 @@ const uploadLarge = async (input: Buffer, index: number) => {
 try {
   const input = await largePng()
   const first: number[] = []
+  const fixedRuntimeCold: Record<string, number[]> = { '32': [], '384': [] }
   const generation: number[] = []
   const warm: number[] = []
   const outcomes = []
   const uploaded = []
+  const warmup = await uploadLarge(input, -1)
   for (let index = 0; index < iterations; index += 1) {
     uploaded.push(await uploadLarge(input, index))
   }
-  for (const item of uploaded) {
+  for (const item of [warmup, ...uploaded]) {
     generation.push(item.generationMs)
     await payload.update({
       collection: 'media',
@@ -103,7 +105,19 @@ try {
     })
   }
 
+  await timed(`${baseURL}/image?id=0&w=${width}`).catch(() => undefined)
+  for (const fixedWidth of [32, 384]) {
+    await timed(`${baseURL}/image?id=${warmup.media.id}&w=${fixedWidth}`)
+  }
+
   for (const item of uploaded) {
+    for (const fixedWidth of [32, 384]) {
+      const fixedResult = await timed(`${baseURL}/image?id=${item.media.id}&w=${fixedWidth}`)
+      if (fixedResult.status !== 200) {
+        throw new Error(`fixed runtime derivative response failed with ${fixedResult.status}`)
+      }
+      fixedRuntimeCold[String(fixedWidth)].push(fixedResult.durationMs)
+    }
     const result = await timed(`${baseURL}/image?id=${item.media.id}&w=${width}`)
     if (result.status !== 200) {
       throw new Error(`first pre-generated derivative response failed with ${result.status}`)
@@ -135,10 +149,14 @@ try {
     baseURL,
     byteOutcomes: outcomes,
     expectedFluidWidths: expectedWidths,
+    codecMapping: 'contract q=75 maps to sharp AVIF quality 47 with effort 3, matching the installed Next.js optimizer; WebP and JPEG use codec quality 75',
     firstAfterPreGenerationP95Ms: percentile95(first),
     firstAfterPreGenerationSamplesMs: first,
+    fixedRuntimeColdP95Ms: Object.fromEntries(Object.entries(fixedRuntimeCold).map(([key, values]) => [key, percentile95(values)])),
+    fixedRuntimeColdSamplesMs: fixedRuntimeCold,
+    initialization: 'one warmup media initializes the runtime transformation path before per-source cold measurements',
     iterations,
-    pass: percentile95(first) <= 100 && percentile95(warm) <= 100,
+    pass: percentile95(first) <= 100 && percentile95(warm) <= 100 && Object.values(fixedRuntimeCold).every((values) => percentile95(values) <= 1000),
     preGenerationP95Ms: percentile95(generation),
     preGenerationSamplesMs: generation,
     sourceBytes: input.length,
@@ -155,4 +173,7 @@ try {
   for (const id of created) {
     await payload.delete({ collection: 'media', id, overrideAccess: true }).catch(() => undefined)
   }
+  await payload.destroy()
 }
+
+process.exit(process.exitCode ?? 0)

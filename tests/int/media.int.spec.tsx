@@ -49,6 +49,7 @@ import {
   fixedImageDescriptor,
   fluidImageDescriptor,
   logoImageDescriptor,
+  type FluidImageContext,
   type MediaWithImageMetadata,
 } from '@/lib/media'
 import { collectArrHtmlMediaFilenames } from '@/lib/html-media'
@@ -140,6 +141,31 @@ describe('fluid responsive media descriptors', () => {
     expect(descriptor?.src).toBe('/api/media/file/fixture.jpg')
     expect(descriptor?.srcSet).toBeUndefined()
     expect(descriptor?.sizes).toBeUndefined()
+  })
+
+  it.each<[FluidImageContext, string, number]>([
+    ['page-hero', '100vw', 2560],
+    ['post-cover-figure', '(min-width: 60rem) 912px, calc(100vw - 48px)', 1920],
+    ['body-figure', '(min-width: 60rem) 912px, calc(100vw - 48px)', 1920],
+    ['job-body-figure', '(min-width: 60rem) 912px, calc(100vw - 48px)', 1920],
+    ['onboarding-step-media', '(min-width: 39rem) 576px, calc(100vw - 48px)', 1280],
+    ['lead-section-media', '(min-width: 60rem) 912px, calc(100vw - 48px)', 1920],
+    ['slide-deck-media', '50vw', 2560],
+    ['showcase-image', '192px', 768],
+    ['post-card-media-1', '(min-width: 60rem) 910px, calc(100vw - 50px)', 1920],
+    ['post-card-media-2', '(min-width: 60rem) 446px, (max-width: 48rem) calc(100vw - 50px), calc(50vw - 34px)', 1600],
+    ['post-card-media-3', '(min-width: 60rem) 291.33px, (max-width: 48rem) calc(100vw - 50px), calc(33.333333vw - 28.666667px)', 1600],
+    ['featured-post-card-media', '(min-width: 60rem) 360.8px, (min-width: 48rem) calc(40vw - 23.2px), calc(100vw - 50px)', 1600],
+    ['feature-card-media-1', '(min-width: 60rem) 910px, calc(100vw - 50px)', 1920],
+    ['feature-card-media-2', '(min-width: 60rem) 446px, (min-width: 36rem) calc(50vw - 34px), calc(100vw - 50px)', 1600],
+    ['feature-card-media-3', '(min-width: 60rem) 291.33px, (min-width: 53rem) calc(33.333333vw - 28.666667px), (min-width: 36rem) calc(50vw - 34px), calc(100vw - 50px)', 1600],
+  ])('binds the documented sizes and physical coverage for %s', (context, sizes, largestWidth) => {
+    const descriptor = fluidImageDescriptor(media({ height: 2000, width: 4000 }), context)
+    const candidates = widthCandidates(descriptor?.srcSet)
+    expect(descriptor?.sizes).toBe(sizes)
+    expect(candidates.at(-1)?.width).toBe(largestWidth)
+    expect(candidates.every((candidate) => candidate.width <= 4000)).toBe(true)
+    expect(optimizerWidths(descriptor?.srcSet).every((width) => OPTIMIZER_WIDTHS.includes(width))).toBe(true)
   })
 })
 

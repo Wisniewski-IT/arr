@@ -11,6 +11,41 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- Responsive image delivery: media render through one central responsive
+  descriptor contract and plain-`img` atom with measured fluid `sizes`,
+  width candidates, fixed density descriptors, intrinsic aspect
+  reservation, source-aware natural-width handling and declarative
+  loading/priority across heroes, figures, cards, avatars, logos, media
+  objects, WitSpace, slide decks and normalized raw-HTML/`<picture>`
+  fallback images
+- Image derivatives: `/image` gateway enforces current media visibility,
+  rejects undocumented widths, validates truthful width/format/alpha/frame
+  semantics, uses pre-generated static fluid width-ladder derivatives,
+  animation-preserving raster derivatives and exact-width logo derivatives,
+  keeps fixed utility widths on the bounded runtime path and emits
+  transitional public or protected `no-store` cache behavior as applicable
+- Media ingestion: image/non-image classification, source-repository-scoped
+  hash dedupe, renamed-source resolution, orientation-normalized intrinsic
+  dimensions, alpha/animation metadata and an enforced 8 MiB multipart
+  source-image boundary with actionable push/admin upload failures
+- Media input boundary: external/non-local image URLs are rejected in
+  Markdown, raw HTML, complete `<picture>` input and slide embedded-media
+  transports; arr-managed raw/slide images and `<picture>` fallbacks are
+  normalized responsively while reveal.js background/CSS/poster transports
+  resolve original-only local resources
+- Media lifecycle: derived reference/visibility projection protects
+  draft-only image originals and derivatives from anonymous access, permits
+  editor preview with equivalent responsive descriptors, prevents deletion
+  of referenced image media and keeps non-image media behavior unchanged
+- Job posting dates: day-only `datePosted` and `validThrough` inputs are
+  normalized to UTC midnight so JSON-LD calendar dates do not shift with the
+  database server's timezone
+- Media schema: migration removes the legacy semantic `imageSizes` columns,
+  metadata and derivative files after all callers moved to the responsive
+  contract; RSS enclosures, JSON-LD logos and favicon metadata continue to
+  use stable original resources with accurate canonical URL, MIME type and
+  byte metadata
+
 ## [0.86.0] - 2026-12-19
 
 ## [0.85.0] - 2026-12-19

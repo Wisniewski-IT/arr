@@ -6,7 +6,7 @@ export const generateStaticDerivativesAfterChange: CollectionAfterChangeHook = a
   doc,
   req,
 }) => {
-  if (req.context?.mediaVisibilityProjection) return doc
+  if (req.context?.mediaVisibilityProjection || req.context?.skipStaticDerivativeGeneration) return doc
   if (doc.animationState !== 'static') return doc
   try {
     await writeStaticDerivatives(doc)

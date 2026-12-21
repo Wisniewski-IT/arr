@@ -73,7 +73,7 @@ const encodeFallback = (
 ) => {
   if (contentType === 'image/png') return pipeline.png()
   if (contentType === 'image/gif') return pipeline.gif()
-  return pipeline.jpeg({ quality: 75 })
+  return pipeline.jpeg({ mozjpeg: true, quality: 75 })
 }
 
 const writeOneWidth = async (
@@ -96,7 +96,7 @@ const writeOneWidth = async (
   })
   const fallbackType = fallbackDerivativeType(media)
   const outputs = await Promise.all([
-    raw().avif({ quality: 75 }).toBuffer(),
+    raw().avif({ effort: 3, quality: 47 }).toBuffer(),
     raw().webp({ quality: 75 }).toBuffer(),
     encodeFallback(raw(), fallbackType).toBuffer(),
   ] as const)

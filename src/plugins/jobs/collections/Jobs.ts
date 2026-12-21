@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 
 import {
   authenticated,
@@ -59,6 +59,17 @@ const richSection = (name: string, label: string) => ({
   label: `${label} (Markdown)`,
 })
 
+const normalizeDayOnlyJobDates: CollectionBeforeValidateHook = ({ data }) => {
+  const record = data as Record<string, unknown> | undefined
+  for (const field of ['datePosted', 'validThrough']) {
+    const value = record?.[field]
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      record![field] = `${value}T00:00:00.000Z`
+    }
+  }
+  return data
+}
+
 // T003/T004 — synced `jobs` collection (spec +wit/specs/arr/jobs/,
 // FR-001..FR-005, FR-015). Follows the Posts.ts contract: content pushed
 // via REST, `path` is the public route, `sourcePath` the upsert key.
@@ -83,7 +94,7 @@ export const Jobs: CollectionConfig = {
     afterChange: [rebuildMediaVisibilityAfterChange, resubmitSitemapAfterChange, invalidateDerivedAfterChange(jobsDerivedTags, 'jobs')],
     afterDelete: [rebuildMediaVisibilityAfterDelete, resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(jobsDerivedTags, 'jobs')],
     beforeOperation: [clampPublicFind],
-    beforeValidate: [markdownToSections(MARKDOWN_SECTIONS)],
+    beforeValidate: [markdownToSections(MARKDOWN_SECTIONS), normalizeDayOnlyJobDates],
     beforeChange: [enforceEditorPublish],
   },
   fields: [
