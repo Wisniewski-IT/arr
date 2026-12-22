@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.91.1] - 2026-12-22
+
 ## [0.91.0] - 2026-12-22
 
 - Docs build dependency security: `parse5` is overridden to 8.1.1,
