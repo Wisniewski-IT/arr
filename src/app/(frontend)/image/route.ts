@@ -10,6 +10,7 @@ import config from '@/payload.config'
 
 import { mediaVersionFingerprint, readAnimatedDerivative, writeAnimatedDerivatives } from '@/lib/animated-derivatives'
 import { expectedDerivativeType, negotiatedImageFormat } from '@/lib/image-derivative'
+import { internalImageOptimizerUrl } from '@/lib/image-optimizer-url'
 import { validateImageDerivative } from '@/lib/image-derivative-validation'
 import { FLUID_WIDTHS, OPTIMIZER_WIDTHS } from '@/lib/image-widths'
 import { readLogoDerivative, writeLogoDerivatives } from '@/lib/logo-derivatives'
@@ -229,22 +230,20 @@ const pregeneratedStaticDerivative = async ({
 const publicOptimizerDerivative = async ({
   accept,
   media,
-  request,
   width,
 }: {
   accept: null | string
   media: Media
-  request: Request
   width: number
 }) => {
   if (!media.url) return errorResponse(404, 'Media file is unavailable')
   if (needsAlphaSafePngFallback(accept, media)) {
     return alphaSafePngDerivative({ media, width })
   }
-  const optimizerUrl = new URL('/_next/image', request.url)
-  optimizerUrl.searchParams.set('url', optimizerSourceUrl(media))
-  optimizerUrl.searchParams.set('w', String(width))
-  optimizerUrl.searchParams.set('q', '75')
+  const optimizerUrl = internalImageOptimizerUrl({
+    sourceUrl: optimizerSourceUrl(media),
+    width,
+  })
 
   const upstream = await fetch(optimizerUrl, {
     cache: 'no-store',
@@ -414,7 +413,7 @@ export async function GET(request: Request) {
       return pregenerated
     }
     return publishedVisible
-      ? await publicOptimizerDerivative({ accept, media, request, width })
+      ? await publicOptimizerDerivative({ accept, media, width })
       : await protectedOptimizerDerivative({ accept, media, width })
   } catch (error) {
     logDerivativeError('failed', error, { mediaId: media.id, publishedVisible, width })

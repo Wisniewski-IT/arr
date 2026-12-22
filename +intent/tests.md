@@ -391,6 +391,7 @@ types:  npx payload generate:types && npx tsc
 - External image input is rejected in Markdown, raw HTML, complete `<picture>` input and supported non-`img` embedded transports; raw HTML is sanitized; arr-managed raw/slide `img` images and fallback images extracted from supported complete `<picture>` input render through the arr responsive contract where an equivalent contract exists, while first-phase non-`img` transports resolve only to originals. (A-SC-010)
 - No additional CLS is introduced for intrinsic-dimension images in the reference scenarios. (A-SC-011)
 - Optimizer/media cache behavior remains compatible with the caching spec's transitional and fingerprinted-media contracts; image originals and derivatives carry `Cache-Control: no-store` while their media are not published-visible. (A-SC-012)
+- Fixed-width runtime derivatives are served behind TLS-terminating reverse proxies; the internal optimizer call does not depend on the externally visible request host or scheme.
 
 ### A40 Responsive markup validity (spec `+wit/specs/arr/images/`; RIMG-SC-001)
 

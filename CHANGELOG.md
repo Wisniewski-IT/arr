@@ -11,6 +11,11 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- Fixed-width image derivatives (avatars and other utility contexts) behind
+  TLS-terminating reverse proxies: the internal runtime-optimizer call now
+  uses the same server over loopback instead of inheriting the externally
+  terminated request scheme/host.
+
 ## [0.90.0] - 2026-12-21
 
 ## [0.89.1] - 2026-12-21
