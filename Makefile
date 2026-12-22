@@ -20,6 +20,13 @@ FONT_DIR ?= $(if $(filter manni.info,$(SITE)),$(CONTENT_REPO)/assets/fonts,$(CON
 
 PT := python -m wit_pytools.payloadtools
 
+# Token and shell sources that produce the pushed theme CSS.
+BITI_PUBLISH_INPUTS := \
+	$(BITI_DIR)/tokens/biti-tokens.resolver.json \
+	$(BITI_DIR)/tokens/src \
+	$(BITI_DIR)/tokens/shell.css
+BITI_PREFLIGHT_ARGS := $(foreach path,$(BITI_PUBLISH_INPUTS),--extra-root $(path))
+
 # Paths baked into the image — changes here need a rebuild + redeploy,
 # they do not go live via `publish`.
 IMAGE_PATHS := src next.config.ts package.json package-lock.json Dockerfile
@@ -64,18 +71,18 @@ ifneq ($(IMAGE_DIRTY),)
 endif
 
 preflight:
-	$(PT) preflight --repo $(CONTENT_REPO)
+	$(PT) preflight --repo $(CONTENT_REPO) $(BITI_PREFLIGHT_ARGS)
 
-tokens:
+tokens: preflight
 	npm --prefix $(BITI_DIR)/tokens run preview
 
 theme: tokens
 	$(PT) theme --css-light $(CSS_DIR)/$(THEME)-light.css --css-dark $(CSS_DIR)/$(THEME)-dark.css $(FONT_ARGS)
 
-site:
+site: preflight
 	$(PT) site --repo $(CONTENT_REPO)
 
-sync:
+sync: preflight
 	$(PT) sync --repo $(CONTENT_REPO)
 
 # Warn when a component ported from the biti submodule has drifted

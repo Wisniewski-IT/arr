@@ -6,7 +6,8 @@ sidebar_position: 2
 
 ## Requirements
 
-- Node.js 20.9+ (CI and the image use Node 22)
+- Node.js 20.9+ for ARR, with Node 20.19+, 22.12+ or 24+ required
+  for the docs build (CI and the image use Node 22)
 - Docker Engine with Compose (PostgreSQL for local development)
 - Git submodules: `wit_pytools` and `biti` — needed for theme/content
   pushes; `+wit` provides the shared specs and conventions

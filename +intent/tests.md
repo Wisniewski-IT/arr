@@ -499,6 +499,11 @@ types:  npx payload generate:types && npx tsc
 - In the scrolled sticky state, primary navigation items and submenu-band items share the same reduced token-driven height, and the brand image uses its reduced token-driven maximum height.
 - The state change uses the shell.css contract values (navigation items 56px → 40px, brand image 40px → 32px) and is removed again at scroll top.
 
+### A66 Publish merge-marker gate (spec `+wit/specs/arr/arr/`; FR-016)
+
+- `make preflight SITE=<site>` scans every non-binary file in the selected content repository plus the biti resolver, `tokens/src` inputs and shared shell CSS for unresolved git conflict markers at column zero.
+- A marker produces file/line output and a nonzero exit before token, theme, site or sync writes; clean inputs report `preflight: ok`.
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`
