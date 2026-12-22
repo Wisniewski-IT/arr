@@ -8,7 +8,6 @@ reviews:
     - "!**/build/**"
     - "!**/dist/**"
     - "!**/coverage/**"
-    - "!**/fixtures/**"
     - "!**/test-results/**"
     - "!**/playwright-report/**"
     - "!**/perf-results/**"
