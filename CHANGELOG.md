@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.91.0] - 2026-12-22
+
 - Docs build dependency security: `parse5` is overridden to 8.1.1,
   remediating CVE-2026-133245; the root test lockfile uses the same fixed
   version. The docs build requires a Node version with synchronous
