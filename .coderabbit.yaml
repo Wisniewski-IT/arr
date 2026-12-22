@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+reviews:
+  profile: "assertive"
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/.next/**"
+    - "!**/build/**"
+    - "!**/dist/**"
+    - "!**/coverage/**"
+    - "!**/test-results/**"
+    - "!**/playwright-report/**"
+    - "!**/perf-results/**"
+    - "!**/vendor/**"
+  path_instructions:
+    - path: "src/**"
+      instructions: |
+        Flag missing input validation, missing tests for new logic, unsafe handling of secrets or credentials, and violations of the Payload derived-read-model boundary.
+    - path: "scripts/**"
+      instructions: |
+        Flag unsafe shell or Python behavior, credential exposure, destructive operations without explicit confirmation, and Windows/Git Bash incompatible redirects such as `2>nul`.
+    - path: ".github/workflows/**"
+      instructions: |
+        Flag unpinned third-party actions, missing least-privilege permissions, secrets in logs, and release or deploy steps that bypass scanning gates.
+  auto_review:
+    drafts: false
