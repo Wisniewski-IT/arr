@@ -126,7 +126,7 @@ describe('fluid responsive media descriptors', () => {
       'body-figure',
     )
     expect(squareOriginal?.sources?.find((source) => source.media)).toBeUndefined()
-    const fixed = fixedImageDescriptor(media(), 'avatar')
+    const fixed = fixedImageDescriptor(media(), 'avatar-base')
     expect(fixed?.sources).toBeUndefined()
   })
 
