@@ -1,8 +1,7 @@
 
 import React from 'react'
 
-import config from '@/payload.config'
-import { getRequestDraft } from '@/lib/review'
+import { fetchStructureData } from '@/lib/structure-data'
 
 import { Breadcrumb } from '../molecules/breadcrumb'
 import { mapNavItems, type NavItem } from '../molecules/nav-item'
@@ -12,26 +11,12 @@ import { TextBlock } from '../molecules/text-block'
 import { Sidebar } from '../organisms/sidebar'
 import type { TemplateProps } from './default'
 
-import { getPayload } from '@/lib/payload'
 async function getNavigation(): Promise<NavItem[]> {
-  try {
-    const draft = await getRequestDraft()
-    const payload = await getPayload({ config: await config })
-    const { docs } = await payload.find({
-      collection: 'structures',
-      draft: draft,
-      limit: 1,
-      where: {
-        name: { equals: 'navigation' },
-        ...(draft ? {} : { _status: { equals: 'published' } }),
-      },
-    })
-    return mapNavItems(
-      (docs[0]?.data as { items?: unknown } | undefined)?.items,
-    )
-  } catch {
-    return []
-  }
+  return fetchStructureData<NavItem[]>(
+    'navigation',
+    (data) => mapNavItems((data as { items?: unknown } | undefined)?.items),
+    [],
+  )
 }
 
 // Docs layout — Breadcrumb from the page path + sidebar nav (from the

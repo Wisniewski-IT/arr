@@ -1,8 +1,7 @@
 
 import React from 'react'
 
-import config from '@/payload.config'
-import { getRequestDraft } from '@/lib/review'
+import { fetchStructureData } from '@/lib/structure-data'
 
 import { TextBlock } from '../molecules/text-block'
 import { CardGrid } from '../organisms/card'
@@ -13,7 +12,6 @@ import { NotificationList } from '../organisms/notification-list'
 import { Timeline } from '../organisms/timeline'
 import type { TemplateProps } from './default'
 
-import { getPayload } from '@/lib/payload'
 type DashboardData = {
   notifications?: {
     text?: string
@@ -33,22 +31,11 @@ type DashboardData = {
 }
 
 async function getDashboard(): Promise<DashboardData> {
-  try {
-    const draft = await getRequestDraft()
-    const payload = await getPayload({ config: await config })
-    const { docs } = await payload.find({
-      collection: 'structures',
-      draft: draft,
-      limit: 1,
-      where: {
-        name: { equals: 'dashboard' },
-        ...(draft ? {} : { _status: { equals: 'published' } }),
-      },
-    })
-    return (docs[0]?.data as DashboardData | undefined) ?? {}
-  } catch {
-    return {}
-  }
+  return fetchStructureData<DashboardData>(
+    'dashboard',
+    (data) => (data as DashboardData | undefined) ?? {},
+    {},
+  )
 }
 
 // App-shell dashboard layout — FilterBar + metric widgets + data
