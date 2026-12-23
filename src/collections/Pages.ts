@@ -9,16 +9,8 @@ import { pagesEditor } from '../editor'
 import { clampPublicFind } from '../hooks/clampPublicFind'
 import { enforceEditorPublish } from '../hooks/enforceEditorPublish'
 import { markdownToContent } from '../hooks/markdownToContent'
-import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../hooks/mediaVisibility'
-import {
-  resubmitSitemapAfterChange,
-  resubmitSitemapAfterDelete,
-} from '../hooks/resubmitSitemap'
-import {
-  invalidateDerivedAfterChange,
-  invalidateDerivedAfterDelete,
-  pagesDerivedTags,
-} from '../hooks/invalidateDerived'
+import { publishedContentHooks } from '../hooks/publishedContent'
+import { pagesDerivedTags } from '../hooks/invalidateDerived'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -38,8 +30,7 @@ export const Pages: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [rebuildMediaVisibilityAfterChange, resubmitSitemapAfterChange, invalidateDerivedAfterChange(pagesDerivedTags, 'pages')],
-    afterDelete: [rebuildMediaVisibilityAfterDelete, resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(pagesDerivedTags, 'pages')],
+    ...publishedContentHooks(pagesDerivedTags, 'pages'),
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToContent],
     beforeChange: [enforceEditorPublish],

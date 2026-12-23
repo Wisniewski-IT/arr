@@ -10,16 +10,8 @@ import { clampPublicFind } from '../hooks/clampPublicFind'
 import { enforceEditorPublish } from '../hooks/enforceEditorPublish'
 import { markdownToContent } from '../hooks/markdownToContent'
 import { validateImageRelationship } from '../lib/image-input'
-import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../hooks/mediaVisibility'
-import {
-  resubmitSitemapAfterChange,
-  resubmitSitemapAfterDelete,
-} from '../hooks/resubmitSitemap'
-import {
-  invalidateDerivedAfterChange,
-  invalidateDerivedAfterDelete,
-  postsDerivedTags,
-} from '../hooks/invalidateDerived'
+import { publishedContentHooks } from '../hooks/publishedContent'
+import { postsDerivedTags } from '../hooks/invalidateDerived'
 
 // Blog posts synced from <site>/blog/<agent>/*_webtext*.md. Taxonomy
 // (author, categories, tags) is plain data owned by the content repo;
@@ -42,8 +34,7 @@ export const Posts: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [rebuildMediaVisibilityAfterChange, resubmitSitemapAfterChange, invalidateDerivedAfterChange(postsDerivedTags, 'posts')],
-    afterDelete: [rebuildMediaVisibilityAfterDelete, resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(postsDerivedTags, 'posts')],
+    ...publishedContentHooks(postsDerivedTags, 'posts'),
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToContent],
     beforeChange: [enforceEditorPublish],
