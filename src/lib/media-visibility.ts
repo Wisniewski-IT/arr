@@ -252,7 +252,11 @@ export async function scanMediaReferences(payload: Payload, req?: PayloadRequest
     })
     addMediaReference(scan, theme.logo, 'published')
     addMediaReference(scan, theme.favicon, 'published')
-  } catch {
+  } catch (error) {
+    payload.logger.warn({
+      err: error,
+      msg: 'Media visibility scan could not read the theme global; logo/favicon references may be missing',
+    })
   }
 
   return scan
