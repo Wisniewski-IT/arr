@@ -105,6 +105,17 @@ export const extractLexicalUploadReferences = (
     const record = value as Record<string, unknown>
     if (record.type === 'upload') {
       addMediaReference(scan, record.value, visibility)
+      const fields = record.fields
+      if (fields && typeof fields === 'object' && !Array.isArray(fields)) {
+        const variants = (fields as { variants?: unknown }).variants
+        if (Array.isArray(variants)) {
+          for (const variant of variants) {
+            if (variant && typeof variant === 'object' && !Array.isArray(variant)) {
+              addMediaReference(scan, (variant as { id?: unknown }).id, visibility)
+            }
+          }
+        }
+      }
     }
     for (const item of Object.values(record)) visit(item)
   }

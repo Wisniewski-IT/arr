@@ -21,6 +21,7 @@ type Seed = {
   jobPath: string
   logo: Media
   pagePath: string
+  portrait: Media
   postPath: string
   slidePath: string
   vector: Media
@@ -59,6 +60,11 @@ const deleteWhere = async (
 
 async function seedResponsiveContent(payload: PayloadInstance): Promise<Seed> {
   const wide = await upload(payload, 'wide.jpg', 'image/jpeg', 'Wide responsive fixture')
+  const portraitInput = await sharp(await fs.readFile('tests/fixtures/images/wide.jpg'))
+    .resize({ height: 1200, width: 960 })
+    .jpeg()
+    .toBuffer()
+  const portrait = await upload(payload, 'wide.jpg', 'image/jpeg', 'Portrait art-direction fixture', portraitInput)
   const animatedInput = await sharp(await fs.readFile('tests/fixtures/images/animated.webp'), { animated: true })
     .resize({ width: 1200 })
     .webp({ delay: [100, 200] })
@@ -74,6 +80,7 @@ async function seedResponsiveContent(payload: PayloadInstance): Promise<Seed> {
   const postPath = `/blog/e2e-author/responsive-post-${suffix}`
   const jobPath = `/karriere/responsive-job-${suffix}`
   const wideFile = wide.filename!
+  const portraitFile = portrait.filename!
 
   await payload.create({
     collection: 'pages',
@@ -83,7 +90,7 @@ async function seedResponsiveContent(payload: PayloadInstance): Promise<Seed> {
         `![media:${wide.id}]()\n\n` +
         `## Body images\n\n` +
         `![media:${wide.id}]()\n\n` +
-        `<picture><source srcset="/api/media/file/${wideFile}" type="image/jpeg"><img src="/api/media/file/${wideFile}" width="600" alt="Raw HTML fixture"></picture>\n\n` +
+        `<picture><source media="(orientation: portrait)" srcset="/api/media/file/${portraitFile}"><img src="/api/media/file/${wideFile}" width="600" alt="Raw HTML fixture"></picture>\n\n` +
         `## Animated and vector images\n\n` +
         `![media:${animated.id}]()\n\n` +
         `![media:${vector.id}]()\n`,
@@ -185,7 +192,7 @@ async function seedResponsiveContent(payload: PayloadInstance): Promise<Seed> {
     overrideAccess: true,
   })
 
-  return { animated, avatar, favicon, jobPath, logo, pagePath, postPath, slidePath, vector, wide }
+  return { animated, avatar, favicon, jobPath, logo, pagePath, portrait, postPath, slidePath, vector, wide }
 }
 
 async function cleanupResponsiveContent(payload: PayloadInstance) {
@@ -500,5 +507,36 @@ test.describe('responsive image browser contract', () => {
       } | undefined
     expect(jobLd?.hiringOrganization?.logo).toContain(`/api/media/file/${seed.logo.filename}`)
     expect(jobLd?.hiringOrganization?.logo).toMatch(/^https?:\/\//)
+  })
+
+  test('selects counter-orientation crops and authored variants by viewport orientation', async ({ browser }) => {
+    const portraitContext = await browser.newContext({
+      deviceScaleFactor: 2,
+      viewport: { height: 844, width: 390 },
+    })
+    const portraitPage = await portraitContext.newPage()
+    await portraitPage.goto(`${baseURL}${seed.pagePath}`, { waitUntil: 'networkidle' })
+
+    // automatic art direction: the landscape hero serves its portrait crop
+    const hero = await imageMeasurement(portraitPage, '.page-hero-media img')
+    expect(hero.currentSrc).toContain('crop=portrait')
+
+    // authored variant: the raw HTML picture selects the uploaded portrait media
+    const authoredFigure = await imageMeasurement(portraitPage, '.page-body figure:nth-of-type(2) img')
+    expect(authoredFigure.currentSrc).toContain(`/image?id=${seed.portrait.id}&`)
+    expect(authoredFigure.currentSrc).not.toContain('crop=')
+    await portraitContext.close()
+
+    const landscapeContext = await browser.newContext({
+      deviceScaleFactor: 1,
+      viewport: { height: 700, width: 1280 },
+    })
+    const landscapePage = await landscapeContext.newPage()
+    await landscapePage.goto(`${baseURL}${seed.pagePath}`, { waitUntil: 'networkidle' })
+    const landscapeHero = await imageMeasurement(landscapePage, '.page-hero-media img')
+    expect(landscapeHero.currentSrc).not.toContain('crop=portrait')
+    const landscapeFigure = await imageMeasurement(landscapePage, '.page-body figure:nth-of-type(2) img')
+    expect(landscapeFigure.currentSrc).toContain(`/image?id=${seed.wide.id}&`)
+    await landscapeContext.close()
   })
 })

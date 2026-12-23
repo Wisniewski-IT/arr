@@ -504,6 +504,16 @@ types:  npx payload generate:types && npx tsc
 - `make preflight SITE=<site>` scans every non-binary file in the selected content repository plus the biti resolver, `tokens/src` inputs and shared shell CSS for unresolved git conflict markers at column zero.
 - A marker produces file/line output and a nonzero exit before token, theme, site or sync writes; clean inputs report `preflight: ok`.
 
+### A67 Orientation art direction (spec `+wit/specs/arr/images/`; A-SC-013)
+
+- Landscape raster originals pre-generate attention-cropped portrait derivative sets (aspect 4:5), portrait originals landscape sets (aspect 3:2); square originals are exempt; `/image` serves them through the documented `crop` parameter with the same visibility, cache and no-upscale semantics.
+- At portrait and landscape viewport orientations, fluid image contexts select the matching counter-orientation crop candidate when one exists and the fallback otherwise; candidates remain non-upscaled inside the documented width ladder.
+
+### A68 Authored art-directed `<source media>` variants (spec `+wit/specs/arr/images/`; A-SC-014)
+
+- A validated authored `<source media>` variant in complete `<picture>` input overrides the automatic crop at its media condition in browser measurement; malformed conditions, `type` attributes, descriptor srcsets, external references and unusable variants are rejected with actionable validation errors.
+- Media referenced only inside retained `<source>` variants count in the visibility projection and deletion protection exactly like fallback-image references.
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`

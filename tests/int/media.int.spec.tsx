@@ -33,8 +33,11 @@ import { validateImageDerivative } from '@/lib/image-derivative-validation'
 import { inspectRasterImage } from '@/lib/image-metadata'
 import { readLogoDerivative, writeLogoDerivatives } from '@/lib/logo-derivatives'
 import {
+  counterCropOrientation,
+  cropIntrinsicDimensions,
   readStaticDerivative,
   selectStaticDerivativeFormat,
+  staticCropFluidWidths,
   staticDerivativeCacheDirectory,
   writeStaticDerivatives,
 } from '@/lib/static-derivatives'
@@ -98,6 +101,66 @@ describe('fluid responsive media descriptors', () => {
     expect(descriptor?.height).toBe(1200)
     expect(descriptor?.loading).toBe('lazy')
     expect(descriptor?.fetchPriority).toBe('auto')
+  })
+
+  it('emits counter-orientation crop sources for landscape fluid images', () => {
+    const descriptor = fluidImageDescriptor(media(), 'body-figure')
+    const orientationSource = descriptor?.sources?.find((source) => source.media === '(orientation: portrait)')
+    expect(orientationSource).toBeTruthy()
+    expect(orientationSource?.srcSet).toContain('crop=portrait')
+    expect(orientationSource?.srcSet).toContain('/image?id=1&w=480&crop=portrait 480w')
+    expect(orientationSource?.sizes).toBe(descriptor?.sizes)
+    for (const candidate of widthCandidates(orientationSource?.srcSet)) {
+      expect(Number(candidate.width)).toBeLessThanOrEqual(960)
+    }
+  })
+
+  it('omits crop sources for square originals and non-fluid fixed contexts', () => {
+    const square = fluidImageDescriptor(
+      media({ height: 1200, intrinsicHeight: 1200, intrinsicWidth: 2400, width: 2400 }),
+      'body-figure',
+    )
+    expect(square?.sources?.length).toBeTruthy()
+    const squareOriginal = fluidImageDescriptor(
+      media({ height: 1200, intrinsicHeight: 1200, intrinsicWidth: 1200, width: 1200 }),
+      'body-figure',
+    )
+    expect(squareOriginal?.sources?.find((source) => source.media)).toBeUndefined()
+    const fixed = fixedImageDescriptor(media(), 'avatar')
+    expect(fixed?.sources).toBeUndefined()
+  })
+
+  it('renders authored variants first and suppresses overridden automatic crops', () => {
+    const variant = media({
+      filename: 'portrait.jpg',
+      height: 1200,
+      id: 8,
+      intrinsicHeight: 1200,
+      intrinsicWidth: 960,
+      url: '/api/media/file/portrait.jpg',
+      width: 960,
+    })
+    const descriptor = fluidImageDescriptor(media(), 'body-figure', {
+      variants: [{ condition: '(orientation: portrait)', media: variant }],
+    })
+    expect(descriptor?.sources?.[0]?.media).toBe('(orientation: portrait)')
+    expect(descriptor?.sources?.[0]?.srcSet).toContain('/image?id=8&w=480 480w')
+    expect(descriptor?.sources?.some((source) => source.srcSet.includes('crop=portrait'))).toBe(false)
+  })
+
+  it('keeps automatic crops when authored variants target width-only conditions', () => {
+    const variant = media({
+      filename: 'small.jpg',
+      id: 9,
+      intrinsicHeight: 600,
+      intrinsicWidth: 1200,
+      url: '/api/media/file/small.jpg',
+    })
+    const descriptor = fluidImageDescriptor(media(), 'body-figure', {
+      variants: [{ condition: '(max-width: 600px)', media: variant }],
+    })
+    expect(descriptor?.sources?.[0]?.media).toBe('(max-width: 600px)')
+    expect(descriptor?.sources?.some((source) => source.srcSet.includes('crop=portrait'))).toBe(true)
   })
 
   it('uses eager/high priority for LCP heroes', () => {
@@ -451,6 +514,25 @@ describe('media reference extraction', () => {
     expect(scan.mediaIds.get(17)?.draft).toBe(true)
   })
 
+  it('extracts authored picture variant ids from lexical upload fields', () => {
+    const scan = createMediaReferenceScan()
+    extractLexicalUploadReferences(
+      {
+        root: {
+          children: [{
+            fields: { variants: [{ condition: '(orientation: portrait)', id: 23 }] },
+            type: 'upload',
+            value: 17,
+          }],
+        },
+      },
+      scan,
+      'published',
+    )
+    expect(scan.mediaIds.get(17)?.published).toBe(true)
+    expect(scan.mediaIds.get(23)?.published).toBe(true)
+  })
+
   it('keeps agent avatar source paths scoped to the structure source repository', () => {
     const scan = createMediaReferenceScan()
     extractAgentAvatarReferences(
@@ -639,11 +721,87 @@ describe('markdown image input validation', () => {
       },
     }
     const result = await normalizeMarkdownHtmlImages(
-      '<picture><source srcset="/api/media/file/fixture.webp"><img src="/api/media/file/fixture.jpg"></picture>\n<img src="/api/media/file/fixture.jpg">',
+      '<img src="/api/media/file/fixture.jpg">',
       payload as never,
     )
-    expect(result).toBe('![media:7]()\n![media:7]()')
+    expect(result).toBe('![media:7]()')
     expect(calls).toHaveLength(1)
+  })
+
+  it('rejects picture source elements without a media condition', async () => {
+    const payload = { find: async () => ({ docs: [{ filename: 'fixture.jpg', id: 7 }] }) }
+    await expect(
+      normalizeMarkdownHtmlImages(
+        '<picture><source srcset="/api/media/file/fixture.jpg"><img src="/api/media/file/fixture.jpg"></picture>',
+        payload as never,
+      ),
+    ).rejects.toThrow(/media condition/)
+  })
+
+  it('rejects unsupported picture source media conditions', async () => {
+    const payload = { find: async () => ({ docs: [{ filename: 'fixture.jpg', id: 7 }] }) }
+    await expect(
+      normalizeMarkdownHtmlImages(
+        '<picture><source media="(min-height: 400px)" srcset="/api/media/file/fixture.jpg"><img src="/api/media/file/fixture.jpg"></picture>',
+        payload as never,
+      ),
+    ).rejects.toThrow(/not supported/)
+  })
+
+  it('rejects picture source srcset references to non-arr or external media', async () => {
+    const payload = { find: async () => ({ docs: [{ filename: 'fixture.jpg', id: 7 }] }) }
+    await expect(
+      normalizeMarkdownHtmlImages(
+        '<picture><source media="(orientation: portrait)" srcset="https://example.com/x.jpg"><img src="/api/media/file/fixture.jpg"></picture>',
+        payload as never,
+      ),
+    ).rejects.toThrow(/not an arr-managed local media reference/)
+  })
+
+  it('rejects picture source type attributes and descriptor srcset entries', async () => {
+    const payload = { find: async () => ({ docs: [{ filename: 'fixture.jpg', id: 7 }] }) }
+    await expect(
+      normalizeMarkdownHtmlImages(
+        '<picture><source type="image/avif" media="(orientation: portrait)" srcset="/api/media/file/fixture.jpg"><img src="/api/media/file/fixture.jpg"></picture>',
+        payload as never,
+      ),
+    ).rejects.toThrow(/type attributes are not supported/)
+    await expect(
+      normalizeMarkdownHtmlImages(
+        '<picture><source media="(orientation: portrait)" srcset="/api/media/file/fixture.jpg 480w"><img src="/api/media/file/fixture.jpg"></picture>',
+        payload as never,
+      ),
+    ).rejects.toThrow(/exactly one arr-managed image/)
+  })
+
+  it('carries validated picture source variants into the upload node fields', async () => {
+    const payload = {
+      find: async () => ({
+        docs: [
+          { filename: 'fixture.jpg', id: 7, mediaKind: 'image', mimeType: 'image/jpeg' },
+          { filename: 'portrait.jpg', id: 8, mediaKind: 'image', mimeType: 'image/jpeg' },
+        ],
+      }),
+    }
+    const normalized = await normalizeMarkdownHtmlImages(
+      '<picture><source media="(orientation: portrait)" srcset="/api/media/file/portrait.jpg"><img src="/api/media/file/fixture.jpg"></picture>',
+      payload as never,
+    )
+    const field = Pages.fields.find(
+      (candidate) => 'name' in candidate && candidate.name === 'content',
+    )
+    const content = applyMarkdownImageLayoutMarkers(convertMarkdownToLexical({
+      editorConfig: editorConfigFactory.fromField({ field: field as never }),
+      markdown: normalized,
+    })) as { root: { children: Record<string, unknown>[] } }
+    expect(content.root.children).toHaveLength(1)
+    expect(content.root.children[0]).toMatchObject({
+      fields: { variants: [{ condition: '(orientation: portrait)', id: 8 }] },
+      relationTo: 'media',
+      type: 'upload',
+      value: 7,
+    })
+    expect(JSON.stringify(content)).not.toContain('arr-image-layout:')
   })
 
 
@@ -704,18 +862,28 @@ describe('markdown image input validation', () => {
   it('carries raw HTML fallback layout width into the normalized upload node', async () => {
     const payload = {
       find: async () => ({
-        docs: [{
-          filename: 'fixture.jpg',
-          id: 7,
-          intrinsicHeight: 600,
-          intrinsicWidth: 1200,
-          mediaKind: 'image',
-          mimeType: 'image/jpeg',
-        }],
+        docs: [
+          {
+            filename: 'fixture.jpg',
+            id: 7,
+            intrinsicHeight: 600,
+            intrinsicWidth: 1200,
+            mediaKind: 'image',
+            mimeType: 'image/jpeg',
+          },
+          {
+            filename: 'portrait.jpg',
+            id: 8,
+            intrinsicHeight: 1200,
+            intrinsicWidth: 960,
+            mediaKind: 'image',
+            mimeType: 'image/jpeg',
+          },
+        ],
       }),
     }
     const normalized = await normalizeMarkdownHtmlImages(
-      '<picture><source srcset="/api/media/file/fixture.webp"><img src="/api/media/file/fixture.jpg" width="600"></picture>',
+      '<picture><source media="(orientation: portrait)" srcset="/api/media/file/portrait.jpg"><img src="/api/media/file/fixture.jpg" width="600"></picture>',
       payload as never,
     )
     const field = Pages.fields.find(
@@ -751,21 +919,31 @@ describe('markdown image input validation', () => {
   it('carries raw HTML fallback layout width into job rich-text upload nodes', async () => {
     const payload = {
       find: async () => ({
-        docs: [{
-          filename: 'fixture.jpg',
-          id: 7,
-          intrinsicHeight: 600,
-          intrinsicWidth: 1200,
-          mediaKind: 'image',
-          mimeType: 'image/jpeg',
-        }],
+        docs: [
+          {
+            filename: 'fixture.jpg',
+            id: 7,
+            intrinsicHeight: 600,
+            intrinsicWidth: 1200,
+            mediaKind: 'image',
+            mimeType: 'image/jpeg',
+          },
+          {
+            filename: 'portrait.jpg',
+            id: 8,
+            intrinsicHeight: 1200,
+            intrinsicWidth: 960,
+            mediaKind: 'image',
+            mimeType: 'image/jpeg',
+          },
+        ],
       }),
     }
     const hook = markdownToSections([['descriptionRaw', 'description']])
     const result = await hook({
       collection: Jobs,
       data: {
-        descriptionRaw: '<picture><source srcset="/api/media/file/fixture.webp"><img src="/api/media/file/fixture.jpg" width="600"></picture>',
+        descriptionRaw: '<picture><source media="(orientation: portrait)" srcset="/api/media/file/portrait.jpg"><img src="/api/media/file/fixture.jpg" width="600"></picture>',
       },
       operation: 'create',
       req: { payload },
@@ -864,14 +1042,24 @@ describe('slide media resolution', () => {
   })
 
 
-  it('normalizes arr-managed raw img and complete picture fallbacks in slide markup', () => {
-    const input = '<img src="/api/media/file/fixture.jpg">\n<picture><source srcset="/api/media/file/fixture.avif"><img src="/api/media/file/fixture.jpg" height="40"></picture>'
-    const docs = [media({ id: 2 }) as never]
-    expect(collectArrHtmlMediaFilenames(input)).toEqual(['fixture.jpg'])
+  it('normalizes arr-managed raw img and retains validated picture variants in slide markup', () => {
+    const input = '<img src="/api/media/file/fixture.jpg">\n<picture><source media="(orientation: portrait)" srcset="/api/media/file/portrait.jpg"><img src="/api/media/file/fixture.jpg" height="40"></picture>'
+    const docs = [
+      media({ id: 2 }) as never,
+      media({
+        filename: 'portrait.jpg',
+        height: 1200,
+        id: 3,
+        url: '/api/media/file/portrait.jpg',
+        width: 960,
+      }) as never,
+    ]
+    expect(collectArrHtmlMediaFilenames(input)).toEqual(['fixture.jpg', 'portrait.jpg'])
     const result = replaceArrHtmlMedia(input, docs)
     expect(result.match(/<img /g)).toHaveLength(2)
-    expect(result).not.toContain('<picture>')
-    expect(result).not.toContain('srcset="/api/media/file/fixture.avif"')
+    expect(result).toContain('<picture>')
+    expect(result).toContain('media="(orientation: portrait)"')
+    expect(result).toContain('/image?id=3')
     expect(result).toContain('(min-width: 60rem) 1140px')
     expect(result).toContain('width="80"')
     expect(result).toContain('height="40"')
@@ -1234,6 +1422,48 @@ describe('static fluid derivative pre-generation', () => {
     } finally {
       await fs.rm(root, { force: true, recursive: true })
     }
+  })
+
+  it('generates attention-cropped counter-orientation derivatives for landscape originals', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'arr-static-crop-media-'))
+    try {
+      const input = await sharp({
+        create: { background: '#336699', channels: 3, height: 600, width: 1200 },
+      }).jpeg({ quality: 90 }).toBuffer()
+      await fs.writeFile(path.join(root, 'fixture.jpg'), input)
+      const landscape = {
+        animationState: 'static' as const,
+        filename: 'fixture.jpg',
+        hasAlpha: false,
+        height: 600,
+        id: 988,
+        intrinsicHeight: 600,
+        intrinsicWidth: 1200,
+        mimeType: 'image/jpeg',
+        width: 1200,
+      }
+      expect(counterCropOrientation(landscape as never)).toBe('portrait')
+      expect(cropIntrinsicDimensions(landscape as never, 'portrait')).toEqual({ height: 600, width: 480 })
+      expect(staticCropFluidWidths(landscape as never, 'portrait')).toEqual([480])
+      await writeStaticDerivatives(landscape as never, root)
+      const derivative = await readStaticDerivative(landscape as never, 480, 'avif', root, 'portrait')
+      expect(derivative).toBeTruthy()
+      const metadata = await sharp(derivative!.buffer).metadata()
+      expect(metadata.width).toBe(480)
+      expect(metadata.height).toBe(600)
+    } finally {
+      await fs.rm(root, { force: true, recursive: true })
+    }
+  })
+
+  it('generates landscape crops for portrait originals and exempts square originals', async () => {
+    expect(cropIntrinsicDimensions(
+      { intrinsicHeight: 1200, intrinsicWidth: 900 } as never,
+      'landscape',
+    )).toEqual({ height: 600, width: 900 })
+    expect(counterCropOrientation({ intrinsicHeight: 1200, intrinsicWidth: 900 } as never)).toBe('landscape')
+    expect(counterCropOrientation({ intrinsicHeight: 1000, intrinsicWidth: 1000 } as never)).toBeUndefined()
+    expect(counterCropOrientation({ intrinsicHeight: 1020, intrinsicWidth: 1000 } as never)).toBeUndefined()
   })
 })
 

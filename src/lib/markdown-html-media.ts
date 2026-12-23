@@ -3,25 +3,39 @@ import { APIError, type Payload } from 'payload'
 import type { Media } from '@/payload-types'
 
 import {
+  PICTURE_RE,
+  SRC_ATTR_RE,
+  arrMediaFilename,
   collectArrHtmlMediaFilenames,
+  htmlAttrValue,
   htmlDimensionAttr,
+  parsePicture,
   replaceArrHtmlImgTags,
-  replacePictureWithFallbackImg,
 } from './html-media'
 import { isSupportedImageMedia } from './image-input'
 import { findPayloadDocsInBatches } from './payload-batch'
 
+
+const arrMediaFilenameFromTag = (tag: string) =>
+  arrMediaFilename(htmlAttrValue(tag, SRC_ATTR_RE))
+
 const MEDIA_PLACEHOLDER_RE = /!\[media:(\d+)\]\(\)/g
+
+export type AuthoredImageVariant = {
+  condition: string
+  id: number
+}
 
 type HtmlImageLayout = {
   height?: number
+  variants?: AuthoredImageVariant[]
   width?: number
 }
 
 const LAYOUT_MARKER_PREFIX = 'arr-image-layout:'
 
 const encodeLayoutMarker = (layout: HtmlImageLayout) => {
-  if (!layout.width) return ''
+  if (!layout.width && !layout.variants?.length) return ''
   const json = JSON.stringify(layout)
   return `${LAYOUT_MARKER_PREFIX}${Buffer.from(json, 'utf8').toString('base64url')}`
 }
@@ -30,7 +44,8 @@ const decodeLayoutMarker = (text: string): HtmlImageLayout | undefined => {
   if (!text.startsWith(LAYOUT_MARKER_PREFIX)) return undefined
   try {
     const parsed = JSON.parse(Buffer.from(text.slice(LAYOUT_MARKER_PREFIX.length), 'base64url').toString('utf8')) as HtmlImageLayout
-    return typeof parsed.width === 'number' && parsed.width > 0 ? parsed : undefined
+    const hasWidth = typeof parsed.width === 'number' && parsed.width > 0
+    return hasWidth || parsed.variants?.length ? parsed : undefined
   } catch {
     return undefined
   }
@@ -80,6 +95,7 @@ const attachLayoutToPreviousUpload = (
         ...(candidate.fields && typeof candidate.fields === 'object' ? candidate.fields as Record<string, unknown> : {}),
         layoutHeight: layout.height,
         layoutWidth: layout.width,
+        ...(layout.variants?.length ? { variants: layout.variants } : {}),
       }
       return
     }
@@ -132,7 +148,17 @@ export async function normalizeMarkdownHtmlImages(
   markdown: string,
   payload: Payload,
 ) {
-  let normalized = replacePictureWithFallbackImg(markdown)
+  // Complete <picture> input is validated and reduced in a dedicated pre-pass:
+  // the fallback img keeps the standard placeholder flow while validated
+  // <source media> variants travel in the layout marker and attach to the
+  // resulting upload node. Malformed input fails validation before any write.
+  const pictures = [...markdown.matchAll(PICTURE_RE)]
+  const parsedPictures = pictures.map((picture) => parsePicture(picture[1]))
+  const invalid = parsedPictures.find((parsed) => !parsed.ok)
+  if (invalid && !invalid.ok) {
+    throw new APIError(`Invalid arr picture markup: ${invalid.error}`, 400)
+  }
+  let normalized = markdown
   const resolvedIds = new Set<number>()
   const filenames = collectArrHtmlMediaFilenames(normalized)
   if (filenames.length) {
@@ -153,6 +179,45 @@ export async function normalizeMarkdownHtmlImages(
         `arr media reference '${missing[0]}' does not resolve to an uploaded media document; upload the referenced file or remove the image markup`,
         400,
       )
+    }
+    for (let index = 0; index < pictures.length; index += 1) {
+      const parsed = parsedPictures[index]
+      if (!parsed.ok) continue
+      const variants = parsed.sources.map((source) => {
+        const filename = arrMediaFilename(source.srcset)
+        const media = filename ? mediaByFilename.get(filename) : undefined
+        if (!media) {
+          throw new APIError(
+            'arr picture source variant does not resolve to an uploaded media document; upload the referenced file or remove the source element',
+            400,
+          )
+        }
+        if (!isSupportedImageMedia(media)) {
+          throw new APIError(
+            `arr picture source variant for '${source.condition}' does not reference a supported content image`,
+            400,
+          )
+        }
+        resolvedIds.add(media.id)
+        return { condition: source.condition, id: media.id }
+      })
+      const fallbackFilename = arrMediaFilenameFromTag(parsed.fallbackTag)
+      const fallbackMedia = fallbackFilename ? mediaByFilename.get(fallbackFilename) : undefined
+      if (fallbackMedia) {
+        resolvedIds.add(fallbackMedia.id)
+        const marker = encodeLayoutMarker({
+          ...htmlImageLayout(parsed.fallbackTag, fallbackMedia),
+          ...(variants.length ? { variants } : {}),
+        })
+        normalized = normalized.replace(
+          pictures[index][0],
+          `![media:${fallbackMedia.id}]()${marker ? `\n\n${marker}` : ''}`,
+        )
+      } else {
+        // non-arr-managed fallback: reduce to the raw fallback tag so the
+        // generic pass can validate or reject it like any other img input
+        normalized = normalized.replace(pictures[index][0], parsed.fallbackTag)
+      }
     }
     normalized = replaceArrHtmlImgTags(normalized, (tag, filename) => {
       const media = mediaByFilename.get(filename)

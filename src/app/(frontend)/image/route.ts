@@ -15,10 +15,14 @@ import { validateImageDerivative } from '@/lib/image-derivative-validation'
 import { FLUID_WIDTHS, OPTIMIZER_WIDTHS } from '@/lib/image-widths'
 import { readLogoDerivative, writeLogoDerivatives } from '@/lib/logo-derivatives'
 import {
+  counterCropOrientation,
+  cropIntrinsicDimensions,
   readStaticDerivative,
   selectStaticDerivativeFormat,
   writeStaticDerivativesForWidth,
 } from '@/lib/static-derivatives'
+import { staticCropFluidWidths } from '@/lib/static-derivatives'
+import type { CropOrientation } from '@/lib/image-crops'
 import { logoCandidateWidths } from '@/lib/logo-widths'
 import { getPayload } from '@/lib/payload'
 import { isEditor } from '@/lib/review'
@@ -205,24 +209,27 @@ const logoDerivative = async ({
 
 const pregeneratedStaticDerivative = async ({
   accept,
+  crop,
   media,
   width,
 }: {
   accept: null | string
+  crop?: CropOrientation
   media: Media
   width: number
 }) => {
   const format = selectStaticDerivativeFormat(media, accept)
-  let derivative = await readStaticDerivative(media, width, format)
+  let derivative = await readStaticDerivative(media, width, format, undefined, crop)
   if (!derivative) {
-    await writeStaticDerivativesForWidth(media, width)
-    derivative = await readStaticDerivative(media, width, format)
+    await writeStaticDerivativesForWidth(media, width, undefined, crop)
+    derivative = await readStaticDerivative(media, width, format, undefined, crop)
   }
   if (!derivative) return undefined
+  const cropTag = crop ? `crop-${crop}:` : ''
   return derivativeResponse({
     buffer: derivative.buffer,
     contentType: derivative.contentType,
-    etag: `${mediaVersionFingerprint(media)}:${width}:static-${format}`,
+    etag: `${mediaVersionFingerprint(media)}:${cropTag}${width}:static-${format}`,
     publishedVisible: media.visibility === 'public',
   })
 }
@@ -345,9 +352,14 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const id = Number(searchParams.get('id'))
   const width = Number(searchParams.get('w'))
+  const cropParam = searchParams.get('crop')
   if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(width) || width <= 0) {
     return errorResponse(400, 'Invalid image derivative parameters')
   }
+  if (cropParam !== null && cropParam !== 'portrait' && cropParam !== 'landscape') {
+    return errorResponse(400, 'Invalid image derivative crop parameter')
+  }
+  const crop = (cropParam ?? undefined) as CropOrientation | undefined
 
   const payload = await getPayload({ config: await config })
   let media: Media
@@ -402,6 +414,31 @@ export async function GET(request: Request) {
   const intrinsicHeight = media.intrinsicHeight ?? media.height
   if (!intrinsicWidth || !intrinsicHeight || width > intrinsicWidth) {
     return errorResponse(400, 'Image derivative width exceeds the source representation')
+  }
+  if (crop) {
+    if (crop !== counterCropOrientation(media)) {
+      return errorResponse(400, 'Image derivative crop does not match the counter-orientation contract')
+    }
+    if (animationState !== 'static') {
+      return errorResponse(422, 'Only static raster originals have counter-orientation crop derivatives')
+    }
+    const cropDimensions = cropIntrinsicDimensions(media, crop)
+    if (!cropDimensions || width > cropDimensions.width) {
+      return errorResponse(400, 'Image derivative width exceeds the cropped representation')
+    }
+    if (!staticCropFluidWidths(media, crop).includes(width)) {
+      return errorResponse(400, 'Image derivative width is not in the documented allowlist')
+    }
+    try {
+      const pregenerated = await pregeneratedStaticDerivative({ accept, crop, media, width })
+      if (!pregenerated) {
+        return errorResponse(502, 'Pre-generated crop derivative did not match its promised representation')
+      }
+      return pregenerated
+    } catch (error) {
+      logDerivativeError('crop derivative failed', error, { crop, mediaId: media.id, width })
+      return errorResponse(502, 'Image crop derivative could not be produced')
+    }
   }
 
   try {

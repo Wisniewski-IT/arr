@@ -101,7 +101,8 @@ describe('card grid', () => {
         ]}
       />,
     )
-    expect(html.match(/\(min-width: 60rem\) 446px/g)?.length).toBe(2)
+    expect(html.match(/\(min-width: 60rem\) 446px/g)?.length).toBe(4)
+    expect(html.match(/<img /g)?.length).toBe(2)
     expect(html).toContain('calc(50vw - 34px)')
   })
 
