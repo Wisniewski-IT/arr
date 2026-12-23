@@ -7,9 +7,17 @@ import type { Media } from '@/payload-types'
 
 import { mediaFilePath, mediaVersionFingerprint } from './animated-derivatives'
 import { validateImageDerivative } from './image-derivative-validation'
+import {
+  counterCropOrientation,
+  cropIntrinsicDimensions,
+  staticCropFluidWidths,
+} from './image-crops'
+import type { CropOrientation } from './image-crops'
 import { FLUID_WIDTHS } from './image-widths'
 
 const MEDIA_ROOT = path.resolve('media')
+
+export { counterCropOrientation, cropIntrinsicDimensions, staticCropFluidWidths } from './image-crops'
 
 export type StaticDerivativeFormat = 'avif' | 'fallback' | 'webp'
 
@@ -58,13 +66,15 @@ export const staticDerivativePath = (
   width: number,
   format: StaticDerivativeFormat,
   mediaRoot = MEDIA_ROOT,
+  crop?: CropOrientation,
 ) => {
   const fingerprint = mediaVersionFingerprint(media)
   const directory = staticDerivativeCacheDirectory(media.id, fingerprint, mediaRoot)
   const extension = format === 'fallback'
     ? extensionForType(fallbackDerivativeType(media))
     : format
-  return path.join(directory, `${width}.${format}.${extension}`)
+  const infix = crop ? `crop-${crop}.` : ''
+  return path.join(directory, `${width}.${infix}${format}.${extension}`)
 }
 
 const encodeFallback = (
@@ -81,10 +91,22 @@ const writeOneWidth = async (
   media: Media,
   width: number,
   mediaRoot: string,
+  crop?: CropOrientation,
 ) => {
+  const cropDimensions = crop ? cropIntrinsicDimensions(media, crop) : undefined
+  if (crop && !cropDimensions) throw new Error(`Media ${media.id} cannot produce a ${crop} crop`)
+  const resize = crop && cropDimensions
+    ? {
+        fit: 'cover' as const,
+        height: Math.round(width / (cropDimensions.width / cropDimensions.height)),
+        position: sharp.strategy.attention,
+        width,
+        withoutEnlargement: true,
+      }
+    : { fit: 'inside' as const, width, withoutEnlargement: true }
   const resized = await sharp(input)
     .rotate()
-    .resize({ fit: 'inside', width, withoutEnlargement: true })
+    .resize(resize)
     .raw()
     .toBuffer({ resolveWithObject: true })
   const raw = () => sharp(resized.data, {
@@ -112,14 +134,14 @@ const writeOneWidth = async (
       buffer,
       contentType,
       expectedType: contentType,
-      intrinsicHeight: media.intrinsicHeight ?? media.height,
-      intrinsicWidth: media.intrinsicWidth ?? media.width,
+      intrinsicHeight: cropDimensions?.height ?? media.intrinsicHeight ?? media.height,
+      intrinsicWidth: cropDimensions?.width ?? media.intrinsicWidth ?? media.width,
       width,
     })
     if (!valid) {
       throw new Error(`Static derivative ${width}w ${format} for media ${media.id} is not truthful`)
     }
-    const outputPath = staticDerivativePath(media, width, format, mediaRoot)
+    const outputPath = staticDerivativePath(media, width, format, mediaRoot, crop)
     const temporary = `${outputPath}.tmp`
     await fs.writeFile(temporary, buffer)
     await fs.rename(temporary, outputPath)
@@ -148,9 +170,13 @@ export const writeStaticDerivativesForWidth = async (
   media: Media,
   width: number,
   mediaRoot = MEDIA_ROOT,
+  crop?: CropOrientation,
 ) => {
   if (media.animationState !== 'static' || !media.filename) return false
-  if (!staticFluidWidths(media).includes(width)) return false
+  const allowedWidths = crop
+    ? staticCropFluidWidths(media, crop)
+    : staticFluidWidths(media)
+  if (!allowedWidths.includes(width)) return false
   const inputPath = mediaFilePath(media.filename, mediaRoot)
   if (!inputPath) throw new Error(`Invalid static media filename '${media.filename}'`)
   const input = await fs.readFile(inputPath)
@@ -160,7 +186,7 @@ export const writeStaticDerivativesForWidth = async (
     mediaRoot,
   )
   await fs.mkdir(directory, { recursive: true })
-  await writeOneWidth(input, media, width, mediaRoot)
+  await writeOneWidth(input, media, width, mediaRoot, crop)
   return true
 }
 
@@ -190,6 +216,17 @@ export const writeStaticDerivatives = async (media: Media, mediaRoot = MEDIA_ROO
     await writeOneWidth(input, media, width, mediaRoot)
     written.push(width)
   }
+  const crop = counterCropOrientation(media)
+  if (crop) {
+    for (const width of staticCropFluidWidths(media, crop)) {
+      const expectedPaths: StaticDerivativeFormat[] = ['avif', 'webp', 'fallback']
+      const existing = await Promise.all(expectedPaths.map((format) =>
+        fs.access(staticDerivativePath(media, width, format, mediaRoot, crop)).then(() => true, () => false),
+      ))
+      if (existing.every(Boolean)) continue
+      await writeOneWidth(input, media, width, mediaRoot, crop)
+    }
+  }
   await pruneMediaDerivativeCache(media.id, mediaVersionFingerprint(media), mediaRoot)
   return written
 }
@@ -199,10 +236,15 @@ export const readStaticDerivative = async (
   width: number,
   format: StaticDerivativeFormat,
   mediaRoot = MEDIA_ROOT,
+  crop?: CropOrientation,
 ) => {
-  if (!staticFluidWidths(media).includes(width)) return undefined
+  const allowedWidths = crop
+    ? staticCropFluidWidths(media, crop)
+    : staticFluidWidths(media)
+  if (!allowedWidths.includes(width)) return undefined
+  const cropDimensions = crop ? cropIntrinsicDimensions(media, crop) : undefined
   try {
-    const buffer = await fs.readFile(staticDerivativePath(media, width, format, mediaRoot))
+    const buffer = await fs.readFile(staticDerivativePath(media, width, format, mediaRoot, crop))
     const contentType = format === 'avif'
       ? 'image/avif'
       : format === 'webp'
@@ -213,8 +255,8 @@ export const readStaticDerivative = async (
       buffer,
       contentType,
       expectedType: contentType,
-      intrinsicHeight: media.intrinsicHeight ?? media.height,
-      intrinsicWidth: media.intrinsicWidth ?? media.width,
+      intrinsicHeight: cropDimensions?.height ?? media.intrinsicHeight ?? media.height,
+      intrinsicWidth: cropDimensions?.width ?? media.intrinsicWidth ?? media.width,
       width,
     })
     return valid ? { buffer, contentType } : undefined

@@ -3,6 +3,7 @@ import type { Media } from '@/payload-types'
 import { imageDerivativeUrl } from './image-derivative'
 import { FLUID_WIDTHS, OPTIMIZER_WIDTHS } from './image-widths'
 import { logoCandidateWidths } from './logo-widths'
+import { counterCropOrientation, cropIntrinsicDimensions, staticCropFluidWidths } from './image-crops'
 
 // Payload media is stored full-size (AI avatars are ~400 KB PNGs);
 // display URLs go through the arr-controlled `/image` derivative gateway
@@ -47,9 +48,10 @@ export type ResponsiveImageDescriptor = {
   loading?: 'eager' | 'lazy'
   sizes?: string
   sources?: {
+    media?: string
     sizes?: string
     srcSet: string
-    type: string
+    type?: string
   }[]
   src: string
   srcSet?: string
@@ -186,10 +188,11 @@ const candidateUrl = (
   mediaUrlValue: string,
   width: number,
   intrinsicWidth: number,
+  crop?: 'landscape' | 'portrait',
 ) =>
-  width === intrinsicWidth && !OPTIMIZER_WIDTHS.includes(width)
+  width === intrinsicWidth && !OPTIMIZER_WIDTHS.includes(width) && !crop
     ? mediaUrlValue
-    : imageDerivativeUrl(media.id, width)
+    : imageDerivativeUrl(media.id, width, crop)
 
 const srcsetFor = (
   media: MediaWithImageMetadata,
@@ -228,7 +231,13 @@ const clampedNaturalSizes = (context: FluidImageContext, intrinsicWidth?: null |
 export function fluidImageDescriptor(
   media: MediaWithImageMetadata | null | undefined,
   context: FluidImageContext,
-  { displayWidth }: { displayWidth?: number } = {},
+  {
+    displayWidth,
+    variants,
+  }: {
+    displayWidth?: number
+    variants?: { condition: string; media: MediaWithImageMetadata }[]
+  } = {},
 ): ResponsiveImageDescriptor | undefined {
   const original = media?.url ?? undefined
   if (!media || !original) return undefined
@@ -257,9 +266,50 @@ export function fluidImageDescriptor(
   if (!widths.length) return base
   const fallbackWidth = Math.min(FALLBACK_WIDTHS[context], width as number)
   const fallback = widths.find((candidate) => candidate >= Math.min(fallbackWidth, intrinsicWidth as number)) ?? widths[widths.length - 1]
+  const sources: ResponsiveImageDescriptor['sources'] = []
+  const overriddenOrientations = new Set(
+    (variants ?? []).flatMap((variant) =>
+      [...variant.condition.matchAll(/orientation\s*:\s*(portrait|landscape)/gi)]
+        .map((match) => match[1]),
+    ),
+  )
+  for (const variant of variants ?? []) {
+    const variantIntrinsicWidth = variant.media.intrinsicWidth ?? variant.media.width
+    const variantUrl = variant.media.url
+    if (!variantIntrinsicWidth || !variantUrl || !isLocalMediaUrl(variantUrl)) continue
+    if (!canUseRuntimeOptimizer(variant.media, variantUrl, variantIntrinsicWidth, (variant.media.intrinsicHeight ?? variant.media.height) ?? undefined)) continue
+    const variantWidths = fluidCandidateWidths(variantIntrinsicWidth, maximumPhysicalWidth)
+    if (!variantWidths.length) continue
+    sources.push({
+      media: variant.condition,
+      sizes: clampedNaturalSizes(context, width),
+      srcSet: srcsetFor(variant.media, variantUrl, variantWidths, variantIntrinsicWidth),
+    })
+  }
+  if (animationState(media) === 'static') {
+    const crop = counterCropOrientation(media as Media)
+    const cropDimensions = crop ? cropIntrinsicDimensions(media as Media, crop) : undefined
+    if (crop && cropDimensions && !overriddenOrientations.has(crop)) {
+      const servable = staticCropFluidWidths(media as Media, crop)
+      const cropWidths = fluidCandidateWidths(
+        cropDimensions.width,
+        maximumPhysicalWidth,
+      ).filter((candidate) => servable.includes(candidate))
+      if (cropWidths.length) {
+        sources.push({
+          media: `(orientation: ${crop})`,
+          sizes: clampedNaturalSizes(context, width),
+          srcSet: cropWidths
+            .map((candidate) => `${imageDerivativeUrl(media.id, candidate, crop)} ${candidate}w`)
+            .join(', '),
+        })
+      }
+    }
+  }
   return {
     ...base,
     sizes: clampedNaturalSizes(context, width),
+    sources: sources.length ? sources : undefined,
     src: candidateUrl(media, original, fallback, intrinsicWidth as number),
     srcSet: srcsetFor(media, original, widths, intrinsicWidth as number),
   }

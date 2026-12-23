@@ -7,13 +7,14 @@ import { sanitizeMarkdownRawHtml } from './raw-html-sanitize'
 import { findPayloadDocsInBatches } from './payload-batch'
 
 import {
+  IMG_TAG_RE,
+  PICTURE_RE,
+  SRC_ATTR_RE,
   arrMediaFilename,
   collectArrHtmlMediaFilenames,
   htmlAttrValue,
   htmlDimensionAttr,
-  IMG_TAG_RE,
-  replacePictureWithFallbackImg,
-  SRC_ATTR_RE,
+  parsePicture,
 } from './html-media'
 
 const SLIDE_MEDIA_RE = /!\[media:(\d+)\]\(\)/g
@@ -41,7 +42,19 @@ export const imageDescriptorHtml = (
   if (descriptor.sizes) attrs.push(`sizes="${escapeAttribute(descriptor.sizes)}"`)
   if (descriptor.loading) attrs.push(`loading="${descriptor.loading}"`)
   if (descriptor.fetchPriority) attrs.push(`fetchpriority="${descriptor.fetchPriority}"`)
-  return `<img ${attrs.join(' ')}>`
+  const img = `<img ${attrs.join(' ')}>`
+  if (!descriptor.sources?.length) return img
+  const sources = descriptor.sources
+    .map((source) => {
+      const sourceAttrs = []
+      if (source.media) sourceAttrs.push(`media="${escapeAttribute(source.media)}"`)
+      if (source.sizes) sourceAttrs.push(`sizes="${escapeAttribute(source.sizes)}"`)
+      if (source.type) sourceAttrs.push(`type="${escapeAttribute(source.type)}"`)
+      sourceAttrs.push(`srcset="${escapeAttribute(source.srcSet)}"`)
+      return `<source ${sourceAttrs.join(' ')}>`
+    })
+    .join('')
+  return `<picture>${sources}${img}</picture>`
 }
 
 
@@ -72,17 +85,23 @@ const slideLayout = (tag: string, media: Media): SlideLayout => {
   return {}
 }
 
-export const mediaSlideHtml = (media: Media, layout: SlideLayout = {}, slideWidth = 960) => {
+export const slideLaidOutDescriptor = (media: Media, layout: SlideLayout = {}, slideWidth = 960) => {
   const descriptor = slideImageDescriptor(media, slideWidth)
   if (!descriptor) return undefined
-  const laidOut = layout.width
-    ? {
-        ...descriptor,
-        height: layout.height ?? descriptor.height,
-        sizes: `(min-width: 60rem) ${Math.max(1, Math.round(((layout.width / 2) / slideWidth) * 912))}px, calc((100vw - 48px) * ${Number(((layout.width / 2) / slideWidth).toFixed(6))})`,
-        width: layout.width,
-      }
-    : descriptor
+  if (!layout.width) return descriptor
+  const sizes = `(min-width: 60rem) ${Math.max(1, Math.round(((layout.width / 2) / slideWidth) * 912))}px, calc((100vw - 48px) * ${Number(((layout.width / 2) / slideWidth).toFixed(6))})`
+  return {
+    ...descriptor,
+    height: layout.height ?? descriptor.height,
+    sizes,
+    sources: descriptor.sources?.map((source) => ({ ...source, sizes })),
+    width: layout.width,
+  }
+}
+
+export const mediaSlideHtml = (media: Media, layout: SlideLayout = {}, slideWidth = 960) => {
+  const laidOut = slideLaidOutDescriptor(media, layout, slideWidth)
+  if (!laidOut) return undefined
   return imageDescriptorHtml(laidOut, media.alt ?? '')
 }
 
@@ -103,7 +122,45 @@ export const replaceArrHtmlMedia = (markdown: string, docs: Media[], slideWidth 
     if (!media) return tag
     return mediaSlideHtml(media, slideLayout(tag, media), slideWidth) ?? tag
   }
-  return replacePictureWithFallbackImg(markdown)
+  const normalizePicture = (markup: string) => {
+    const parsed = parsePicture(markup)
+    if (!parsed.ok) return markup
+    const fallbackFilename = arrMediaFilename(htmlAttrValue(parsed.fallbackTag, SRC_ATTR_RE))
+    const fallbackMedia = fallbackFilename ? mediaByFilename.get(fallbackFilename) : undefined
+    if (!fallbackMedia) return normalizeImg(parsed.fallbackTag)
+    const descriptor = slideLaidOutDescriptor(fallbackMedia, slideLayout(parsed.fallbackTag, fallbackMedia), slideWidth)
+    if (!descriptor) return markup
+    const authoredSources = parsed.sources.flatMap((source) => {
+      const filename = arrMediaFilename(source.srcset)
+      const variantMedia = filename ? mediaByFilename.get(filename) : undefined
+      if (!variantMedia) return []
+      const variantDescriptor = slideImageDescriptor(variantMedia, slideWidth)
+      if (!variantDescriptor?.srcSet) return []
+      return [{
+        media: source.condition,
+        sizes: variantDescriptor.sizes,
+        srcSet: variantDescriptor.srcSet,
+      }]
+    })
+    // validated authored variants come first; the automatic orientation
+    // source is suppressed when an authored condition covers its orientation
+    const overridden = new Set(
+      authoredSources.flatMap((source) =>
+        [...(source.media ?? '').matchAll(/orientation\s*:\s*(portrait|landscape)/gi)]
+          .map((match) => match[1]),
+      ),
+    )
+    const automaticSources = (descriptor.sources ?? []).filter((source) => {
+      const orientation = /orientation\s*:\s*(portrait|landscape)/i.exec(source.media ?? '')?.[1]
+      return !orientation || !overridden.has(orientation)
+    })
+    return imageDescriptorHtml(
+      { ...descriptor, sources: [...authoredSources, ...automaticSources] },
+      fallbackMedia.alt ?? '',
+    )
+  }
+  return markdown
+    .replace(PICTURE_RE, (markup) => normalizePicture(markup))
     .replace(IMG_TAG_RE, (tag) => normalizeImg(tag))
 }
 

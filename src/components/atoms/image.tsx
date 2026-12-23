@@ -19,7 +19,8 @@ export const Img = ({
     <picture>
       {sources.map((source) => (
         <source
-          key={`${source.type}:${source.srcSet}`}
+          key={`${source.type ?? ''}:${source.media ?? ''}:${source.srcSet}`}
+          media={source.media}
           sizes={source.sizes}
           srcSet={source.srcSet}
           type={source.type}

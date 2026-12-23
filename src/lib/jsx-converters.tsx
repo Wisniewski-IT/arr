@@ -21,6 +21,9 @@ import React from 'react'
 import { getRequestDraft } from '@/lib/review'
 
 import type { Media } from '@/payload-types'
+import config from '@/payload.config'
+
+import { getPayload } from '@/lib/payload'
 import { Link } from '@/components/atoms/link'
 import { Blockquote } from '@/components/atoms/text'
 import { Figure } from '@/components/molecules/figure'
@@ -110,18 +113,51 @@ const heading = ({
 
 // Upload nodes hold the populated media document when depth > 0 (default).
 const upload = (context: FluidImageContext = 'body-figure') => {
-  const UploadNode = ({ node }: { node: SerializedUploadNode }) => {
+  const UploadNode = async ({ node }: { node: SerializedUploadNode }) => {
     const media = node.value as Media | number | undefined
     if (!media || typeof media !== 'object') {
       return null
     }
     const fields = (node as SerializedUploadNode & {
-      fields?: { layoutWidth?: unknown }
+      fields?: {
+        layoutWidth?: unknown
+        variants?: { condition?: unknown; id?: unknown }[]
+      }
     }).fields
     const displayWidth = typeof fields?.layoutWidth === 'number' && fields.layoutWidth > 0
       ? fields.layoutWidth
       : undefined
-    return <Figure context={context} displayWidth={displayWidth} media={media} />
+    const variantRefs = (fields?.variants ?? []).flatMap((variant) =>
+      typeof variant?.id === 'number' && typeof variant?.condition === 'string'
+        ? [{ condition: variant.condition, id: variant.id }]
+        : [],
+    )
+    const payload = variantRefs.length ? await getPayload({ config: await config }) : undefined
+    const variants = (
+      await Promise.all(
+        variantRefs.map(async (variant) => {
+          try {
+            const variantMedia = (await payload!.findByID({
+              collection: 'media',
+              depth: 0,
+              id: variant.id,
+              overrideAccess: true,
+            })) as Media
+            return [{ condition: variant.condition, media: variantMedia }]
+          } catch {
+            return []
+          }
+        }),
+      )
+    ).flat()
+    return (
+      <Figure
+        context={context}
+        displayWidth={displayWidth}
+        media={media}
+        variants={variants.length ? variants : undefined}
+      />
+    )
   }
   return UploadNode
 }

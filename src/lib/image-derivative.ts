@@ -1,5 +1,5 @@
-export const imageDerivativeUrl = (id: number, width: number) =>
-  `/image?id=${id}&w=${width}`
+export const imageDerivativeUrl = (id: number, width: number, crop?: 'landscape' | 'portrait') =>
+  `/image?id=${id}&w=${width}${crop ? `&crop=${crop}` : ''}`
 
 export const negotiatedImageFormat = (accept: null | string) => {
   if (!accept) return ''

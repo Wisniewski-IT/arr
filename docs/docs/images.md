@@ -33,6 +33,11 @@ extension, image payloads must decode truthfully, and multipart source
 images are capped at 8 MiB with actionable error messages. Markdown, raw
 HTML and `<picture>` inputs referencing external or non-local image URLs
 are rejected — only ARR-managed local resources are valid content images.
+`<source>` elements in `<picture>` input are validated: the media
+condition is limited to orientation and pixel width breakpoints (optionally
+combined with `and`), `srcset` must reference exactly one uploaded image
+without descriptors, and `type` attributes are rejected because format
+selection belongs to the derivative gateway.
 
 ## Derivative delivery
 
@@ -42,6 +47,11 @@ variants are produced by the `/image` gateway:
 - `/image?id=<docId>&w=<width>` — undocumented widths are rejected; width
   requests beyond the source representation return `400` — images are
   never enlarged past their source representation.
+- `/image?id=<docId>&w=<width>&crop=portrait|landscape` — the
+  counter-orientation crop representation: attention-cropped to aspect
+  4:5 (portrait) or 3:2 (landscape), pre-generated at upload time like
+  the uncropped ladder. Only the counter-orientation of the source is
+  valid — a landscape original has portrait crops, never landscape ones.
 - Format negotiation follows the request `Accept` header: AVIF/WebP when
   negotiated, JPEG/PNG fallback otherwise; alpha and animation semantics
   are preserved truthfully.
@@ -59,6 +69,20 @@ requirement, fixed density descriptors for fixed layouts, intrinsic aspect
 reservation (no layout shift) and declarative loading/priority. Applies
 uniformly to heroes, figures, cards, avatars, logos, media objects,
 WitSpace, slide decks and normalized raw-HTML images.
+
+## Orientation art direction
+
+Fluid raster images render as `<picture>` with automatic counter-orientation
+art direction: a landscape original emits a `<source media="(orientation:
+portrait)">` whose candidates come from the attention-cropped portrait
+derivative set (and vice versa for portrait originals at 3:2). Square
+originals, fixed/utility contexts, vector and animated images keep the
+single-image form. Authors can override the automatic crop per media
+condition by writing validated `<picture>` markup in content — the authored
+variant wins for its condition; width-only conditions coexist with the
+automatic orientation crop. Variant references count as content references
+in the visibility projection and deletion protection like any embedded
+image.
 
 ## Visibility and access
 

@@ -10,12 +10,14 @@ export const Figure = ({
   context = 'body-figure',
   displayWidth,
   media,
+  variants,
 }: {
   context?: FluidImageContext
   displayWidth?: number
   media: Media
+  variants?: { condition: string; media: Media }[]
 }) => {
-  const image = fluidImageDescriptor(media, context, { displayWidth })
+  const image = fluidImageDescriptor(media, context, { displayWidth, variants })
   if (!image) {
     return null
   }

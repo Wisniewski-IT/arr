@@ -28,5 +28,14 @@ content written in the content repository
 
 ## Media
 
-Images and files are synced together with the pages that use them and are
-live immediately — media has no draft state.
+Media has no draft state: an image file is live the moment it is synced.
+What **is** versioned is the *reference* — the image markup lives in the
+page, so a draft page can point at a new image and the combination is
+visible in the release preview before anything goes live.
+
+This only works with **versioned media filenames**. If you replace the
+binary behind an existing filename, the new file is live immediately on
+every page that references it — published pages included, with no preview
+step. Always add changed images under a new filename
+(`hero-v2.png`, not `hero.png`) and reference the new name in the draft;
+publishing the page then switches the reference atomically.
