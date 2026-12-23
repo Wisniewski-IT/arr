@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.92.0] - 2026-12-23
+
 ### Added
 
 - Orientation art direction: fluid raster images pre-generate attention-cropped counter-orientation derivative sets (portrait 4:5 for landscape originals, landscape 3:2 for portrait originals) and render as `<picture>` with the matching `<source media>` selection; validated authored `<source media>` variants in `<picture>` input are retained and override the automatic crop per condition. Requires image rebuild — crop derivatives generate at upload/push time.
