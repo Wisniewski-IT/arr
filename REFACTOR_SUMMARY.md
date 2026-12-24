@@ -54,13 +54,17 @@ Commands actually run on this machine (no Docker available):
 | `npx vitest run tests/int/media.int.spec.tsx` | pass — before 102/102, after 104/104 (2 sanitizer regression tests added) |
 | `npx vitest run tests/int/clamp-public-find.int.spec.ts` | pass — 7/7 (new file) |
 | `npm run lint` | pass — 0 errors, 74 warnings before and after (unchanged baseline) |
-| `npm run test:int` (full suite) | **not run** — needs PostgreSQL, no Docker on this machine |
-| `npm run test:e2e` / `npm run build` / `test-image.sh` | **not run** — see HANDOFF.md §1 for devansible validation |
+| `npm run test:int` (full suite, on devansible) | **pass — 210/210 tests, 19/19 files**, incl. `jobs.int.spec.ts` 13/13 |
+| `npm run build` (as part of `test-image.sh` on devansible) | pass — production image built and smoke-tested green |
+| `npm run test:e2e` | **not validly run** — hybrid tunnel attempt produced 5 failures, all traced to the environment (seed collisions with demo content, cross-machine filesystem for uploads, compile latency), none to the branch; still open, see HANDOFF.md §1 |
 
 Tests runnable without a database: before 102, after 111 (104 media + 7
-clamp), all passing. The 13 DB-backed tests in `jobs.int.spec.ts` covering
-the rewritten markdown/hook paths have never executed against the new code
-— they are the priority item for the devansible run.
+clamp), all passing. The full suite including the 13 DB-backed jobs tests
+covering the rewritten markdown/hook paths passed on devansible
+(`./scripts/test-vhost.sh`, 2026-12-23). One test-data fix was needed:
+the demo content referenced a production avatar image that is genuinely
+unreferenced and correctly protected (403); `agents.yml` now uses the
+public reference production itself uses.
 
 ## 5. Risk areas
 
@@ -83,8 +87,9 @@ the rewritten markdown/hook paths have never executed against the new code
 
 ## 6. Open questions and follow-ups
 
-1. Run the full validation on devansible (HANDOFF.md §1) before merging —
-  this is the one outstanding gate.
+1. Run `npm run test:e2e` properly on devansible (fresh database, server
+   and tests on one filesystem — HANDOFF.md §1) — the one remaining gate;
+   everything else passed there on 2026-12-23.
 2. Decide whether the image route should keep conflating DB errors into
   404 or start distinguishing 5xx (behavior decision, deferred).
 3. Decide whether `component-showcase.tsx` ships in production or is

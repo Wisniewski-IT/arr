@@ -3,31 +3,39 @@
 State as of branch `nightshift-2026-12` after the 8-pass refactoring run
 (see `REFACTOR_SUMMARY.md` for what was done and verified).
 
-## 1. Full-suite validation on devansible (required before merge)
+## 1. Validation on devansible — DONE 2026-12-23 (only e2e open)
 
-This machine has no Docker — `docker` is not even on PATH — so the
-database-backed test suites could not run here. Everything below needs
-PostgreSQL or a built image and must run on **devansible**:
+Ran `./scripts/test-vhost.sh` (full pipeline: wipe /opt/arr, migrations,
+int suite, image build + smoke, dev site, demo push). Results:
 
-```text
-docker compose up -d                  # PostgreSQL for the int suite
-npm run test:int                      # full vitest suite (201 tests; only media.int.spec.tsx ran here)
-npm run test:e2e                      # playwright
-npm run build                         # Next.js standalone build
-./scripts/test-image.sh               # production image smoke test
-```
+| Gate | Result |
+|---|---|
+| migrations on fresh schema | pass |
+| `npm run test:int` | **pass — 210/210 tests, 19/19 files**, incl. `jobs.int.spec.ts` 13/13 (the DB-backed coverage of the rewritten markdown pipeline + hook wiring) |
+| `./scripts/test-image.sh` | pass — "Docker image tests passed" (includes the Next.js production build) |
+| dev site + seed + docs build + tokens + demo push | pass — site up at `http://devansible.wit:3000`, 24 pages/32 posts/4 jobs/20 media pushed |
 
-What to watch for:
+One fix was needed along the way: the demo content referenced
+`media/agents/manfred/manfred-avatar_512x512.png` on w1t.org, which is
+genuinely unreferenced on production and therefore correctly protected
+(403). `tests/assets/demo-content/+structure/agents.yml` now uses the
+public `media/persons/manfred-avatar_512x512.jpg` like production does.
 
-- `tests/int/jobs.int.spec.ts` exercises `markdownToSections` against a
-  real database — it never ran here. Pass 4 rewrote that hook onto the
-  shared `lib/markdown-pipeline` helper; ordering and error messages were
-  preserved, but the DB-backed upsert/validation tests are the real proof.
-- The `publishedContentHooks` factory (pass 5) is verified structurally
-  (same function references, same order) but not through an actual
-  publish/unpublish cycle — jobs/posts/pages integration tests cover that.
-- `npm run build` type-checks the full app including paths vitest never
-  imports.
+`npm run test:e2e` — **still open, blocked by environment, not by code.**
+A hybrid attempt (playwright locally, ssh-forwarded app + postgres) got
+5 failures, all traced to the setup, none to the branch:
+
+- seed collisions: the e2e suite expects an empty database, but the vhost
+  pipeline pushes demo content into it (unique `path`/`name` violations)
+- ENOENT 500s: media uploaded through the tunnel was written to the
+  *local* Windows filesystem, so the dev server could not serve it
+- `beforeAll` timeouts: dev-mode on-demand compile plus tunnel latency
+
+To run e2e for real: run playwright **on** devansible against a fresh
+database before the demo push (or a second empty schema), with server
+and tests sharing one filesystem. Positive signal despite the failures:
+the write-time invalidation hooks fired correctly for pages/posts/jobs
+during real publish cycles in the dev server logs.
 
 ## 2. Deferred findings (scored Impact ≤ Risk + Effort/2)
 

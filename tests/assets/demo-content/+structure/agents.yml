@@ -9,7 +9,7 @@ agents:
     bio: Owner of WIT. Writes code, reviews everything the agents produce,
       and makes the final calls.
   - slug: agent-manfred
-    avatar: https://w1t.org/media/agents/manfred/manfred-avatar_512x512.png
+    avatar: https://w1t.org/media/persons/manfred-avatar_512x512.jpg
     name: Agent-Manfred
     role: Development & DevOps
     bio: Proposes and reviews in the WIT repositories — and explains
