@@ -113,9 +113,12 @@ types:  npx payload generate:types && npx tsc
 
 ### A10 Docs content areas (spec `+wit/specs/arr/docusaurus/`)
 
-- The docs site has three areas with seed content: developer/operator docs
-  (setup, architecture, content-sync contract, deployment), editor docs
-  (publish and `/review` flow, roles), and a blog with at least one post.
+- The docs site has four areas with seed content: editor docs (publish and
+  `/review` flow, roles), design docs (tokens, theming, components and page
+  templates), developer/operator docs (setup, architecture, content-sync
+  contract, deployment), and a blog with at least one post.
+- The `/docs/` landing page refers to the Design documentation and lists the
+  entry points in menu order: Editor, Design, Developer, Blog.
 
 ### A11 Docs search (spec `+wit/specs/arr/docusaurus/`)
 
@@ -496,8 +499,9 @@ types:  npx payload generate:types && npx tsc
 ### A65 Sticky shrinking navbar (spec `+wit/specs/arr/arr/`; FR-015)
 
 - The site header remains visible at the top of the viewport while scrolling and returns to its full size at the top of the page.
-- In the scrolled sticky state, primary navigation items and submenu-band items share the same reduced token-driven height, and the brand image uses its reduced token-driven maximum height.
-- The state change uses the shell.css contract values (navigation items 56px → 40px, brand image 40px → 32px) and is removed again at scroll top.
+- In the scrolled sticky state, primary navigation items and submenu-band items share the same reduced token-driven height, and the brand image visually scales to its reduced token-driven height while keeping its full-state layout width.
+- Primary navigation items and utility actions do not move horizontally when the brand compacts or expands.
+- The state change uses the shell.css contract values (navigation items 56px → 40px, brand image visually 40px → 32px) and is removed again at scroll top.
 
 ### A66 Publish merge-marker gate (spec `+wit/specs/arr/arr/`; FR-016)
 
@@ -513,6 +517,12 @@ types:  npx payload generate:types && npx tsc
 
 - A validated authored `<source media>` variant in complete `<picture>` input overrides the automatic crop at its media condition in browser measurement; malformed conditions, `type` attributes, descriptor srcsets, external references and unusable variants are rejected with actionable validation errors.
 - Media referenced only inside retained `<source>` variants count in the visibility projection and deletion protection exactly like fallback-image references.
+
+### A69 Navbar submenu pointer modality (spec `+wit/specs/arr/arr/`; FR-017)
+
+- After mouse hover or a mouse click opens a submenu, moving the pointer anywhere inside the parent item or its band keeps it open; leaving the whole item hides it even while the caret retains mouse focus.
+- Non-mouse pointer leaves do not auto-close a toggled submenu.
+- Keyboard-visible focus inside the parent item keeps the band available when the mouse leaves.
 
 ## Not tested
 
