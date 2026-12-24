@@ -241,6 +241,40 @@ Use a different local port if port `3011` is already in use:
 PAYLOAD_TEST_PORT=3012 ./scripts/test-image.sh
 ```
 
+## Visual regression tests
+
+Visual comparison runs manually on the devansible vhost — never in CI and
+never locally, because screenshots are only comparable within one rendering
+environment (fonts and rasterization differ across platforms). Captures run
+inside the official playwright container against the dev site at
+`http://devansible.wit:3000`, covering 21 demo pages × 3 viewports
+(360/768/1280).
+
+```sh
+./scripts/test-visual.sh           # compare against the accepted snapshots
+./scripts/test-visual.sh --accept  # re-capture and promote the accepted set
+```
+
+A comparison run never mutates the accepted set in
+`tests/visual/visual.spec.ts-snapshots/` (committed PNGs) — promotion is
+always the explicit `--accept` step. Review differences with:
+
+```sh
+npx playwright show-report tests/visual/report
+```
+
+The report shows side-by-side, diff-overlay and slider views per failure.
+Typical update workflow: `--accept` and commit before the update, deploy,
+run the comparison, review the report, then either fix or `--accept` and
+commit the changed PNGs so reviewers can see the visual diff in git.
+
+Nondeterministic components are stabilized before capture: CSS animations
+are disabled, lazy images are force-loaded, `wit-space`/`wit-cube` are
+removed from the layout entirely (runtime-seeded randomness down to their
+element bounds), `/wit-space` is not inventoried at all, and mermaid
+diagrams are masked. Pages and viewports live in
+`tests/visual/inventory.ts` — extend there.
+
 ## Publish to GHCR
 
 GitHub Actions (`.github/workflows/build.yml`) builds and pushes the image to
