@@ -1,0 +1,28 @@
+import { defineConfig, devices } from '@playwright/test'
+
+// Visual regression config — manual runs only, never part of test:e2e or CI.
+// Self-contained: no repo imports, talks HTTP to the target site only.
+// BASE_URL defaults to the devansible dev site.
+export default defineConfig({
+  testDir: '.',
+  outputDir: './results',
+  fullyParallel: true,
+  forbidOnly: true,
+  retries: 0,
+  workers: 2,
+  timeout: 90000,
+  reporter: [['html', { outputFolder: 'report', open: 'never' }], ['list']],
+  globalSetup: './global-setup.ts',
+  use: {
+    navigationTimeout: 90000,
+    baseURL: process.env.BASE_URL || 'http://localhost:3000',
+    trace: 'off',
+    screenshot: 'off',
+  },
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], channel: 'chromium' },
+    },
+  ],
+})

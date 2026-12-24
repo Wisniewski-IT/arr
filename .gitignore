@@ -299,3 +299,7 @@ next-env.d.ts
 
 # Performance test results
 /perf-results/
+
+# Visual regression run artifacts (accepted snapshots stay committed)
+/tests/visual/results/
+/tests/visual/report/

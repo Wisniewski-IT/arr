@@ -37,6 +37,25 @@ and tests sharing one filesystem. Positive signal despite the failures:
 the write-time invalidation hooks fired correctly for pages/posts/jobs
 during real publish cycles in the dev server logs.
 
+## 1b. Visual regression — DONE 2026-12-23
+
+Manual visual regression now exists: `./scripts/test-visual.sh` (compare)
+and `./scripts/test-visual.sh --accept` (promote a new accepted set).
+Runs inside the official playwright container on devansible against the dev
+site — never capture baselines elsewhere, font rendering is platform-specific.
+21 pages × 3 viewports (360/768/1280); accepted PNGs committed in
+`tests/visual/visual.spec.ts-snapshots/`; review diffs with
+`npx playwright show-report tests/visual/report`. Verified stable: two
+consecutive comparison runs 63/63 green after the baseline accept.
+
+Determinism measures: CSS animations disabled by playwright; lazy images
+force-loaded by scrolling; `wit-space`/`wit-cube` are removed from
+the layout entirely (`display:none`) — they are runtime-seeded with
+Math.random and JS-animated down to their own bounds, so even a mask box
+shifts between captures; `/wit-space` is not in the inventory at all;
+mermaid diagrams are masked. The home hero therefore shows an empty area
+where the wireframe would be — intended.
+
 ## 2. Deferred findings (scored Impact ≤ Risk + Effort/2)
 
 | Finding | Score I/R/E | Why deferred | Suggested approach |
