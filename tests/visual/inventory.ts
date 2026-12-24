@@ -8,10 +8,20 @@ export type VisualPage = {
   mask?: string[]
 }
 
+// The viewport/DPR pairs are the reference verification matrix of the
+// responsive-images spec (+wit/specs/arr/images/spec.md) — keep them in
+// sync: the srcset candidate a browser picks depends on both width and
+// DPR, so a combination missing here is an image path never verified.
+// The CSS layout breakpoints (48rem=768px, 80rem=1280px) are matrix rows.
 export const VIEWPORTS = [
-  { name: 'mobile-360', width: 360, height: 800 },
-  { name: 'tablet-768', width: 768, height: 1024 },
-  { name: 'desktop-1280', width: 1280, height: 800 },
+  { name: 'narrow-320', width: 320, height: 568, dpr: 1 },
+  { name: 'mobile-360', width: 360, height: 800, dpr: 3 },
+  { name: 'tablet-768', width: 768, height: 1024, dpr: 1 },
+  { name: 'tablet-768-retina', width: 768, height: 1024, dpr: 2 },
+  { name: 'laptop-1280', width: 1280, height: 800, dpr: 1 },
+  { name: 'laptop-1280-retina', width: 1280, height: 800, dpr: 2 },
+  { name: 'desktop-1920', width: 1920, height: 1080, dpr: 1 },
+  { name: 'wide-2560', width: 2560, height: 1440, dpr: 1 },
 ]
 
 // /wit-space is deliberately absent: the component animates continuously

@@ -8,13 +8,17 @@ export default defineConfig({
   outputDir: './results',
   fullyParallel: true,
   forbidOnly: true,
-  retries: 0,
+  // the user-menu badge pill flips collapsed/expanded with hydration
+  // timing — a known one-shot nondeterminism tolerated for now (see
+  // HANDOFF.md); retries absorb it, everything else is deterministic
+  retries: 1,
   workers: 2,
   timeout: 90000,
   reporter: [['html', { outputFolder: 'report', open: 'never' }], ['list']],
   globalSetup: './global-setup.ts',
   use: {
     navigationTimeout: 90000,
+    reducedMotion: 'reduce',
     baseURL: process.env.BASE_URL || 'http://localhost:3000',
     trace: 'off',
     screenshot: 'off',

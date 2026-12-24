@@ -247,8 +247,10 @@ Visual comparison runs manually on the devansible vhost — never in CI and
 never locally, because screenshots are only comparable within one rendering
 environment (fonts and rasterization differ across platforms). Captures run
 inside the official playwright container against the dev site at
-`http://devansible.wit:3000`, covering 21 demo pages × 3 viewports
-(360/768/1280).
+`http://devansible.wit:3000`, covering 21 demo pages × 8 viewport/DPR pairs — the reference verification
+matrix of the responsive-images spec (`+wit/specs/arr/images/spec.md`):
+320×1, 360×3, 768×1, 768×2, 1280×1, 1280×2, 1920×1, 2560×1. DPR is part of
+the matrix because it decides which srcset candidate the browser picks.
 
 ```sh
 ./scripts/test-visual.sh           # compare against the accepted snapshots
@@ -269,11 +271,14 @@ run the comparison, review the report, then either fix or `--accept` and
 commit the changed PNGs so reviewers can see the visual diff in git.
 
 Nondeterministic components are stabilized before capture: CSS animations
-are disabled, lazy images are force-loaded, `wit-space`/`wit-cube` are
-removed from the layout entirely (runtime-seeded randomness down to their
-element bounds), `/wit-space` is not inventoried at all, and mermaid
-diagrams are masked. Pages and viewports live in
-`tests/visual/inventory.ts` — extend there.
+are disabled, lazy images are switched to eager (scrolling them into view
+disturbs scrollspy state), `wit-space`/`wit-cube` are removed from
+the layout entirely (runtime-seeded randomness down to their element
+bounds), embedded slide decks are hidden except on the slide template
+itself, `/wit-space` is not inventoried at all, mermaid diagrams are
+masked, and a 0.1 per-channel threshold absorbs subpixel text-raster noise.
+Pages and viewports live in `tests/visual/inventory.ts` — extend
+there.
 
 ## Publish to GHCR
 

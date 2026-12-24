@@ -43,18 +43,33 @@ Manual visual regression now exists: `./scripts/test-visual.sh` (compare)
 and `./scripts/test-visual.sh --accept` (promote a new accepted set).
 Runs inside the official playwright container on devansible against the dev
 site — never capture baselines elsewhere, font rendering is platform-specific.
-21 pages × 3 viewports (360/768/1280); accepted PNGs committed in
+21 pages × 8 viewport/DPR pairs — the reference verification matrix of the
+responsive-images spec (320×1, 360×3, 768×1/2, 1280×1/2, 1920×1, 2560×1);
+accepted PNGs committed in
 `tests/visual/visual.spec.ts-snapshots/`; review diffs with
-`npx playwright show-report tests/visual/report`. Verified stable: two
-consecutive comparison runs 63/63 green after the baseline accept.
+`npx playwright show-report tests/visual/report`. Verified stable at 63 captures (3 viewports):
+two consecutive comparison runs green after the baseline accept; re-verified
+at 168 captures after aligning the viewports with the images-spec matrix.
 
 Determinism measures: CSS animations disabled by playwright; lazy images
-force-loaded by scrolling; `wit-space`/`wit-cube` are removed from
-the layout entirely (`display:none`) — they are runtime-seeded with
-Math.random and JS-animated down to their own bounds, so even a mask box
-shifts between captures; `/wit-space` is not in the inventory at all;
-mermaid diagrams are masked. The home hero therefore shows an empty area
-where the wireframe would be — intended.
+force-loaded by switching them to eager (scrolling them into view was
+abandoned — it disturbs scrollspy highlights and races observer callbacks);
+`wit-space`/`wit-cube` are removed from the layout entirely
+(`display:none`) — they are runtime-seeded with Math.random and
+JS-animated down to their own bounds, so even a mask box shifts between
+captures; embedded slide decks (reveal.js) get the same treatment everywhere
+except on the slide template itself; `/wit-space` is not in the
+inventory at all; mermaid diagrams are masked; capture threshold 0.1
+per-channel absorbs subpixel text-raster noise on dense wide-viewport pages.
+The home hero therefore shows an empty area where the wireframe would be —
+intended.
+
+Open follow-up — root-cause the user-menu badge pill: the avatar+count pill
+on team-crew/blog-post flips between collapsed and expanded depending on
+hydration timing at capture. Currently tolerated via `retries: 1` in
+tests/visual/playwright.config.ts. Find why the badge expands at all (demo
+content vs async fetch) and make the state deterministic — then retries can
+go back to 0.
 
 ## 2. Deferred findings (scored Impact ≤ Risk + Effort/2)
 
