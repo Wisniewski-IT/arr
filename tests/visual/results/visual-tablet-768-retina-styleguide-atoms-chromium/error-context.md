@@ -1,0 +1,238 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - navigation [ref=e3]:
+      - link "ARR Demo" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - img "ARR Demo" [ref=e6]
+      - generic [ref=e7]:
+        - group [ref=e8]:
+          - generic "Menü" [ref=e9] [cursor=pointer]:
+            - img [ref=e10]
+            - text: Menü
+        - combobox "Farbschema" [ref=e12]:
+          - option "System" [selected]
+          - option "Hell"
+          - option "Dunkel"
+  - main [ref=e13]:
+    - article [ref=e14]:
+      - 'heading "Styleguide for: ARR Demo" [level=1] [ref=e15]'
+      - navigation "Styleguide sections" [ref=e16]:
+        - generic [ref=e17]:
+          - link "Tokens" [ref=e18] [cursor=pointer]:
+            - /url: /styleguide
+          - link "Atoms" [ref=e19] [cursor=pointer]:
+            - /url: /styleguide/atoms
+          - link "Molecules" [ref=e20] [cursor=pointer]:
+            - /url: /styleguide/molecules
+          - link "Organisms" [ref=e21] [cursor=pointer]:
+            - /url: /styleguide/organisms
+      - generic [ref=e22]:
+        - heading "Atoms" [level=2] [ref=e23]
+        - heading "Text" [level=3] [ref=e24]
+        - heading "Heading 2" [level=2] [ref=e26]
+        - heading "Heading 3" [level=3] [ref=e28]
+        - heading "Heading 4" [level=4] [ref=e30]
+        - separator [ref=e31]
+        - paragraph [ref=e33]: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+        - paragraph [ref=e34]:
+          - text: "Badge:"
+          - generic [ref=e36]: Neu
+          - generic [ref=e38]: SEO
+        - paragraph [ref=e39]:
+          - text: "Inline quote:"
+          - generic [ref=e40]: tokens are data, not code
+          - text: inside the paragraph flow.
+        - blockquote [ref=e42]:
+          - paragraph [ref=e43]: Design tokens are data, not code — the same template renders correctly for every site because each site pushes its own theme.
+          - generic [ref=e44]: arr design docs
+        - separator [ref=e45]
+        - heading "Button" [level=3] [ref=e46]
+        - generic [ref=e47]:
+          - button "Primary" [ref=e49]
+          - button "Secondary" [ref=e51]
+          - button "Ghost" [ref=e53]
+          - button "Small" [ref=e55]
+          - button "Large" [ref=e57]
+          - generic [ref=e58]:
+            - button "Lädt" [disabled]:
+              - status "Lädt"
+          - button "Disabled" [disabled] [ref=e60]
+          - link "Link-Button" [ref=e62] [cursor=pointer]:
+            - /url: "#home"
+        - separator [ref=e63]
+        - heading "IconButton" [level=3] [ref=e64]
+        - generic [ref=e65]:
+          - button "Speichern" [ref=e67]:
+            - img [ref=e68]
+            - generic [ref=e70]: Speichern
+          - button "Exportieren" [ref=e72]:
+            - generic [ref=e73]: Exportieren
+            - img [ref=e74]
+          - link "Weiter" [ref=e77] [cursor=pointer]:
+            - /url: "#elemente"
+            - img [ref=e78]
+            - generic [ref=e80]: Weiter
+        - separator [ref=e81]
+        - heading "Link" [level=3] [ref=e82]
+        - paragraph [ref=e83]:
+          - link "Internal link" [ref=e85] [cursor=pointer]:
+            - /url: "#home"
+          - text: ·
+          - link "External link" [ref=e87] [cursor=pointer]:
+            - /url: "#external-link"
+        - separator [ref=e88]
+        - heading "Icon" [level=3] [ref=e89]
+        - paragraph [ref=e90]:
+          - img [ref=e92]
+          - text: menu ·
+          - img [ref=e95]
+          - text: close ·
+          - img [ref=e98]
+          - text: external ·
+          - img [ref=e101]
+          - text: check ·
+          - img [ref=e104]
+          - text: info
+        - separator [ref=e106]
+        - heading "Input / Textarea / Select / Label" [level=3] [ref=e107]
+        - paragraph [ref=e108]:
+          - textbox "Demo" [ref=e110]:
+            - /placeholder: input demo
+        - paragraph [ref=e111]:
+          - textbox "Textarea" [ref=e113]:
+            - /placeholder: textarea demo
+        - paragraph [ref=e114]:
+          - combobox "Select" [ref=e116]:
+            - option "Option wählen …" [disabled] [selected]
+            - option "Option A"
+            - option "Option B"
+          - generic [ref=e118]:
+            - text: Label
+            - generic [ref=e119]: "*"
+          - textbox "Label" [ref=e121]:
+            - /placeholder: labeled input
+        - separator [ref=e122]
+        - heading "Avatar / Progress / Spinner / Skeleton" [level=3] [ref=e123]
+        - paragraph [ref=e124]:
+          - generic [ref=e126]: MM
+          - generic [ref=e128]: AB
+          - generic [ref=e130]: TW
+          - status "Lädt" [ref=e132]
+          - status "Lädt Daten" [ref=e134]
+        - paragraph [ref=e135]:
+          - generic:
+            - progressbar
+        - separator [ref=e141]
+        - heading "Divider / Spacer" [level=3] [ref=e142]
+        - paragraph [ref=e144]: Text über der Trennlinie.
+        - separator [ref=e145]
+        - separator [ref=e147]
+        - separator [ref=e148]
+        - paragraph [ref=e150]: "Text darunter; danach Spacer sm/md/lg:"
+        - separator [ref=e151]
+        - separator [ref=e158]
+        - heading "ColorSwatch / TypePreview" [level=3] [ref=e159]
+        - paragraph [ref=e160]:
+          - code [ref=e164]: "--component-fill-component-fill-primary"
+          - code [ref=e168]: "--component-fill-component-fill-negative-soft"
+        - generic [ref=e170]:
+          - generic [ref=e171]: Ag — Überschrift
+          - code [ref=e172]: "--typography-size-lg-2x --typography-weight-semi-bold"
+        - separator [ref=e173]
+        - heading "Image" [level=3] [ref=e174]
+        - paragraph [ref=e175]:
+          - img "ARR Demo" [ref=e177]
+  - contentinfo [ref=e178]:
+    - navigation "Footer" [ref=e179]:
+      - generic [ref=e180]:
+        - paragraph [ref=e181]:
+          - link "Home" [ref=e182] [cursor=pointer]:
+            - /url: /
+        - list [ref=e183]:
+          - listitem [ref=e184]:
+            - link "Hero Template" [ref=e185] [cursor=pointer]:
+              - /url: /templates/hero
+          - listitem [ref=e186]:
+            - link "Contact Template" [ref=e187] [cursor=pointer]:
+              - /url: /templates/contact
+          - listitem [ref=e188]:
+            - link "Dashboard Template" [ref=e189] [cursor=pointer]:
+              - /url: /templates/dashboard
+          - listitem [ref=e190]:
+            - link "Default Template" [ref=e191] [cursor=pointer]:
+              - /url: /templates/default
+          - listitem [ref=e192]:
+            - link "Docs Template" [ref=e193] [cursor=pointer]:
+              - /url: /templates/docs
+          - listitem [ref=e194]:
+            - link "Features Template" [ref=e195] [cursor=pointer]:
+              - /url: /templates/features
+          - listitem [ref=e196]:
+            - link "Jobs-List Template" [ref=e197] [cursor=pointer]:
+              - /url: /templates/jobs-list
+          - listitem [ref=e198]:
+            - link "Journey Template" [ref=e199] [cursor=pointer]:
+              - /url: /templates/journey
+          - listitem [ref=e200]:
+            - link "Pricing Template" [ref=e201] [cursor=pointer]:
+              - /url: /templates/pricing
+          - listitem [ref=e202]:
+            - link "Showcase Template" [ref=e203] [cursor=pointer]:
+              - /url: /templates/showcase
+          - listitem [ref=e204]:
+            - link "Slide Template" [ref=e205] [cursor=pointer]:
+              - /url: /templates/slide
+      - paragraph [ref=e207]:
+        - link "Blog" [ref=e208] [cursor=pointer]:
+          - /url: /blog
+      - paragraph [ref=e210]:
+        - link "FAQ" [ref=e211] [cursor=pointer]:
+          - /url: /faq
+      - generic [ref=e212]:
+        - paragraph [ref=e213]: Team
+        - list [ref=e214]:
+          - listitem [ref=e215]:
+            - link "Crew" [ref=e216] [cursor=pointer]:
+              - /url: /team/crew
+          - listitem [ref=e217]:
+            - link "Manfred" [ref=e218] [cursor=pointer]:
+              - /url: /team/manfred
+          - listitem [ref=e219]:
+            - link "Workflows" [ref=e220] [cursor=pointer]:
+              - /url: /team/workflows
+      - paragraph [ref=e222]:
+        - link "Jobs" [ref=e223] [cursor=pointer]:
+          - /url: /karriere
+      - generic [ref=e224]:
+        - paragraph [ref=e225]: Contact
+        - list [ref=e226]:
+          - listitem [ref=e227]:
+            - link "Contact" [ref=e228] [cursor=pointer]:
+              - /url: /contact
+          - listitem [ref=e229]:
+            - link "Privacy" [ref=e230] [cursor=pointer]:
+              - /url: /contact/privacy
+      - generic [ref=e231]:
+        - paragraph [ref=e232]: Intern
+        - list [ref=e233]:
+          - listitem [ref=e234]:
+            - link "Admin" [ref=e235] [cursor=pointer]:
+              - /url: /admin
+          - listitem [ref=e236]:
+            - link "Docs" [ref=e237] [cursor=pointer]:
+              - /url: /docs
+          - listitem [ref=e238]:
+            - link "Styleguide" [ref=e239] [cursor=pointer]:
+              - /url: /styleguide
+          - listitem [ref=e240]:
+            - link "WitSpace" [ref=e241] [cursor=pointer]:
+              - /url: /wit-space
+  - generic [ref=e244]:
+    - generic [ref=e245]: Drag to move the badge to another corner. To move it with a keyboard, open Preferences and choose Position.
+    - button "Open Next.js Dev Tools" [ref=e248]:
+      - img [ref=e249]
+  - alert [ref=e252]
+```
