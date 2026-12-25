@@ -2,20 +2,8 @@ import type {
   CollectionBeforeValidateHook,
   RichTextField,
 } from 'payload'
-import { APIError } from 'payload'
-import {
-  convertMarkdownToLexical,
-  editorConfigFactory,
-} from '@payloadcms/richtext-lexical'
 
-import {
-  applyHeadingAnchors,
-  applyLinkAttributes,
-  extractHeadingAnchors,
-} from '../../../lib/markdownAttributes'
-import { applyMarkdownImageLayoutMarkers, normalizeMarkdownHtmlImages } from '../../../lib/markdown-html-media'
-import { markdownImageInputErrorMessage } from '../../../lib/markdown-image-validation'
-import { sanitizeMarkdownRawHtml } from '../../../lib/raw-html-sanitize'
+import { convertMarkdownFieldToLexical } from '../../../lib/markdown-pipeline'
 
 // Multi-section variant of hooks/markdownToContent (spec
 // +wit/specs/arr/jobs/, FR-002): jobs carry five rich-text sections, each
@@ -41,32 +29,19 @@ export const markdownToSections = (
         continue
       }
 
-      const imageInputError = markdownImageInputErrorMessage(markdown)
-      if (imageInputError) {
-        throw new APIError(`Invalid ${rawName} image input: ${imageInputError}`, 400)
-      }
-
       const richField = collection?.fields.find(
         (f): f is RichTextField =>
           'name' in f && f.name === richName && f.type === 'richText',
       )
-      if (!richField) {
-        continue
-      }
-      const editorConfig = editorConfigFactory.fromField({
+      const content = await convertMarkdownFieldToLexical({
+        errorLabel: rawName,
         field: richField,
+        markdown,
+        payload: req.payload,
       })
-      const normalizedMarkdown = await normalizeMarkdownHtmlImages(sanitizeMarkdownRawHtml(markdown), req.payload)
-      const { anchors, markdown: stripped } =
-        extractHeadingAnchors(normalizedMarkdown)
-      const content = convertMarkdownToLexical({
-        editorConfig,
-        markdown: stripped,
-      })
-      applyMarkdownImageLayoutMarkers(content)
-      applyHeadingAnchors(content, anchors)
-      applyLinkAttributes(content)
-      ;(data as Record<string, unknown>)[richName] = content
+      if (content !== undefined) {
+        ;(data as Record<string, unknown>)[richName] = content
+      }
     }
     return data
   }

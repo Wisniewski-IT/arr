@@ -197,14 +197,17 @@ test.describe('sticky shrinking navbar', () => {
     await deleteWhere(payload, 'media', { sourceRepo: { equals: sourceRepo } })
   })
 
-  test('sticks, compacts primary and submenu rows plus the logo, and restores at top', async ({ browser }) => {
+  test('sticks, compacts without horizontal movement, and restores at top', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { height: 720, width: 1280 } })
     const page = await context.newPage()
 
     try {
       await page.goto(`${baseURL}${pagePath}`)
       const header = page.locator('.site-header')
+      const brand = page.locator('.navbar > .nav-brand')
       const primaryItem = page.locator('.primary-nav > li:first-child > .nav-item')
+      const secondPrimaryItem = page.locator('.primary-nav > li:nth-child(2) > .nav-item')
+      const actions = page.locator('.navbar > .nav-actions')
       const logo = page.locator('.navbar > .nav-brand img.site-logo')
 
       await expect(primaryItem).toBeVisible()
@@ -215,13 +218,27 @@ test.describe('sticky shrinking navbar', () => {
 
       const measure = async () => {
         const headerBox = await header.boundingBox()
+        const brandBox = await brand.boundingBox()
         const primaryBox = await primaryItem.boundingBox()
+        const secondPrimaryBox = await secondPrimaryItem.boundingBox()
+        const actionsBox = await actions.boundingBox()
         const logoBox = await logo.boundingBox()
+        const logoLayout = await logo.evaluate((image: HTMLImageElement) => ({
+          height: Math.round(image.offsetHeight),
+          width: Math.round(image.offsetWidth),
+        }))
         return {
+          actionsX: Math.round(actionsBox?.x ?? Number.NaN),
+          brandWidth: Math.round(brandBox?.width ?? Number.NaN),
           headerTop: Math.round(headerBox?.y ?? Number.NaN),
           logoHeight: Math.round(logoBox?.height ?? Number.NaN),
+          logoLayoutHeight: logoLayout.height,
+          logoLayoutWidth: logoLayout.width,
+          logoWidth: Math.round(logoBox?.width ?? Number.NaN),
           position: await header.evaluate((element) => getComputedStyle(element).position),
           primaryHeight: Math.round(primaryBox?.height ?? Number.NaN),
+          primaryX: Math.round(primaryBox?.x ?? Number.NaN),
+          secondPrimaryX: Math.round(secondPrimaryBox?.x ?? Number.NaN),
         }
       }
 
@@ -229,6 +246,10 @@ test.describe('sticky shrinking navbar', () => {
       expect(initial.position).toBe('sticky')
       expect(initial.primaryHeight).toBe(56)
       expect(initial.logoHeight).toBe(40)
+      expect(initial.logoWidth).toBe(80)
+      expect(initial.logoLayoutHeight).toBe(40)
+      expect(initial.logoLayoutWidth).toBe(80)
+      expect(initial.brandWidth).toBe(80)
 
       await page.evaluate(() => window.scrollTo(0, 700))
       await expect(header).toHaveClass(/is-scrolled/)
@@ -238,6 +259,13 @@ test.describe('sticky shrinking navbar', () => {
       expect(scrolled.headerTop).toBe(0)
       expect(scrolled.primaryHeight).toBe(40)
       expect(scrolled.logoHeight).toBe(32)
+      expect(scrolled.logoWidth).toBe(64)
+      expect(scrolled.logoLayoutHeight).toBe(40)
+      expect(scrolled.logoLayoutWidth).toBe(80)
+      expect(scrolled.brandWidth).toBe(initial.brandWidth)
+      expect(scrolled.primaryX).toBe(initial.primaryX)
+      expect(scrolled.secondPrimaryX).toBe(initial.secondPrimaryX)
+      expect(scrolled.actionsX).toBe(initial.actionsX)
 
       await primaryItem.hover()
       const submenuItems = page.locator(
@@ -256,6 +284,62 @@ test.describe('sticky shrinking navbar', () => {
       const restored = await measure()
       expect(restored.primaryHeight).toBe(56)
       expect(restored.logoHeight).toBe(40)
+      expect(restored.logoWidth).toBe(80)
+      expect(restored.primaryX).toBe(initial.primaryX)
+      expect(restored.secondPrimaryX).toBe(initial.secondPrimaryX)
+      expect(restored.actionsX).toBe(initial.actionsX)
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('hides on mouse leave with mouse focus but stays open for keyboard focus', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { height: 720, width: 1280 } })
+    const page = await context.newPage()
+
+    try {
+      await page.goto(`${baseURL}${pagePath}`)
+      const caret = page.locator('.primary-nav > li:first-child > .nav-item .nav-caret')
+      const submenu = page.locator('.primary-nav > li:first-child > ul')
+      await expect(caret).toBeVisible()
+
+      await caret.click()
+      await expect(submenu).toBeVisible()
+      await caret.click()
+      await expect(caret).toHaveAttribute('aria-expanded', 'false')
+      await expect(submenu).toBeVisible()
+      const hoverSubmenuBox = await submenu.boundingBox()
+      expect(hoverSubmenuBox).not.toBeNull()
+      await page.mouse.move((hoverSubmenuBox?.x ?? 0) + 300, (hoverSubmenuBox?.y ?? 0) + 10, { steps: 12 })
+      await expect(submenu).toBeVisible()
+      await page.mouse.move(640, 600)
+      await expect(submenu).toBeHidden()
+
+      await caret.click()
+      await expect(submenu).toBeVisible()
+      await expect(caret).toHaveAttribute('aria-expanded', 'true')
+      const openSubmenuBox = await submenu.boundingBox()
+      expect(openSubmenuBox).not.toBeNull()
+      await page.mouse.move((openSubmenuBox?.x ?? 0) + 300, (openSubmenuBox?.y ?? 0) + 10, { steps: 12 })
+      await expect(submenu).toBeVisible()
+      await page.mouse.move(640, 600)
+      await expect(submenu).toBeHidden()
+      await expect(caret).toHaveAttribute('aria-expanded', 'false')
+
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      const firstNavLink = page.locator('.primary-nav > li:first-child > .nav-item > a')
+      await page.locator('.navbar > .nav-brand .site-name').focus()
+      await page.keyboard.press('Tab')
+      await expect(firstNavLink).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(caret).toBeFocused()
+      await expect(submenu).toBeVisible()
+
+      const submenuBox = await submenu.boundingBox()
+      expect(submenuBox).not.toBeNull()
+      await page.mouse.move((submenuBox?.x ?? 0) + 300, (submenuBox?.y ?? 0) + 10)
+      await page.mouse.move(640, 600)
+      await expect(submenu).toBeVisible()
     } finally {
       await context.close()
     }

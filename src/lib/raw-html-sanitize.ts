@@ -6,8 +6,31 @@ const EVENT_ATTR_RE = /\s+on[a-zA-Z][a-zA-Z0-9_-]*\s*=\s*(?:"[^"]*"|'[^']*'|[^\s
 const SRCDOC_ATTR_RE = /\s+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi
 const URL_ATTR_RE = /\s+(?:href|src|xlink:href|action|formaction)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi
 
+const decodeCodePoint = (codePoint: number) => {
+  try {
+    return String.fromCodePoint(codePoint)
+  } catch {
+    return ''
+  }
+}
+
+// The browser decodes character references inside attribute values before
+// the URL scheme is interpreted, so the scheme check must decode them too.
+// Numeric references are decoded with optional trailing semicolon (browsers
+// decode both forms); named references are limited to the entities that
+// affect URL scheme parsing and require the semicolon, matching the HTML
+// tokenizer. Case-sensitive on purpose: entity names are case-sensitive.
+const decodeUrlEntities = (value: string) =>
+  value
+    .replace(/&#x([0-9a-f]+);?/gi, (_match, hex: string) => decodeCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#([0-9]+);?/g, (_match, dec: string) => decodeCodePoint(Number.parseInt(dec, 10)))
+    .replace(/&(colon|Tab|NewLine);/g, (_match, name: string) =>
+      ({ NewLine: '\n', Tab: '\t', colon: ':' })[name] ?? '')
+
 const unsafeUrlValue = (value: string) => {
-  const unquoted = value.replace(/^['"]|['"]$/g, '').replace(/[\s\x00-\x1f]+/g, '').toLowerCase()
+  const unquoted = decodeUrlEntities(value.replace(/^['"]|['"]$/g, ''))
+    .replace(/[\s\x00-\x1f]+/g, '')
+    .toLowerCase()
   return unquoted.startsWith('javascript:') ||
     unquoted.startsWith('vbscript:') ||
     unquoted.startsWith('data:')

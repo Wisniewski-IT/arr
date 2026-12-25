@@ -1,8 +1,7 @@
 
 import React from 'react'
 
-import config from '@/payload.config'
-import { getRequestDraft } from '@/lib/review'
+import { fetchStructureData } from '@/lib/structure-data'
 
 import { Accordion } from '../molecules/accordion'
 import { CardGrid } from '../organisms/card'
@@ -11,7 +10,6 @@ import { PricingCard } from '../organisms/pricing-card'
 import { Heading } from '../atoms/text'
 import type { TemplateProps } from './default'
 
-import { getPayload } from '@/lib/payload'
 type PricingData = {
   faq?: { content?: string; title?: string }[]
   plans?: {
@@ -27,22 +25,11 @@ type PricingData = {
 }
 
 async function getPricing(): Promise<PricingData> {
-  try {
-    const draft = await getRequestDraft()
-    const payload = await getPayload({ config: await config })
-    const { docs } = await payload.find({
-      collection: 'structures',
-      draft: draft,
-      limit: 1,
-      where: {
-        name: { equals: 'pricing' },
-        ...(draft ? {} : { _status: { equals: 'published' } }),
-      },
-    })
-    return (docs[0]?.data as PricingData | undefined) ?? {}
-  } catch {
-    return {}
-  }
+  return fetchStructureData<PricingData>(
+    'pricing',
+    (data) => (data as PricingData | undefined) ?? {},
+    {},
+  )
 }
 
 // Pricing-page layout — LeadSection + plan cards (PricingCard) in a

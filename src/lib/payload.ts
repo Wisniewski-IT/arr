@@ -22,8 +22,6 @@ export type QueryMetrics = {
 
 const storage = new AsyncLocalStorage<QueryMetrics>()
 
-export const queryMetrics = (): QueryMetrics | undefined => storage.getStore()
-
 export const runWithMetrics = async <T>(
   fn: () => Promise<T>,
 ): Promise<{ metrics: QueryMetrics; result: T }> => {

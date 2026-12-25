@@ -68,10 +68,16 @@
 ## Navigation
 
 - **D18 The site header sticks while scrolling and compacts through token-sized heights** (alternatives: a fixed-position overlay header; a static header; scaling the bar with transforms). Owner request 2026-12-21: `.site-header` remains in normal flow with `position: sticky`; the header script only toggles `.is-scrolled` when `scrollY > 0`. The shell contract keeps the full state at the existing 56px navigation-item and 40px brand-image heights, uses the existing 40px/32px padding tokens for the scrolled state, and applies the same item height in primary and submenu navigation so band rows do not stay taller than the bar. Reason: persistent navigation without permanent full-height viewport cost, while preserving token-only sizing and avoiding transform distortion.
+  - *2026-12-24 amendment*: the brand image compacts by uniform visual scaling inside its full-state layout box rather than by reducing its layout height. The visual height remains token-driven 40px → 32px; the layout width stays fixed so primary navigation and utility actions do not move horizontally. This scales only the logo image, not the bar, and preserves the image aspect ratio.
+- **D20 Navbar submenu dismissal follows pointer modality** (alternatives: close only on document click; close after a hover intent delay; close unconditionally on every pointer leave). Owner request 2026-12-24: a hover- or toggle-opened submenu closes when the mouse leaves the whole parent item including its band. The caret component listens for non-bubbling `pointerleave` on that parent item, handles mouse pointers only, and does not clear the toggled state while keyboard-visible focus remains inside the item. The shell contract must not let ordinary mouse `:focus-within` keep the band open after hover or the toggled state ends; keyboard-visible focus remains a valid open signal.
 
 ## Publish pipeline
 
 - **D19 `make publish` hard-stops on unresolved git conflict markers in publish inputs** (alternatives: warning only; scanning only publishable webtexts; scanning generated `biti/tokens/build` output). Owner request 2026-12-22: preflight scans every non-binary file in the selected content repository because unresolved merge state compromises the source of truth, plus the biti resolver, `tokens/src` inputs and shared shell CSS that produce the pushed theme. Generated token output is excluded because it is rebuilt from those inputs. Findings are reported with file and line and exit nonzero before token, theme, site or sync writes.
+
+## Documentation
+
+- **D21 The `/docs` landing entry points mirror the docs menu order and include Design** (alternatives: keep developer-first ordering; omit Design from the landing page; maintain a separate landing order). Owner request 2026-12-24: the landing page links Editor documentation, Design documentation, Developer documentation and Blog in that positional order, matching the menu sequence. Reason: entry points stay discoverable and consistent between the landing content and navigation.
 
 ## Backlog (not decided, parked)
 
