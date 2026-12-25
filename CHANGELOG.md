@@ -11,6 +11,10 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.94.1] - 2026-12-25
+
+## [0.94.0] - 2026-12-25
+
 - Theme toggle: the header/showcase control is now a binary icon button — system-derived until the first activation, then alternating persisted explicit light/dark modes with no selectable system target.
 
 ## [0.93.0] - 2026-12-25
