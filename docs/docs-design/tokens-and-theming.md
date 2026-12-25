@@ -86,16 +86,17 @@ Outfit/IBM Plex faces as the published `wit` theme.
 
 ## Light/dark resolution
 
-- The user's choice is stored in the `arr.theme` localStorage key
-  (`system` removes the stored value).
-- No stored value → follow `prefers-color-scheme`, including live
-  changes.
+- The user's explicit choice is stored in the `arr.theme` localStorage
+  key as `light` or `dark`; no system sentinel is persisted.
+- A missing or invalid stored value → follow `prefers-color-scheme`,
+  including live changes.
 - A `beforeInteractive` inline script (`THEME_INIT` in the root layout)
   applies `data-theme="dark"` to `<html>` before first paint — no
   flash.
-- `ThemeToggle` (`src/components/atoms/theme-toggle.tsx`) renders the
-  system/light/dark select; choosing a mode clears any dev variant and
-  dispatches the `arr:theme-mode` event.
+- `ThemeToggle` (`src/components/atoms/theme-toggle.tsx`) renders an
+  icon button that is disabled until hydration; activation stores the
+  opposite explicit mode, clears any dev variant and dispatches the
+  `arr:theme-mode` event.
 
 ## Dev-only theme variants
 
