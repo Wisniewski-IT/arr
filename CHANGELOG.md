@@ -12,6 +12,9 @@ Add entries under `## Unreleased`.
 ## [Unreleased]
 
 - Theme toggle: the header/showcase control is now a binary icon button — system-derived until the first activation, then alternating persisted explicit light/dark modes with no selectable system target.
+
+## [0.93.0] - 2026-12-25
+
 - Docs landing: the Design documentation is linked and the entry points follow menu order — Editor, Design, Developer, Blog.
 - Navbar submenu dismissal: a hover- or toggle-opened band now closes when the mouse leaves the whole parent item or band even while the caret retains mouse focus; keyboard-visible focus still keeps the band available.
 
