@@ -18,6 +18,10 @@ export default defineConfig({
   globalSetup: './global-setup.ts',
   use: {
     navigationTimeout: 90000,
+    // valid and honored at runtime (forwarded to the browser context) and
+    // shown in the official docs, but missing from PlaywrightTestOptions in
+    // the 1.58.2 type declarations — remove the suppression after an upgrade
+    // @ts-expect-error — missing in the 1.58.2 typings, valid at runtime
     reducedMotion: 'reduce',
     baseURL: process.env.BASE_URL || 'http://localhost:3000',
     trace: 'off',
