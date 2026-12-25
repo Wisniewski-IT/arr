@@ -2,3 +2,11 @@
 # Format: CVE-YYYY-NNNN exp:YYYY-MM-DD
 # Misconfiguration IDs such as AVD-DS-0002 use the same expiry syntax.
 # Every entry needs a reason comment and an expiry date; never add unbounded ignores.
+
+# domutils 2.8.0/3.2.2 via docusaurus build chain (renderkid/css-select,
+# cheerio in docusaurus-search-local). DoS during HTML parsing; only usage
+# is the docs build parsing first-party markdown — no attacker-controlled
+# input. No upgrade path: parents are latest and domutils 4.x is ESM-only,
+# incompatible with those CJS chains.
+CVE-2026-145164 exp:2027-03-25
+CVE-2026-145165 exp:2027-03-25
