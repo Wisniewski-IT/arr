@@ -18,12 +18,16 @@ export default function Home(): ReactNode {
         </p>
         <ul>
           <li>
-            <Link to="/dev/intro">Developer documentation</Link> — setup,
-            architecture, content sync, deployment
-          </li>
-          <li>
             <Link to="/editor/">Editor documentation</Link> — publishing and
             the review flow
+          </li>
+          <li>
+            <Link to="/design/">Design documentation</Link> — tokens,
+            theming, components and page templates
+          </li>
+          <li>
+            <Link to="/dev/intro">Developer documentation</Link> — setup,
+            architecture, content sync, deployment
           </li>
           <li>
             <Link to="/blog">Blog</Link> — release notes and news

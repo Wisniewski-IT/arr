@@ -1,0 +1,9 @@
+{
+  "name": "arr-visual-tests",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Self-contained visual regression package — runs inside the playwright container on devansible, no repo dependencies.",
+  "dependencies": {
+    "@playwright/test": "1.58.2"
+  }
+}

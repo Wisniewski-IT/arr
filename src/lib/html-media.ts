@@ -132,15 +132,6 @@ export const collectArrHtmlMediaFilenames = (markdown: string) => {
   return [...filenames]
 }
 
-// First-phase picture normalization: discard author-supplied source selection
-// and keep the mandatory arr-managed fallback img for arr's own responsive
-// rendering pipeline. Incomplete markup is rejected by input validation and
-// is left untouched here.
-export const replacePictureWithFallbackImg = (markdown: string) =>
-  markdown.replace(PICTURE_RE, (match, inner: string) =>
-    [...inner.matchAll(IMG_TAG_RE)].at(-1)?.[0] ?? match,
-  )
-
 export const replaceArrHtmlImgTags = (
   markdown: string,
   replacement: (tag: string, filename: string) => string | undefined,

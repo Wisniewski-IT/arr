@@ -8,18 +8,10 @@ import {
 import { pagesEditor } from '../../../editor'
 import { clampPublicFind } from '../../../hooks/clampPublicFind'
 import { enforceEditorPublish } from '../../../hooks/enforceEditorPublish'
-import {
-  resubmitSitemapAfterChange,
-  resubmitSitemapAfterDelete,
-} from '../../../hooks/resubmitSitemap'
-import {
-  invalidateDerivedAfterChange,
-  invalidateDerivedAfterDelete,
-  jobsDerivedTags,
-} from '../../../hooks/invalidateDerived'
+import { publishedContentHooks } from '../../../hooks/publishedContent'
+import { jobsDerivedTags } from '../../../hooks/invalidateDerived'
 
 import { validateImageRelationship } from '../../../lib/image-input'
-import { rebuildMediaVisibilityAfterChange, rebuildMediaVisibilityAfterDelete } from '../../../hooks/mediaVisibility'
 
 import { markdownToSections } from '../hooks/markdownSections'
 
@@ -91,8 +83,7 @@ export const Jobs: CollectionConfig = {
     delete: editorOnly,
   },
   hooks: {
-    afterChange: [rebuildMediaVisibilityAfterChange, resubmitSitemapAfterChange, invalidateDerivedAfterChange(jobsDerivedTags, 'jobs')],
-    afterDelete: [rebuildMediaVisibilityAfterDelete, resubmitSitemapAfterDelete, invalidateDerivedAfterDelete(jobsDerivedTags, 'jobs')],
+    ...publishedContentHooks(jobsDerivedTags, 'jobs'),
     beforeOperation: [clampPublicFind],
     beforeValidate: [markdownToSections(MARKDOWN_SECTIONS), normalizeDayOnlyJobDates],
     beforeChange: [enforceEditorPublish],

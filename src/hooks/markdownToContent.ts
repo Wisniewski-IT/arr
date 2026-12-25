@@ -2,21 +2,8 @@ import type {
   CollectionBeforeValidateHook,
   RichTextField,
 } from 'payload'
-import {
-  convertMarkdownToLexical,
-  editorConfigFactory,
-} from '@payloadcms/richtext-lexical'
 
-import { APIError } from 'payload'
-
-import { applyMarkdownImageLayoutMarkers, normalizeMarkdownHtmlImages } from '../lib/markdown-html-media'
-import { markdownImageInputErrorMessage } from '../lib/markdown-image-validation'
-import { sanitizeMarkdownRawHtml } from '../lib/raw-html-sanitize'
-import {
-  applyHeadingAnchors,
-  applyLinkAttributes,
-  extractHeadingAnchors,
-} from '../lib/markdownAttributes'
+import { convertMarkdownFieldToLexical } from '../lib/markdown-pipeline'
 
 // Regenerates `content` (Lexical) from `markdownRaw` whenever markdown is sent
 // and differs from the stored value. Updates without `markdownRaw` (or with an
@@ -42,28 +29,18 @@ export const markdownToContent: CollectionBeforeValidateHook = async ({
     return data
   }
 
-  const imageInputError = markdownImageInputErrorMessage(markdown)
-  if (imageInputError) {
-    throw new APIError(`Invalid markdownRaw image input: ${imageInputError}`, 400)
-  }
-
   const contentField = collection?.fields.find(
     (f): f is RichTextField =>
       'name' in f && f.name === 'content' && f.type === 'richText',
   )
-  if (!contentField) {
-    return data
-  }
-  const editorConfig = editorConfigFactory.fromField({ field: contentField })
-  const normalizedMarkdown = await normalizeMarkdownHtmlImages(sanitizeMarkdownRawHtml(markdown), req.payload)
-  const { anchors, markdown: stripped } = extractHeadingAnchors(normalizedMarkdown)
-  const content = convertMarkdownToLexical({
-    editorConfig,
-    markdown: stripped,
+  const content = await convertMarkdownFieldToLexical({
+    errorLabel: 'markdownRaw',
+    field: contentField,
+    markdown,
+    payload: req.payload,
   })
-  applyMarkdownImageLayoutMarkers(content)
-  applyHeadingAnchors(content, anchors)
-  applyLinkAttributes(content)
-  ;(data as { content?: unknown }).content = content
+  if (content !== undefined) {
+    ;(data as { content?: unknown }).content = content
+  }
   return data
 }

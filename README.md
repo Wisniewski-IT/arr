@@ -241,6 +241,45 @@ Use a different local port if port `3011` is already in use:
 PAYLOAD_TEST_PORT=3012 ./scripts/test-image.sh
 ```
 
+## Visual regression tests
+
+Visual comparison runs manually on the devansible vhost — never in CI and
+never locally, because screenshots are only comparable within one rendering
+environment (fonts and rasterization differ across platforms). Captures run
+inside the official playwright container against the dev site at
+`http://devansible.wit:3000`, covering 21 demo pages × 8 viewport/DPR pairs — the reference verification
+matrix of the responsive-images spec (`+wit/specs/arr/images/spec.md`):
+320×1, 360×3, 768×1, 768×2, 1280×1, 1280×2, 1920×1, 2560×1. DPR is part of
+the matrix because it decides which srcset candidate the browser picks.
+
+```sh
+./scripts/test-visual.sh           # compare against the accepted snapshots
+./scripts/test-visual.sh --accept  # re-capture and promote the accepted set
+```
+
+A comparison run never mutates the accepted set in
+`tests/visual/visual.spec.ts-snapshots/` (committed PNGs) — promotion is
+always the explicit `--accept` step. Review differences with:
+
+```sh
+npx playwright show-report tests/visual/report
+```
+
+The report shows side-by-side, diff-overlay and slider views per failure.
+Typical update workflow: `--accept` and commit before the update, deploy,
+run the comparison, review the report, then either fix or `--accept` and
+commit the changed PNGs so reviewers can see the visual diff in git.
+
+Nondeterministic components are stabilized before capture: CSS animations
+are disabled, lazy images are switched to eager (scrolling them into view
+disturbs scrollspy state), `wit-space`/`wit-cube` are removed from
+the layout entirely (runtime-seeded randomness down to their element
+bounds), embedded slide decks are hidden except on the slide template
+itself, `/wit-space` is not inventoried at all, mermaid diagrams are
+masked, and a 0.1 per-channel threshold absorbs subpixel text-raster noise.
+Pages and viewports live in `tests/visual/inventory.ts` — extend
+there.
+
 ## Publish to GHCR
 
 GitHub Actions (`.github/workflows/build.yml`) builds and pushes the image to

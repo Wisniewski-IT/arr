@@ -11,12 +11,16 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.93.0] - 2026-12-25
+
+- Docs landing: the Design documentation is linked and the entry points follow menu order — Editor, Design, Developer, Blog.
+- Navbar submenu dismissal: a hover- or toggle-opened band now closes when the mouse leaves the whole parent item or band even while the caret retains mouse focus; keyboard-visible focus still keeps the band available.
+
 ## [0.92.0] - 2026-12-23
 
 ### Added
 
 - Orientation art direction: fluid raster images pre-generate attention-cropped counter-orientation derivative sets (portrait 4:5 for landscape originals, landscape 3:2 for portrait originals) and render as `<picture>` with the matching `<source media>` selection; validated authored `<source media>` variants in `<picture>` input are retained and override the automatic crop per condition. Requires image rebuild — crop derivatives generate at upload/push time.
-
 
 ## [0.91.3] - 2026-12-22
 

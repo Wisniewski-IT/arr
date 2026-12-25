@@ -126,7 +126,7 @@ describe('fluid responsive media descriptors', () => {
       'body-figure',
     )
     expect(squareOriginal?.sources?.find((source) => source.media)).toBeUndefined()
-    const fixed = fixedImageDescriptor(media(), 'avatar')
+    const fixed = fixedImageDescriptor(media(), 'avatar-base')
     expect(fixed?.sources).toBeUndefined()
   })
 
@@ -1027,6 +1027,27 @@ describe('raw HTML sanitization', () => {
       '<script>alert(1)</script>',
       '```',
     ].join('\n'))
+  })
+
+  it('strips entity-encoded dangerous url schemes the browser would decode', () => {
+    const cases = [
+      '<a href="java&#115;cript:alert(1)">x</a>',
+      '<a href="&#106;avascript:alert(1)">x</a>',
+      '<a href="javascript&colon;alert(1)">x</a>',
+      '<a href="java&Tab;script:alert(1)">x</a>',
+      '<a href="&#x6a;avascript:alert(1)">x</a>',
+      '<a href="data&#58;text/html,<script>alert(1)</script>">x</a>',
+      '<a href="vb&#115;cript:alert(1)">x</a>',
+    ]
+    for (const input of cases) {
+      const result = sanitizeMarkdownRawHtml(input)
+      expect(result).toBe('<a>x</a>')
+    }
+  })
+
+  it('keeps legitimate urls containing entity-encoded characters', () => {
+    const input = '<a href="https://ok.test/?a=1&#38;b=2">ok</a>'
+    expect(sanitizeMarkdownRawHtml(input)).toBe(input)
   })
 })
 

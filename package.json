@@ -1,6 +1,6 @@
 {
   "name": "arr",
-  "version": "0.92.0",
+  "version": "0.93.0",
   "description": "Payload CMS application image for witconsult.de, deployed via wit.docker_apps",
   "license": "MIT",
   "type": "module",
@@ -18,7 +18,9 @@
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:image": "./scripts/test-image.sh",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
-    "test:int": "cross-env TZ=UTC PAYLOAD_DEV_AUTOLOGIN=0 NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts"
+    "test:int": "cross-env TZ=UTC PAYLOAD_DEV_AUTOLOGIN=0 NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "test:visual": "bash scripts/test-visual.sh",
+    "test:visual:accept": "bash scripts/test-visual.sh --accept"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.90.2",
