@@ -64,6 +64,7 @@ const paths = {
   ),
   menu: <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />,
   minus: <path d="M3.5 8h9" />,
+  moon: <path d="M13 9.5A5.5 5.5 0 1 1 6.5 3 4.5 4.5 0 1 0 13 9.5z" />,
   plus: <path d="M8 3v10M3 8h10" />,
   search: (
     <>
@@ -84,6 +85,12 @@ const paths = {
     </>
   ),
   star: <path d="M8 2l1.8 3.7 4.2.6-3 2.9.7 4.1L8 11.4 4.3 13.3l.7-4.1-3-2.9 4.2-.6L8 2z" />,
+  sun: (
+    <>
+      <circle cx="8" cy="8" r="3" />
+      <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" />
+    </>
+  ),
   user: (
     <>
       <circle cx="8" cy="5.25" r="2.5" />

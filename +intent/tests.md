@@ -524,6 +524,15 @@ types:  npx payload generate:types && npx tsc
 - Non-mouse pointer leaves do not auto-close a toggled submenu.
 - Keyboard-visible focus inside the parent item keeps the band available when the mouse leaves.
 
+### A70 ThemeToggle atom (spec `+wit/specs/common/ux/ui/components/atoms/theme-toggle/`)
+
+- With no stored `arr.theme` preset and a dark `prefers-color-scheme`, the hydrated control reports a system-derived dark state and the first activation applies and persists explicit light mode. (SC-001)
+- With no stored `arr.theme` preset and a light `prefers-color-scheme`, the hydrated control reports a system-derived light state and the first activation applies and persists explicit dark mode. (SC-002)
+- A valid explicit `arr.theme` preset initializes regardless of system preference, and activation applies/persists its opposite; an invalid stored value is treated as absent. (SC-003)
+- Repeated activations alternate only between explicit light and dark states; the rendered control exposes no system target and never persists a system sentinel. (SC-004)
+- The default control is an icon button whose decorative icons are hidden from assistive technology and whose accessible name states the target action, current mode and system/preset source. (SC-005)
+- Server-rendered markup is disabled until hydration and cannot change the mode before interactivity; after hydration activation applies immediately without reload, while the pre-paint theme script preserves the no-flash initial mode. (SC-006)
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`

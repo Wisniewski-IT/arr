@@ -27,7 +27,7 @@ Alle stylen über `.`-präfixierte Vertragsklassen + `var(--…)`-Tokens.
 | `Spinner` | `spinner.tsx` | Lade-Spinner, erbt Kontextgröße | `label` | server |
 | `Heading` / `Paragraph` / `Lead` / `Badge` | `text.tsx` | typografische Primitive + `.badge`-Pill | `level` (Heading) | server |
 | `Textarea` | `textarea.tsx` | mehrzeiliges Input | `rows` | server |
-| `ThemeToggle` | `theme-toggle.tsx` | System-/Light-/Dark-Auswahl (`arr.theme`-Key) | — | client |
+| `ThemeToggle` | `theme-toggle.tsx` | binärer Light/Dark-Icon-Button (`arr.theme`-Key; systemabgeleitet bis zur ersten Wahl) | — | client |
 | `TypePreview` | `type-preview.tsx` | Typografie-Token-Vorschau (Doku) | `family`, `size`, `weight`, `sample` | server |
 
 ## Live-Vorschau

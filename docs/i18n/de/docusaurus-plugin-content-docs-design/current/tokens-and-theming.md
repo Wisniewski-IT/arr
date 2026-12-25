@@ -88,16 +88,17 @@ Outfit-/IBM-Plex-Schnitte wie das publizierte `wit`-Theme.
 
 ## Light-/Dark-Auflösung
 
-- Die Nutzerwahl liegt im localStorage-Key `arr.theme`
-  (`system` entfernt den gespeicherten Wert).
-- Kein gespeicherter Wert → `prefers-color-scheme` folgen, inklusive
-  Live-Änderungen.
+- Die explizite Nutzerwahl liegt im localStorage-Key `arr.theme` als
+  `light` oder `dark`; kein System-Sentinel wird persistiert.
+- Fehlender oder ungültiger gespeicherter Wert → `prefers-color-scheme`
+  folgen, inklusive Live-Änderungen.
 - Ein `beforeInteractive`-Inline-Skript (`THEME_INIT` im Root-Layout)
   setzt `data-theme="dark"` auf `<html>` vor dem ersten Paint — kein
   Flackern.
-- `ThemeToggle` (`src/components/atoms/theme-toggle.tsx`) rendert die
-  System-/Light-/Dark-Auswahl; eine Moduswahl löscht eine etwaige
-  Dev-Variante und dispatchen das `arr:theme-mode`-Event.
+- `ThemeToggle` (`src/components/atoms/theme-toggle.tsx`) rendert einen
+  Icon-Button, der bis zur Hydration deaktiviert ist; die Aktivierung
+  speichert den entgegengesetzten expliziten Modus, löscht eine etwaige
+  Dev-Variante und dispatcht das `arr:theme-mode`-Event.
 
 ## Dev-only Theme-Varianten
 
