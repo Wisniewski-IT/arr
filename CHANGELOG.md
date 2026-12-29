@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- Theme toggle hydration: the disabled pre-hydration control now uses a stable label across document languages, avoiding English-page hydration mismatch.
+- Security hardening: job-posting JSON-LD cannot terminate its script element through job text, and the consent banner privacy link path is constrained to root-relative paths and HTML-attribute-escaped.
 - IconButton atom gains `density="compact"` for dense UI chrome (header actions, carousel controls): no fixed padded box, the icon renders at the inherited font size. Deliberately below the WCAG 2.5.8 24px target minimum — dense chrome only.
 
 ## [0.95.0] - 2026-12-29

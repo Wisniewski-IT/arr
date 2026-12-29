@@ -25,6 +25,18 @@ const injectGtag = (id: string) => {
   document.head.append(src, init)
 }
 
+const escapeHtmlAttribute = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+
+const consentPrivacyPath = (privacyPath: string) => {
+  const path = /^\/(?!\/)[^\s]*$/.test(privacyPath) ? privacyPath : '/datenschutz'
+  return escapeHtmlAttribute(path)
+}
+
 const de = (privacyPath: string) => ({
   consentModal: {
     title: 'Wir verwenden Cookies',
@@ -120,6 +132,7 @@ export function ConsentManager({
     booted = true
     void (async () => {
       const CookieConsent = await import('vanilla-cookieconsent')
+      const safePrivacyPath = consentPrivacyPath(privacyPath)
       CookieConsent.run({
         autoClearCookies: true,
         cookie: { expiresAfterDays: 182 },
@@ -153,8 +166,8 @@ export function ConsentManager({
           autoDetect: 'document',
           default: 'de',
           translations: {
-            de: de(privacyPath),
-            en: en(privacyPath),
+            de: de(safePrivacyPath),
+            en: en(safePrivacyPath),
           },
         },
         onConsent: () => {
