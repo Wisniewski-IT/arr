@@ -1077,6 +1077,105 @@ describe('raw HTML sanitization', () => {
     const input = '<a href="https://ok.test/?a=1&#38;b=2">ok</a>'
     expect(sanitizeMarkdownRawHtml(input)).toBe(input)
   })
+
+
+  it('removes event attributes after quoted greater-than characters', () => {
+    const result = sanitizeMarkdownRawHtml(
+      '<img src="/x.png" alt=">" onerror="alert(1)"><a title=">" onclick="alert(1)">x</a>',
+    )
+
+    expect(result).not.toContain('onerror')
+    expect(result).not.toContain('onclick')
+    expect(result).toContain('alt=')
+    expect(result).toContain('title=')
+  })
+
+  it('removes unsafe schemes from reveal background iframe references', () => {
+    expect(sanitizeMarkdownRawHtml('<section data-background-iframe="https://embed.example.test">x</section>')).toBe(
+      '<section>x</section>',
+    )
+  })
+
+  it('drops duplicate attributes instead of letting a later unsafe duplicate survive reparsing', () => {
+    expect(sanitizeMarkdownRawHtml('<a href="https://safe.test" href="javascript:alert(1)">x</a>')).toBe(
+      '<a href="https://safe.test">x</a>',
+    )
+  })
+
+  it('removes style elements and unclosed dangerous element content', () => {
+    expect(sanitizeMarkdownRawHtml('<style>body{display:none}</style><p>x</p>')).toBe('<p>x</p>')
+    expect(sanitizeMarkdownRawHtml('<script><img src=x onerror=alert(1)>')).toBe('')
+    expect(sanitizeMarkdownRawHtml('<frameset><frame src="https://evil.test"></frameset>')).toBe('')
+  })
+
+  it('does not treat inline backticks as a markdown fence', () => {
+    const input = 'text ```html\n<script>alert(1)</script>'
+    const result = sanitizeMarkdownRawHtml(input)
+    expect(result).toContain('text ```html')
+    expect(result).not.toContain('<script')
+  })
+
+  it('preserves exact multiline inline code and container fences', () => {
+    const inline = '`line one\n<span>markup</span>\nline two`'
+    const fenced = '> ```html\n> <script>alert(1)</script>\n> ```'
+    expect(sanitizeMarkdownRawHtml(inline)).toBe(inline)
+    expect(sanitizeMarkdownRawHtml(fenced)).toBe(fenced)
+  })
+
+  it('sanitizes reveal comment attribute directives without dropping benign attributes', () => {
+    const input = '<!-- .slide: data-background-iframe="https://embed.test" class="hero" -->\n<!-- .element: onclick="alert(1)" data-preview-link="javascript:alert(1)" href="javascript:alert(1)" data-ok="yes" -->'
+    const result = sanitizeMarkdownRawHtml(input)
+    expect(result).toContain('class="hero"')
+    expect(result).toContain('data-ok="yes"')
+    expect(result).not.toContain('data-background-iframe')
+    expect(result).not.toContain('data-preview-link')
+    expect(result).not.toContain('onclick')
+    expect(result).not.toContain('javascript:')
+  })
+
+  it('strips reveal preview-link attributes from raw html elements', () => {
+    expect(sanitizeMarkdownRawHtml('<div data-preview-link="javascript:alert(1)">x</div>')).toBe('<div>x</div>')
+  })
+
+  it('strips payloads hidden by markdown parser differentials and reparsing', () => {
+    const cases = [
+      '<script>x</script>```html\n\n\n\n```\n<script>alert(1)</script>\n```\nx ',
+      '``````- `x x ~~~``<img src=x onerror=alert(1)>``',
+      'x ```html\n```<script>alert(1)</script>',
+    ]
+    for (const input of cases) {
+      const result = sanitizeMarkdownRawHtml(input)
+      expect(result).not.toContain('<script')
+      expect(result).not.toContain('onerror')
+    }
+  })
+
+  it('neutralizes unsafe markdown link destinations that reveal passes through', () => {
+    expect(sanitizeMarkdownRawHtml('[x](https://safe.test)')).toBe('[x](https://safe.test)')
+    expect(sanitizeMarkdownRawHtml('[x](javascript:alert(1))')).toBe(
+      '&#91;x&#93;&#40;javascript:alert&#40;1&#41;&#41;',
+    )
+    expect(sanitizeMarkdownRawHtml('<javascript:alert(1)>')).toBe(
+      '&lt;javascript:alert&#40;1&#41;&gt;',
+    )
+  })
+
+  it('neutralizes executable reveal code-fence info strings', () => {
+    const result = sanitizeMarkdownRawHtml('```html" onclick="alert(1)\ncode\n```')
+    expect(result).toBe('&#96;&#96;&#96;html" onclick="alert&#40;1&#41;\ncode\n&#96;&#96;&#96;')
+  })
+
+  it('leaves no executable nodes or attributes after browser parsing', () => {
+    const result = sanitizeMarkdownRawHtml(
+      '<img src="/x.png" alt=">" onerror="alert(1)"><a href="javascript:alert(1)" onclick="alert(1)">x</a><script>alert(1)</script>',
+    )
+    const template = document.createElement('template')
+    template.innerHTML = result
+    expect(template.content.querySelector('script')).toBeNull()
+    expect(template.content.querySelector('[onerror]')).toBeNull()
+    expect(template.content.querySelector('[onclick]')).toBeNull()
+    expect(template.content.querySelector('a')?.getAttribute('href')).toBeNull()
+  })
 })
 
 describe('slide media resolution', () => {

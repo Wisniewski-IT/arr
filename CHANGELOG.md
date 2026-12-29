@@ -11,6 +11,7 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- Raw markdown HTML hardening: embedded HTML is sanitized with parser-accurate tag and attribute handling, reveal.js comment directives are constrained, rendered output is verified against the reveal markdown pipeline, and unsafe markdown links or executable fence metadata degrade to inert text instead of executable markup.
 - Media visibility hardening: plain-text `media:<id>` mentions outside slide templates no longer count as published image references; exact markdown image placeholders, arr media URLs and intentional slide references still do.
 - Theme toggle hydration: the disabled pre-hydration control now uses a stable label across document languages, avoiding English-page hydration mismatch.
 - Security hardening: job-posting JSON-LD cannot terminate its script element through job text, and the consent banner privacy link path is constrained to root-relative paths and HTML-attribute-escaped.
