@@ -47,6 +47,7 @@ import {
   extractAgentAvatarReferences,
   extractArrMediaUrlReferences,
   extractLexicalUploadReferences,
+  scanMediaReferences,
 } from '@/lib/media-visibility'
 import {
   faviconLinkProps,
@@ -502,6 +503,33 @@ describe('media reference extraction', () => {
     expect(scan.filenames.get('body image.png')?.published).toBe(true)
     expect(scan.filenames.get('poster.jpg')?.published).toBe(true)
     expect(scan.mediaIds.get(42)?.published).toBe(true)
+  })
+
+  it('ignores prose media references outside slide templates', async () => {
+    const page = {
+      _status: 'published',
+      markdownRaw: '![media:17]() ordinary prose mentioning media:19',
+      template: 'default',
+    }
+    const slide = {
+      _status: 'published',
+      markdownRaw: 'bare slide reference media:18',
+      template: 'slide',
+    }
+    const payload = {
+      find: async ({ collection }: { collection: string }) => ({
+        docs: collection === 'pages' ? [page, slide] : [],
+        hasNextPage: false,
+      }),
+      findGlobal: async () => ({}),
+      logger: { warn: () => undefined },
+    }
+
+    const scan = await scanMediaReferences(payload as never)
+
+    expect(scan.mediaIds.get(17)?.published).toBe(true)
+    expect(scan.mediaIds.get(18)?.published).toBe(true)
+    expect(scan.mediaIds.get(19)).toBeUndefined()
   })
 
   it('extracts nested lexical upload ids', () => {
