@@ -4,6 +4,7 @@ import { cx } from '@/lib/cx'
 
 const paths = {
   'arrow-left': <path d="M12.5 8H3.5M8 12.5L3.5 8 8 3.5" />,
+  'arrow-right': <path d="M3.5 8h9M8 3.5l4.5 4.5L8 12.5" />,
   calendar: (
     <>
       <rect height="10" rx="1.5" width="11" x="2.5" y="3.5" />

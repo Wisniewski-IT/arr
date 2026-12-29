@@ -9,7 +9,6 @@ import { Button, type ButtonVariant } from '../atoms/button'
 import { type IconName } from '../atoms/icon'
 import { Img } from '../atoms/image'
 import { BadgeGroup, type BadgeGroupItem } from './badge-group'
-import { IconButton } from '../molecules/icon-button'
 import { TextBlock } from '../molecules/text-block'
 
 const LeadMedia = ({ media }: { media: Media }) => {
@@ -64,26 +63,16 @@ export const LeadSection = ({
     />
     {actions?.length ? (
       <div className="page-actions lead-section-actions">
-        {actions.map((action) =>
-          action.icon ? (
-            <IconButton
-              href={action.href}
-              icon={action.icon}
-              key={action.label}
-              variant={action.variant}
-            >
-              {action.label}
-            </IconButton>
-          ) : (
-            <Button
-              href={action.href}
-              key={action.label}
-              variant={action.variant}
-            >
-              {action.label}
-            </Button>
-          ),
-        )}
+        {actions.map((action) => (
+          <Button
+            href={action.href}
+            icon={action.icon}
+            key={action.label}
+            variant={action.variant}
+          >
+            {action.label}
+          </Button>
+        ))}
       </div>
     ) : null}
     {media ? <LeadMedia media={media} /> : null}

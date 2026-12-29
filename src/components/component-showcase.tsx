@@ -42,7 +42,6 @@ import {
   FabMenu,
   Figure,
   IconBox,
-  IconButton,
   InfoText,
   InputGroup,
   MediaObject,
@@ -164,7 +163,6 @@ const previewRegistrations: PreviewRegistration[] = [
   [FabMenu, 'Molecule', 'FabMenu'],
   [Figure, 'Molecule', 'Figure'],
   [IconBox, 'Molecule', 'IconBox', true],
-  [IconButton, 'Molecule', 'IconButton', true],
   [InfoText, 'Molecule', 'InfoText'],
   [InputGroup, 'Molecule', 'InputGroup'],
   [MediaObject, 'Molecule', 'MediaObject'],
@@ -531,17 +529,30 @@ const renderShowcaseAtoms = (media?: Media | null) => (
       </Button>
     </div>
 
-    <Heading level={3}>IconButton</Heading>
+    <Heading level={3}>Button with icon</Heading>
     <div className="page-actions">
-      <IconButton icon="check" variant="primary">
+      <Button icon="check" variant="primary">
         Speichern
-      </IconButton>
-      <IconButton icon="external" iconPosition="right" variant="secondary">
+      </Button>
+      <Button icon="external" iconPosition="right" variant="secondary">
         Exportieren
-      </IconButton>
-      <IconButton href="#elemente" icon="external">
+      </Button>
+      <Button href="#elemente" icon="external">
         Weiter
-      </IconButton>
+      </Button>
+    </div>
+
+    <Heading level={3}>Ghosted button (unpadded, transparent)</Heading>
+    <div className="page-actions">
+      <Button icon="download" trailingIcon="arrow-right" variant="ghost">
+        Exportieren
+      </Button>
+      <Button trailingIcon="arrow-right" variant="ghost">
+        Mehr erfahren
+      </Button>
+      <Button href="#elemente" icon="external" variant="ghost">
+        Dokumentation
+      </Button>
     </div>
 
     <Heading level={3}>Link</Heading>
