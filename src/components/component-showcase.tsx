@@ -542,6 +542,19 @@ const renderShowcaseAtoms = (media?: Media | null) => (
       </Button>
     </div>
 
+    <Heading level={3}>Ghosted button (unpadded, transparent)</Heading>
+    <div className="page-actions">
+      <Button icon="download" trailingIcon="arrow-right" variant="ghost">
+        Exportieren
+      </Button>
+      <Button trailingIcon="arrow-right" variant="ghost">
+        Mehr erfahren
+      </Button>
+      <Button href="#elemente" icon="external" variant="ghost">
+        Dokumentation
+      </Button>
+    </div>
+
     <Heading level={3}>Link</Heading>
     <Paragraph>
       <Link href="#home">Internal link</Link> ·{' '}
