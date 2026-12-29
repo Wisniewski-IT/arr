@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- Button atom gains optional `icon`/`iconPosition` props (M3 icon as button content); the `IconButton` molecule (labeled icon button) is merged into it and removed — use `<Button icon="…">` instead. The icon-only round M3 `IconButton` atom is unchanged.
+
 ## [0.94.3] - 2026-12-26
 
 ## [0.94.2] - 2026-12-25
