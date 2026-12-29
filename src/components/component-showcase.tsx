@@ -1215,6 +1215,10 @@ const renderShowcaseOrganisms = (media?: Media | null) => (
       <M3IconButton aria-label="Filter" icon="settings" variant="tonal" />
       <M3IconButton aria-label="Download" icon="download" variant="outlined" />
       <M3IconButton aria-label="Umschalten" icon="star" toggle />
+      <M3IconButton aria-label="Suche kompakt" density="compact" icon="search" />
+      <span style={{ fontSize: '16px', display: 'inline-flex' }}>
+        <M3IconButton aria-label="Weiter kompakt" density="compact" icon="chevron-right" />
+      </span>
     </div>
 
     <Heading level={3}>Progress circular (atom)</Heading>

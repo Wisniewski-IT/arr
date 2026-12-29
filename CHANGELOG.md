@@ -11,6 +11,10 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+- IconButton atom gains `density="compact"` for dense UI chrome (header actions, carousel controls): no fixed padded box, the icon renders at the inherited font size. Deliberately below the WCAG 2.5.8 24px target minimum — dense chrome only.
+
+## [0.95.0] - 2026-12-29
+
 - Button: `ghost` variant is now unpadded + transparent (the ghosted pattern — bare icon + text links-style action); atom gains `trailingIcon` for the icon + text + arrow structure, and the icon set gains `arrow-right`.
 - Button atom gains optional `icon`/`iconPosition` props (M3 icon as button content); the `IconButton` molecule (labeled icon button) is merged into it and removed — use `<Button icon="…">` instead. The icon-only round M3 `IconButton` atom is unchanged.
 
