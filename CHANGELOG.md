@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.96.0] - 2026-12-29
+
 - IconButton atom gains `density="compact"` for dense UI chrome (header actions, carousel controls): no fixed padded box, the icon renders at the inherited font size. Deliberately below the WCAG 2.5.8 24px target minimum — dense chrome only.
 
 ## [0.95.0] - 2026-12-29
