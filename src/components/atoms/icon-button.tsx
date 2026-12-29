@@ -10,6 +10,10 @@ import { Ripple } from './ripple'
 export type IconButtonVariant = 'filled' | 'outlined' | 'standard' | 'tonal'
 
 // M3 icon button — icon-only round action (.iconbtn* contract classes).
+// `density="compact"` strips the padded touch target for dense chrome
+// (header actions, carousel controls): no fixed size, the icon renders
+// at the inherited font size. Compact targets sit below the WCAG 2.5.8
+// 24px minimum — accepted trade-off for dense UI chrome (D16).
 // `toggle` flips `aria-pressed` and the selected style on click;
 // controlled via `selected`/`onSelectedChange` or uncontrolled via
 // `defaultSelected`. Distinct from molecules/IconButton, which is a
@@ -18,6 +22,7 @@ export const IconButton = ({
   'aria-label': ariaLabel,
   className,
   defaultSelected = false,
+  density,
   icon,
   onClick,
   onSelectedChange,
@@ -30,6 +35,7 @@ export const IconButton = ({
   'aria-label': string
   className?: string
   defaultSelected?: boolean
+  density?: 'compact'
   icon: IconName
   onSelectedChange?: (selected: boolean) => void
   selected?: boolean
@@ -48,6 +54,7 @@ export const IconButton = ({
         'iconbtn',
         variant !== 'standard' && `iconbtn-${variant}`,
         size !== 'md' && `iconbtn-${size}`,
+        density === 'compact' && 'iconbtn-compact',
         toggle && selected && 'iconbtn-on',
         className,
       )}
