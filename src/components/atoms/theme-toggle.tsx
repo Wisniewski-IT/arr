@@ -116,7 +116,7 @@ const uiLanguage = () =>
 const themeLabel = (state: ThemeState | null) => {
   const english = uiLanguage() === 'en'
   if (!state) {
-    return english ? 'Toggle color mode' : 'Farbschema wechseln'
+    return 'Farbschema wechseln'
   }
   const target = state.mode === 'dark' ? 'light' : 'dark'
   if (english) {

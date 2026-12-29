@@ -1,3 +1,5 @@
+import { isMissingCache, loadNextCache } from './next-cache'
+
 // Cache-tag namespace — Next.js cache tags are arr's surrogate-key
 // mechanism (+wit/specs/arr/caching A-FR-001). Tags are grouped per
 // derivation domain: a write to the source collection invalidates the
@@ -19,9 +21,6 @@ export const postFilterTermsTag = 'derived:post-filter-terms'
 // Exception: outside the Next server (vitest, seed/push scripts) there is
 // no incremental cache at all — invalidation is a semantic no-op there,
 // not a failure, so the missing-cache invariant is swallowed quietly.
-const isMissingCache = (error: unknown) =>
-  error instanceof Error && error.message.includes('incrementalCache missing')
-
 // `next/cache` must be lazy-loaded: statically importing it pulls Next
 // server internals into any bundling/runtime context that merely loads
 // the Payload config (the migration bundle — esbuild-inlined CJS breaks
@@ -30,20 +29,6 @@ const isMissingCache = (error: unknown) =>
 // rejects — both land in the graceful path below. The import is marked
 // external in the migration bundle (Dockerfile) so it stays a runtime
 // resolution.
-type NextCache = typeof import('next/cache')
-let nextCache: NextCache | null | undefined
-
-async function loadNextCache(): Promise<NextCache | null> {
-  if (nextCache === undefined) {
-    try {
-      nextCache = await import('next/cache')
-    } catch {
-      nextCache = null
-    }
-  }
-  return nextCache
-}
-
 // Route-level invalidation (arr/caching T009): publish/unpublish/delete
 // invalidates the document's own route plus its dependency group — index
 // listings, feeds and the sitemap. Same lazy-import constraint and
