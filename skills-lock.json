@@ -2,6 +2,7 @@
   "version": 1,
   "source": "+wit/agents/skills",
   "skills": {
+    "aedar-kestra-flow": "d5977847b8666d9abd787961e552c89d00e1fb068b75507155bade14bcae45db",
     "aedar-role-create": "793a8a7f9b6d7186465e73adbe4e04dcb99c2f6a0036309bfcdf7b3b7140a28a",
     "testpayload": "3c360fa24121809e2d9463ab710e7caaaffc911c969650f42b2d8ee2e000daa6",
     "buchhaltung-lohnabrechnung-import": "0df16f88403ddea290bf6465ad9d79a5f2cc39cd93a752fef447974d8364beec",
