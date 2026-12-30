@@ -16,26 +16,47 @@ devansible on 2026-12-30:
 | full PostgreSQL `npm run test:int` | pass — 23/23 files, 239/239 tests |
 | `./scripts/test-image.sh` | pass — Docker image tests passed, including the Next.js production build |
 | dev site + seed + docs build + tokens + demo push | pass — 24 pages/32 posts/4 jobs/5 applications/20 media pushed |
-| `bash scripts/test-visual.sh` | not run yet — required because sanitizer normalization can change authored raw-HTML serialization |
+| `bash scripts/test-visual.sh` | run 2026-12-30 — exit 1, 78 passed/90 failed, but inconclusive: the accepted snapshot set predates later intentional visual feature changes |
 | `npm run test:e2e` | still open — run on devansible with a fresh database and shared filesystem |
 
 The scripted publish/push operations emitted non-fatal `revalidatePath`/`revalidateTag`
 static-generation-store invariant warnings; the hooks are fail-open in that
 script context and the pipeline completed successfully.
 
-Run visual validation next:
+Visual comparison command actually run:
 
 ```bash
-bash scripts/test-visual.sh
+TEST_VHOST_SSH=root@192.168.2.80 bash scripts/test-visual.sh
 ```
 
-Review visual differences with:
+`devansible.wit` stopped resolving locally after the successful vhost run; the
+IP override targeted the same host (`hostname` = `devansible`, `192.168.2.80`).
+
+Result classification: not a nightshift regression verdict. The accepted
+snapshots date from 2026-12-24 and predate intentional visual changes merged
+before this refactoring branch: binary theme toggle (`2907b18`), Button /
+labeled IconButton merger (`49463bb`), ghosted buttons (`9bc9cf1`), compact
+IconButton density (`f056dff`) and biti/WIT updates. First-run failure shape:
+64 width-only dimension mismatches, 18 height-only, 6 width+height, 2 same-size.
+Most width-only page bodies were pixel-identical after cropping the old
+horizontal-overflow strip and ignoring the stale header control; showcase,
+styleguide and organism differences match the later intentional Button /
+IconButton work. Slide-page body differences at narrow widths were subpixel
+scale/position noise in an otherwise visually identical deck.
+
+Review artifacts with:
 
 ```bash
 npx playwright show-report tests/visual/report
 ```
 
-Do not accept snapshots unless every diff is intentional.
+Do not accept the current snapshots as validation of these passes: that would
+also bless the pre-existing snapshot drift. Correct retrospective validation
+needs a two-stage baseline: deploy pre-nightshift commit `9f42aa2`, capture a
+temporary accepted set, deploy this branch, then compare against that temporary
+set. The simpler forward path is a human review of the drift, then `--accept`
+as a new baseline for future work — but that is not proof of this run's
+behavior preservation.
 
 ## 2. Previous devansible validation baseline — DONE 2026-12-23
 

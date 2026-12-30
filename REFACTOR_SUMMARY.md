@@ -73,9 +73,20 @@ The scripted demo publish/push emitted non-fatal `revalidatePath`/`revalidateTag
 static-generation-store invariant warnings; the hooks are fail-open in that
 script context and the vhost pipeline exited 0.
 
+Visual regression was run on 2026-12-30 with
+`TEST_VHOST_SSH=root@192.168.2.80 bash scripts/test-visual.sh`: exit 1, 78
+passed and 90 failed. The result is inconclusive rather than a regression
+verdict because the accepted snapshots predate intentional visual feature work
+merged before the nightshift passes (`2907b18` binary theme toggle, `49463bb`
+Button/IconButton merger, `9bc9cf1` ghosted buttons, `f056dff` compact
+IconButton density, plus biti/WIT updates). Most width-only failures had
+pixel-identical page bodies after cropping the old horizontal-overflow strip;
+the large showcase/styleguide diffs match those intentional component changes.
+`HANDOFF.md` records the required two-stage retrospective baseline procedure.
+
 Not yet validated:
 
-- visual regression (`bash scripts/test-visual.sh`).
+- visual regression against a pre-nightshift baseline.
 - real Playwright e2e.
 - production proxy behavior for `x-forwarded-for`.
 
@@ -102,7 +113,9 @@ Not yet validated:
 
 ## 6. Open questions and follow-ups
 
-1. Run `bash scripts/test-visual.sh`; review visual diffs before accepting anything.
+1. Either perform the two-stage pre-nightshift visual baseline documented in
+   `HANDOFF.md`, or consciously accept the current drift as a forward-only
+   baseline after human review.
 2. Run real Playwright e2e on devansible using a fresh database and one shared
    filesystem, as documented in `HANDOFF.md`.
 3. Decide whether conditional pass 5 may add a per-IP chat cap after verifying
