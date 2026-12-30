@@ -11,6 +11,9 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.96.2] - 2026-12-30
+
+- Chat metadata bound: oversized visitor metadata is now measured in serialized UTF-8 bytes before the 2048-byte cap — multi-byte characters can no longer push oversized ancillary data upstream.
 ## [0.96.1] - 2026-12-30
 
 - Chat abuse limiting: rotating client-controlled session IDs no longer bypasses the hourly cap; valid messages are limited independently to 20/hour per client IP + session and 100/hour per client IP.

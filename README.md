@@ -323,7 +323,14 @@ The Ansible integration expects:
 - `PAYLOAD_SECRET` to be supplied through the Ansible vault; and
 - `PREVIEW_SECRET` for the admin draft-preview link, also through the vault;
 - optionally `GSC_SITE`, `GSC_CLIENT_EMAIL` and `GSC_PRIVATE_KEY` for
-  Search Console sitemap resubmission (setup: `README_setup.md`).
+  Search Console sitemap resubmission (setup: `README_setup.md`);
+- optionally `CHAT_WEBHOOK_URL` (+ `CHAT_WEBHOOK_SECRET`) to enable the
+  visitor chat widget that proxies messages to a chat backend webhook;
+  unset means no widget markup and `/api/chat` answers 404. `CHAT_TITLE`,
+  `CHAT_GREETING` and `CHAT_DISCLOSURE` override the widget labels; the
+  disclosure is shown as the first message before any visitor input
+  (AI-transparency requirement). Abuse limits: 20 messages/hour per
+  session, 100/hour per client IP, 5 concurrent upstream requests.
 
 The content sync contract (fields, endpoints, draft-only writes) is documented
 in `wit_pytools/payloadtools/+intent/INTENT.md`; the content repository holds

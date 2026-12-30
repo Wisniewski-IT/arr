@@ -157,4 +157,130 @@ describe('POST /api/chat', () => {
     )
     expect(res.status).toBe(502)
   })
+
+  it('maps a network-level upstream failure to 502 without internals', async () => {
+    fetchMock.mockRejectedValueOnce(
+      new TypeError('connect ECONNREFUSED 10.0.0.1'),
+    )
+    const res = await POST(
+      makeRequest({ chatInput: 'hi', sessionId: session() }),
+    )
+    expect(res.status).toBe(502)
+    const text = JSON.stringify(await res.json())
+    expect(text).not.toContain('ECONNREFUSED')
+    expect(text).not.toContain('10.0.0.1')
+  })
+
+  it('passes an abort signal upstream for the timeout', async () => {
+    const res = await POST(
+      makeRequest({ chatInput: 'hi', sessionId: session() }),
+    )
+    expect(res.status).toBe(200)
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it('caps concurrent upstream requests at five', async () => {
+    const deferreds: Array<{ resolve: (value: Response) => void }> = []
+    fetchMock.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          deferreds.push({ resolve })
+        }),
+    )
+    const fire = (n: number) =>
+      POST(
+        makeRequest(
+          { chatInput: 'x', sessionId: session() },
+          { 'x-forwarded-for': `192.0.2.${n}` },
+        ),
+      )
+    const pending = [1, 2, 3, 4, 5].map(fire)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(5))
+
+    const sixth = await fire(6)
+    expect(sixth.status).toBe(429)
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+
+    for (const deferred of deferreds) {
+      deferred.resolve(
+        new Response(JSON.stringify({ output: 'ok' }), { status: 200 }),
+      )
+    }
+    const results = await Promise.all(pending)
+    for (const res of results) {
+      expect(res.status).toBe(200)
+    }
+  })
+
+  it('forwards metadata at exactly 2048 serialized UTF-8 bytes', async () => {
+    const overhead = new TextEncoder().encode(
+      JSON.stringify({ pad: '' }),
+    ).length
+    const metadata = { pad: 'a'.repeat(2048 - overhead) }
+    const res = await POST(
+      makeRequest({ chatInput: 'hi', metadata, sessionId: session() }),
+    )
+    expect(res.status).toBe(200)
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body as string)
+    expect(sent.metadata).toEqual(metadata)
+  })
+
+  it('drops metadata whose UTF-8 bytes exceed 2048 even when UTF-16 length fits', async () => {
+    // 10 bytes overhead for {"pad":""}; 2034 ASCII + 2 emoji =
+    // 2038 UTF-16 units (fits a naive .length check) but 2052 UTF-8 bytes.
+    const metadata = { pad: `${'a'.repeat(2034)}😀😀` }
+    expect(JSON.stringify(metadata).length).toBeLessThanOrEqual(2048)
+    expect(
+      new TextEncoder().encode(JSON.stringify(metadata)).length,
+    ).toBeGreaterThan(2048)
+    const res = await POST(
+      makeRequest({ chatInput: 'hi', metadata, sessionId: session() }),
+    )
+    expect(res.status).toBe(200)
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body as string)
+    expect(sent.metadata).toBeUndefined()
+  })
+
+  it('drops non-object and null metadata without rejecting the message', async () => {
+    for (const metadata of ['text', 42, null]) {
+      const res = await POST(
+        makeRequest({ chatInput: 'hi', metadata, sessionId: session() }),
+      )
+      expect(res.status).toBe(200)
+      const sent = JSON.parse(fetchMock.mock.calls.at(-1)![1].body as string)
+      expect(sent.metadata).toBeUndefined()
+    }
+    const res = await POST(
+      makeRequest({
+        chatInput: 'hi',
+        metadata: { page: '/x' },
+        sessionId: session(),
+      }),
+    )
+    expect(res.status).toBe(200)
+    const sent = JSON.parse(fetchMock.mock.calls.at(-1)![1].body as string)
+    expect(sent.metadata).toEqual({ page: '/x' })
+  })
+
+  it('resets the session window after one hour', async () => {
+    vi.useFakeTimers()
+    try {
+      const sid = session()
+      const ip = '198.51.100.20'
+      const req = () =>
+        makeRequest(
+          { chatInput: 'x', sessionId: sid },
+          { 'x-forwarded-for': ip },
+        )
+      for (let i = 0; i < 20; i += 1) {
+        expect((await POST(req())).status).toBe(200)
+      }
+      expect((await POST(req())).status).toBe(429)
+      vi.setSystemTime(Date.now() + 61 * 60 * 1000)
+      expect((await POST(req())).status).toBe(200)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

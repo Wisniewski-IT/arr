@@ -544,6 +544,34 @@ types:  npx payload generate:types && npx tsc
 - The client IP is selected from the rightmost `x-forwarded-for` entry, and
   distinct rightmost IPs are bucketed independently.
 
+### A72 Visitor chat widget (spec `+wit/specs/arr/chat/`)
+
+- The closed widget renders only the accessible open control; first opening
+  renders the AI disclosure as the first message before any visitor-authored
+  content, followed by the optional greeting when configured. (SC-007)
+- A submitted message is echoed immediately, the input clears, the send
+  control locks while the request is in flight and a successful reply is
+  appended as an assistant message. (SC-007)
+- Transport failures and error-status responses surface a generic failure
+  message containing no technical details. (SC-004)
+- The opaque session id persists in `localStorage` under `arr.chat.session`
+  and is identical across messages; no fetch occurs before the first
+  visitor message. (SC-002)
+
+### A73 Chat proxy contract (spec `+wit/specs/arr/chat/`)
+
+- Valid requests forward to `CHAT_WEBHOOK_URL` as JSON POST with
+  `action: 'sendMessage'`, `sessionId`, `chatInput` and accepted metadata;
+  `CHAT_WEBHOOK_SECRET` goes only into the upstream Bearer header. (SC-002)
+- `metadata` is forwarded only when its serialized representation is within
+  2048 UTF-8 bytes; oversized, null or non-object metadata is omitted
+  without rejecting the message. (SC-003)
+- At most five upstream requests run concurrently; the sixth valid parallel
+  request returns 429 before upstream access. (SC-006)
+- Upstream non-2xx, empty replies, network errors and timeouts map to a
+  generic 502 with no upstream internals in the response body. (SC-004)
+- Hourly rate buckets reset after the fixed one-hour window. (SC-005)
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`

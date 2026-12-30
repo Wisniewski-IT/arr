@@ -113,8 +113,10 @@ export async function POST(request: Request) {
   let metadata: unknown
   if (body.metadata !== undefined) {
     try {
+      const serialized = JSON.stringify(body.metadata)
       if (
-        JSON.stringify(body.metadata).length <= MAX_METADATA_BYTES &&
+        serialized !== undefined &&
+        new TextEncoder().encode(serialized).length <= MAX_METADATA_BYTES &&
         body.metadata !== null &&
         typeof body.metadata === 'object'
       ) {
