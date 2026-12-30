@@ -109,6 +109,37 @@ describe('POST /api/chat', () => {
     expect(res.status).toBe(429)
   })
 
+  it('rate-limits rotated sessions after the per-IP window cap', async () => {
+    const ip = '198.51.100.10'
+    for (let i = 0; i < 100; i += 1) {
+      const res = await POST(
+        makeRequest(
+          { chatInput: 'x', sessionId: session() },
+          { 'x-forwarded-for': `203.0.113.${i}, ${ip}` },
+        ),
+      )
+      expect(res.status).toBe(200)
+    }
+    const res = await POST(
+      makeRequest(
+        { chatInput: 'x', sessionId: session() },
+        { 'x-forwarded-for': `203.0.113.200, ${ip}` },
+      ),
+    )
+    expect(res.status).toBe(429)
+    expect(fetchMock).toHaveBeenCalledTimes(100)
+  })
+
+  it('keeps per-IP buckets independent', async () => {
+    const res = await POST(
+      makeRequest(
+        { chatInput: 'x', sessionId: session() },
+        { 'x-forwarded-for': '198.51.100.11' },
+      ),
+    )
+    expect(res.status).toBe(200)
+  })
+
   it('maps upstream failure to 502', async () => {
     fetchMock.mockResolvedValueOnce(new Response('boom', { status: 500 }))
     const res = await POST(

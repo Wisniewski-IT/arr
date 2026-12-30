@@ -233,4 +233,13 @@ describe('ThemeToggle', () => {
     expect(html).not.toContain('<select')
     expect(document.documentElement.dataset.theme).toBeUndefined()
   })
+
+  it('keeps the disabled pre-hydration label independent of the document language', () => {
+    document.documentElement.lang = 'en'
+    mockSystemPreference(false)
+
+    const html = renderToString(<ThemeToggle />)
+
+    expect(html).toContain('aria-label="Farbschema wechseln"')
+  })
 })

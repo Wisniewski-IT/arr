@@ -61,6 +61,7 @@ export const addMediaReference = (
 
 const IMAGE_FILE_PATTERN = /\.(avif|gif|ico|jpe?g|png|svg|webp)$/i
 const MEDIA_URL_PATTERN = /\/api\/media\/file\/([^\s"'<>?#)]+)/g
+const MEDIA_IMAGE_PLACEHOLDER_PATTERN = /!\[media:(\d+)\]\(\)/g
 const SLIDE_MEDIA_PATTERN = /media:([0-9]+)/g
 
 export const isImageMedia = (media: {
@@ -74,6 +75,7 @@ export const extractArrMediaUrlReferences = (
   input: unknown,
   scan: MediaReferenceScan,
   visibility: ReferenceVisibility,
+  { includeBareMediaReferences = false }: { includeBareMediaReferences?: boolean } = {},
 ) => {
   if (typeof input !== 'string' || !input) return
   for (const match of input.matchAll(MEDIA_URL_PATTERN)) {
@@ -86,7 +88,8 @@ export const extractArrMediaUrlReferences = (
       marked(scan.filenames, match[1], visibility)
     }
   }
-  for (const match of input.matchAll(SLIDE_MEDIA_PATTERN)) {
+  const mediaPattern = includeBareMediaReferences ? SLIDE_MEDIA_PATTERN : MEDIA_IMAGE_PLACEHOLDER_PATTERN
+  for (const match of input.matchAll(mediaPattern)) {
     marked(scan.mediaIds, Number(match[1]), visibility)
   }
 }
@@ -150,9 +153,12 @@ const scanMarkdownAndLexical = (
   markdownFields: string[],
   scan: MediaReferenceScan,
   visibility: ReferenceVisibility,
+  { includeBareMediaReferences = false }: { includeBareMediaReferences?: boolean } = {},
 ) => {
   for (const field of lexicalFields) extractLexicalUploadReferences(doc[field], scan, visibility)
-  for (const field of markdownFields) extractArrMediaUrlReferences(doc[field], scan, visibility)
+  for (const field of markdownFields) {
+    extractArrMediaUrlReferences(doc[field], scan, visibility, { includeBareMediaReferences })
+  }
 }
 
 const scanPageOrPost = (
@@ -160,7 +166,9 @@ const scanPageOrPost = (
   scan: MediaReferenceScan,
   visibility: ReferenceVisibility,
 ) => {
-  scanMarkdownAndLexical(doc, ['content'], ['markdownRaw'], scan, visibility)
+  scanMarkdownAndLexical(doc, ['content'], ['markdownRaw'], scan, visibility, {
+    includeBareMediaReferences: doc.template === 'slide',
+  })
 }
 
 const JOB_RICH_FIELDS = [

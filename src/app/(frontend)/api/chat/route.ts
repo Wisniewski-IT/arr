@@ -8,20 +8,35 @@ const MAX_METADATA_BYTES = 2048
 const UPSTREAM_TIMEOUT_MS = 45_000
 const RATE_WINDOW_MS = 60 * 60 * 1000
 const RATE_MAX_MESSAGES = 20
+const RATE_MAX_IP_MESSAGES = 100
 const MAX_CONCURRENT = 5
 
 type Bucket = { count: number; resetAt: number }
-const buckets = new Map<string, Bucket>()
+const sessionBuckets = new Map<string, Bucket>()
+const ipBuckets = new Map<string, Bucket>()
 let inflight = 0
 
-function rateKey(request: Request, sessionId: string): string {
-  const ip = (request.headers.get('x-forwarded-for') ?? 'local')
-    .split(',')[0]
-    .trim()
-  return `${ip}|${sessionId}`
+// Traefik overwrites or appends the observed client address at the right;
+// earlier forwarded entries are client-controlled.
+function clientIp(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for')
+  if (!forwarded) {
+    return 'local'
+  }
+  return (
+    forwarded
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .at(-1) ?? 'local'
+  )
 }
 
-function rateLimited(key: string): boolean {
+function rateLimited(
+  buckets: Map<string, Bucket>,
+  key: string,
+  maxMessages: number,
+): boolean {
   const now = Date.now()
   if (buckets.size > 10_000) {
     for (const [k, b] of buckets) {
@@ -36,7 +51,7 @@ function rateLimited(key: string): boolean {
     return false
   }
   bucket.count += 1
-  return bucket.count > RATE_MAX_MESSAGES
+  return bucket.count > maxMessages
 }
 
 // Accepts {output}, {reply}, {text}, an array thereof, or plain text.
@@ -110,7 +125,14 @@ export async function POST(request: Request) {
     }
   }
 
-  if (rateLimited(rateKey(request, sessionId))) {
+  const ip = clientIp(request)
+  const ipLimited = rateLimited(ipBuckets, ip, RATE_MAX_IP_MESSAGES)
+  const sessionLimited = rateLimited(
+    sessionBuckets,
+    `${ip}|${sessionId}`,
+    RATE_MAX_MESSAGES,
+  )
+  if (ipLimited || sessionLimited) {
     return json({ error: 'rate limit exceeded' }, 429)
   }
   if (inflight >= MAX_CONCURRENT) {
