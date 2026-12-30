@@ -1,7 +1,8 @@
 # Handoff — deferred refactoring items and pending validation
 
-State as of branch `nightshift` after the 4-pass security/refactoring run
-(`faa8950`, `335d257`, `ac94a65`, `c031214`; see `REFACTOR_SUMMARY.md`).
+State as of `main` after the merged 4-pass security/refactoring run
+(`faa8950`, `335d257`, `ac94a65`, `c031214`) and approved pass 5 (`f59ff44`;
+see `REFACTOR_SUMMARY.md`).
 
 ## 1. Current-run validation
 
@@ -18,6 +19,14 @@ devansible on 2026-12-30:
 | dev site + seed + docs build + tokens + demo push | pass — 24 pages/32 posts/4 jobs/5 applications/20 media pushed |
 | `bash scripts/test-visual.sh` | run 2026-12-30 — exit 1, 78 passed/90 failed, but inconclusive: the accepted snapshot set predates later intentional visual feature changes |
 | `npm run test:e2e` | still open — run on devansible with a fresh database and shared filesystem |
+
+Pass 5 validation: `tests/int/chat-route.int.spec.ts` passed 9/9, `tsc` passed
+and `npm run lint` passed with 0 errors/74 pre-existing warnings. Deployment
+inspection confirmed that the public production arr backend path is firewall-limited
+to the single styra Traefik proxy. The Traefik deployment template does not
+disable append behavior; Traefik either overwrites untrusted forwarded entries
+or appends the observed remote address at the right, so the route uses the
+rightmost `x-forwarded-for` entry.
 
 The scripted publish/push operations emitted non-fatal `revalidatePath`/`revalidateTag`
 static-generation-store invariant warnings; the hooks are fail-open in that
@@ -119,6 +128,10 @@ retries to 0.
 - npm audit currently reports 14 moderate vulnerabilities in this checkout.
   Treat dependency-chain upgrades as a dedicated task; do not mix them into
   behavior-preserving passes.
+- Chat has no dedicated spec under `+wit/specs/`; the arr product spec predates
+  the widget. Pass 5 updated arr-local acceptance criterion A71 and decision
+  D23, but strict shared-spec coverage requires a separate `+wit` submodule
+  document update/push workflow.
 - Payload v4 deprecations: beforeOperation hook operation `'read'` is a
   deprecated backward-compat mapping. `clampPublicFind` depends on it and the
   focused tests pin the current contract.
@@ -127,6 +140,11 @@ retries to 0.
 
 ## 6. Known residual risks
 
+- Pass 5's per-IP cap is fixed-window, in-memory and per Node process. It resets
+  on restart, is not shared across future replicas, and can affect legitimate
+  users behind a shared public IP once their collective traffic exceeds
+  100 valid messages/hour. Direct exposure outside the fronting Traefik proxy
+  would not provide trustworthy client-IP limiting.
 - Pass 4 replaced the regex sanitizer with parse5 tokenization plus a
   render-verification oracle. Residual risk is parser/renderer drift: the
   oracle uses direct `marked@4.3.0` and a replication of reveal 5.2.1's custom
