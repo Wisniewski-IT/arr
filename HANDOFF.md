@@ -1,9 +1,67 @@
 # Handoff — deferred refactoring items and pending validation
 
-State as of branch `nightshift-2026-12` after the 8-pass refactoring run
-(see `REFACTOR_SUMMARY.md` for what was done and verified).
+State as of branch `nightshift` after the 4-pass security/refactoring run
+(`faa8950`, `335d257`, `ac94a65`, `c031214`; see `REFACTOR_SUMMARY.md`).
 
-## 1. Validation on devansible — DONE 2026-12-23 (only e2e open)
+## 1. Current-run validation
+
+Local validation is green (`tsc`, lint/webapp gate, 182/182 DB-free tests,
+media/slide/consent/job focused tests, production build, adversarial smoke and
+fuzz harnesses, staged secret scan). `./scripts/test-vhost.sh` passed on
+devansible on 2026-12-30:
+
+| Gate | Result |
+|---|---|
+| migrations on fresh schema | pass |
+| full PostgreSQL `npm run test:int` | pass — 23/23 files, 239/239 tests |
+| `./scripts/test-image.sh` | pass — Docker image tests passed, including the Next.js production build |
+| dev site + seed + docs build + tokens + demo push | pass — 24 pages/32 posts/4 jobs/5 applications/20 media pushed |
+| `bash scripts/test-visual.sh` | run 2026-12-30 — exit 1, 78 passed/90 failed, but inconclusive: the accepted snapshot set predates later intentional visual feature changes |
+| `npm run test:e2e` | still open — run on devansible with a fresh database and shared filesystem |
+
+The scripted publish/push operations emitted non-fatal `revalidatePath`/`revalidateTag`
+static-generation-store invariant warnings; the hooks are fail-open in that
+script context and the pipeline completed successfully.
+
+Visual comparison command actually run:
+
+```bash
+TEST_VHOST_SSH=root@192.168.2.80 bash scripts/test-visual.sh
+```
+
+`devansible.wit` stopped resolving locally after the successful vhost run; the
+IP override targeted the same host (`hostname` = `devansible`, `192.168.2.80`).
+
+Result classification: not a nightshift regression verdict. The accepted
+snapshots date from 2026-12-24 and predate intentional visual changes merged
+before this refactoring branch: binary theme toggle (`2907b18`), Button /
+labeled IconButton merger (`49463bb`), ghosted buttons (`9bc9cf1`), compact
+IconButton density (`f056dff`) and biti/WIT updates. First-run failure shape:
+64 width-only dimension mismatches, 18 height-only, 6 width+height, 2 same-size.
+Most width-only page bodies were pixel-identical after cropping the old
+horizontal-overflow strip and ignoring the stale header control; showcase,
+styleguide and organism differences match the later intentional Button /
+IconButton work. Slide-page body differences at narrow widths were subpixel
+scale/position noise in an otherwise visually identical deck.
+
+Review artifacts with:
+
+```bash
+npx playwright show-report tests/visual/report
+```
+
+Do not accept the current snapshots as validation of these passes: that would
+also bless the pre-existing snapshot drift. Correct retrospective validation
+needs a two-stage baseline: deploy pre-nightshift commit `9f42aa2`, capture a
+temporary accepted set, deploy this branch, then compare against that temporary
+set. The simpler forward path is a human review of the drift, then `--accept`
+as a new baseline for future work — but that is not proof of this run's
+behavior preservation.
+
+## 2. Previous devansible validation baseline — DONE 2026-12-23
+
+This baseline predates the current four-pass run. It remains useful context but
+does not validate the current sanitizer/media-visibility commits.
 
 Ran `./scripts/test-vhost.sh` (full pipeline: wipe /opt/arr, migrations,
 int suite, image build + smoke, dev site, demo push). Results:
@@ -11,8 +69,8 @@ int suite, image build + smoke, dev site, demo push). Results:
 | Gate | Result |
 |---|---|
 | migrations on fresh schema | pass |
-| `npm run test:int` | **pass — 210/210 tests, 19/19 files**, incl. `jobs.int.spec.ts` 13/13 (the DB-backed coverage of the rewritten markdown pipeline + hook wiring) |
-| `./scripts/test-image.sh` | pass — "Docker image tests passed" (includes the Next.js production build) |
+| `npm run test:int` | pass — 210/210 tests, 19/19 files, incl. `jobs.int.spec.ts` 13/13 |
+| `./scripts/test-image.sh` | pass — Docker image tests passed, including the Next.js production build |
 | dev site + seed + docs build + tokens + demo push | pass — site up at `http://devansible.wit:3000`, 24 pages/32 posts/4 jobs/20 media pushed |
 
 One fix was needed along the way: the demo content referenced
@@ -21,90 +79,67 @@ genuinely unreferenced on production and therefore correctly protected
 (403). `tests/assets/demo-content/+structure/agents.yml` now uses the
 public `media/persons/manfred-avatar_512x512.jpg` like production does.
 
-`npm run test:e2e` — **still open, blocked by environment, not by code.**
-A hybrid attempt (playwright locally, ssh-forwarded app + postgres) got
-5 failures, all traced to the setup, none to the branch:
+`npm run test:e2e` remains open, blocked by environment rather than code. A
+hybrid attempt (playwright locally, ssh-forwarded app + postgres) produced 5
+failures traced to seed collisions with demo content, cross-machine filesystem
+mismatch for uploads, and dev-mode compile latency. Run Playwright on
+devansible against a fresh database before the demo push, or against a second
+empty schema, with server and tests sharing one filesystem.
 
-- seed collisions: the e2e suite expects an empty database, but the vhost
-  pipeline pushes demo content into it (unique `path`/`name` violations)
-- ENOENT 500s: media uploaded through the tunnel was written to the
-  *local* Windows filesystem, so the dev server could not serve it
-- `beforeAll` timeouts: dev-mode on-demand compile plus tunnel latency
+## 3. Visual regression infrastructure — DONE 2026-12-23
 
-To run e2e for real: run playwright **on** devansible against a fresh
-database before the demo push (or a second empty schema), with server
-and tests sharing one filesystem. Positive signal despite the failures:
-the write-time invalidation hooks fired correctly for pages/posts/jobs
-during real publish cycles in the dev server logs.
+Manual visual regression exists: `./scripts/test-visual.sh` (compare) and
+`./scripts/test-visual.sh --accept` (promote a new accepted set). It runs inside
+the official Playwright container on devansible against the dev site; never
+capture baselines elsewhere because font rendering is platform-specific.
+Accepted PNGs are committed in `tests/visual/visual.spec.ts-snapshots/`.
 
-## 1b. Visual regression — DONE 2026-12-23
+Determinism measures: CSS animations disabled by Playwright; lazy images
+force-loaded; `wit-space`/`wit-cube` removed from layout except where the slide
+template itself is under test; `/wit-space` is not inventoried; mermaid diagrams
+are masked; capture threshold 0.1 absorbs subpixel raster noise.
 
-Manual visual regression now exists: `./scripts/test-visual.sh` (compare)
-and `./scripts/test-visual.sh --accept` (promote a new accepted set).
-Runs inside the official playwright container on devansible against the dev
-site — never capture baselines elsewhere, font rendering is platform-specific.
-21 pages × 8 viewport/DPR pairs — the reference verification matrix of the
-responsive-images spec (320×1, 360×3, 768×1/2, 1280×1/2, 1920×1, 2560×1);
-accepted PNGs committed in
-`tests/visual/visual.spec.ts-snapshots/`; review diffs with
-`npx playwright show-report tests/visual/report`. Verified stable at 63 captures (3 viewports):
-two consecutive comparison runs green after the baseline accept; re-verified
-at 168 captures after aligning the viewports with the images-spec matrix.
+Open follow-up — root-cause the user-menu badge pill hydration-timing flip on
+team-crew/blog-post. It is currently tolerated through `retries: 1` in
+`tests/visual/playwright.config.ts`; make the state deterministic and return
+retries to 0.
 
-Determinism measures: CSS animations disabled by playwright; lazy images
-force-loaded by switching them to eager (scrolling them into view was
-abandoned — it disturbs scrollspy highlights and races observer callbacks);
-`wit-space`/`wit-cube` are removed from the layout entirely
-(`display:none`) — they are runtime-seeded with Math.random and
-JS-animated down to their own bounds, so even a mask box shifts between
-captures; embedded slide decks (reveal.js) get the same treatment everywhere
-except on the slide template itself; `/wit-space` is not in the
-inventory at all; mermaid diagrams are masked; capture threshold 0.1
-per-channel absorbs subpixel text-raster noise on dense wide-viewport pages.
-The home hero therefore shows an empty area where the wireframe would be —
-intended.
-
-Open follow-up — root-cause the user-menu badge pill: the avatar+count pill
-on team-crew/blog-post flips between collapsed and expanded depending on
-hydration timing at capture. Currently tolerated via `retries: 1` in
-tests/visual/playwright.config.ts. Find why the badge expands at all (demo
-content vs async fetch) and make the state deterministic — then retries can
-go back to 0.
-
-## 2. Deferred findings (scored Impact ≤ Risk + Effort/2)
+## 4. Deferred findings
 
 | Finding | Score I/R/E | Why deferred | Suggested approach |
-|---|---|---|---|
-| Blog taxonomy route duplication (`app/(frontend)/blog/kategorie` ↔ `tag`, `lang-blog.tsx` archive/author/post logic) | 4/3/5 | Routes are diverging; extraction churn outweighs benefit | Extract a shared taxonomy-route helper next time a third taxonomy or a behavior change touches these files |
-| `wit-space.tsx` (1061 lines) ↔ `wit-space-small.tsx` verbatim blocks | 5/6/8 | Pure visual components; no visual regression tests exist, high breakage risk | Only refactor together with adding visual regression coverage (playwright screenshots) |
-| Oversized modules (`component-showcase.tsx` 1360 lines, `app/api/image/route.ts` 459) | 5/5/6 | Size alone, no active defect | Split when next touched; component-showcase is demo/showcase code — consider whether it ships at all |
-| Image route converts all DB errors to 404 (`app/api/image/route.ts`) | 4/2/2 | Fixing it changes observable behavior (404 → 5xx); needs an explicit decision | Decide whether media-ID oracle protection matters; if not, return 502 on DB failure |
-| `internalToken` derivation duplicated in `app/api/image/route.ts`, `proxy.ts`, `scripts/measure-image-runtime.ts` | —/—/— | Not scored in audit; cosmetic duplication of a 2-line sha256 derivation | Extract to one lib helper when any of the three is next edited |
+|---|---:|---|---|
+| Chat rate limit is per `ip\|sessionId` while `sessionId` is client-controlled | 6/3/2 | adding a per-IP cap changes observable abuse behavior and depends on proxy handling of `x-forwarded-for` | verify the deployment proxy first; then keep the session cap and add a separate bounded per-IP hourly cap |
+| Blog taxonomy route duplication (`app/(frontend)/blog/kategorie` ↔ `tag`, `lang-blog.tsx` archive/author/post logic) | 4/3/5 | routes are diverging; extraction churn outweighs benefit | extract a shared taxonomy-route helper next time a third taxonomy or behavior change touches these files |
+| `wit-space.tsx` ↔ `wit-space-small.tsx` verbatim blocks | 5/6/8 | pure visual components; high breakage risk even with visual coverage | refactor only together with dedicated visual cases for both components |
+| Oversized modules (`component-showcase.tsx`, `app/api/image/route.ts`) | 5/5/6 | size alone, no active defect | split when next touched; decide whether showcase code ships in production |
+| Image route converts all DB errors to 404 | 4/2/2 | fixing it changes observable behavior (404 → 5xx) | decide whether media-ID oracle protection matters; if not, return 502 on DB failure |
+| `internalToken` derivation duplicated in `app/api/image/route.ts`, `proxy.ts`, `scripts/measure-image-runtime.ts` | not scored | cosmetic duplication of a 2-line sha256 derivation | extract one helper when any consumer is next edited |
 
-## 3. Separate upgrade/migration tasks (never in scope for the passes)
+## 5. Separate upgrade/migration tasks
 
-- **npm audit**: 7 vulns — `es-toolkit` high (fixable), `fast-uri` moderate
-  (fixable), `esbuild` moderate chain (requires breaking downstream
-  upgrades). Run `npm audit fix` for the fixable ones on a dedicated branch;
-  esbuild needs a dependency-chain decision.
-- **Payload v4 deprecations**: beforeOperation hook operation `'read'` is a
-  deprecated backward-compat mapping (will become `find`/`findByID`).
-  `clampPublicFind` depends on it — `tests/int/clamp-public-find.int.spec.ts`
-  pins the current contract and will fail loudly when v4 changes it. Also
-  `FileSize` type deprecation.
-- **Next.js agentUpgrade reminders** emitted by `next dev`/`next build` per
-  `experimental.agentUpgrade` — handle as their own upgrade task.
+- npm audit currently reports 14 moderate vulnerabilities in this checkout.
+  Treat dependency-chain upgrades as a dedicated task; do not mix them into
+  behavior-preserving passes.
+- Payload v4 deprecations: beforeOperation hook operation `'read'` is a
+  deprecated backward-compat mapping. `clampPublicFind` depends on it and the
+  focused tests pin the current contract.
+- Next.js agentUpgrade reminders emitted by dev/build are part of the separate
+  upgrade workflow.
 
-## 4. Known residual risks
+## 6. Known residual risks
 
-- The raw-html sanitizer (pass 7) decodes numeric entities plus the
-  scheme-relevant named entities (`colon`, `Tab`, `NewLine`). It is still a
-  regex-based sanitizer, not a parser — defense in depth for authors who
-  already have content-write access. If stronger guarantees are ever needed,
-  the correct move is parsing the HTML with a real tokenizer, not extending
-  the regexes.
+- Pass 4 replaced the regex sanitizer with parse5 tokenization plus a
+  render-verification oracle. Residual risk is parser/renderer drift: the
+  oracle uses direct `marked@4.3.0` and a replication of reveal 5.2.1's custom
+  code renderer, while reveal bundles its own copy. Re-check parity whenever
+  reveal or marked changes. The fail-closed fallback degrades uncertain unsafe
+  input to inert text.
+- Render verification now also neutralizes unsafe markdown link destinations,
+  autolinks and executable reveal code-fence metadata because those were live
+  in the same slide sink. This is deliberate security hardening, but false
+  positives would remove markdown structure from the affected document.
 - `media.int.spec.tsx` only type-checks/initializes correctly because its
-  import chain pulls in `@/payload.config` (which sanitizes collection
-  configs in place). Tests that use `editorConfigFactory.fromField` depend
-  on that side effect. Not a defect, but fragile — keep the config import
-  in place when editing test files.
+  import chain pulls in `@/payload.config` (which sanitizes collection configs
+  in place). Tests that use `editorConfigFactory.fromField` depend on that side
+  effect. Not a defect, but fragile — keep the config import in place when
+  editing test files.

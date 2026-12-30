@@ -38,7 +38,11 @@ const generateForThemeLogo = async (payload: Payload, mediaId?: number) => {
       overrideAccess: true,
     }) as Media
     await generateForMedia(media, payload)
-  } catch {
+  } catch (error) {
+    payload.logger.warn({
+      err: error,
+      msg: `Could not load theme logo media ${mediaId} for derivative generation`,
+    })
   }
 }
 
@@ -56,7 +60,11 @@ export const generateLogoDerivativesAfterMediaChange: CollectionAfterChangeHook 
     if (relationId(theme.logo) === doc.id) {
       await generateForMedia(doc as Media, req.payload)
     }
-  } catch {
+  } catch (error) {
+    req.payload.logger.warn({
+      err: error,
+      msg: `Could not check theme logo usage for media ${doc.id}`,
+    })
   }
   return doc
 }
