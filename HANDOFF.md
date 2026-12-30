@@ -108,7 +108,6 @@ retries to 0.
 
 | Finding | Score I/R/E | Why deferred | Suggested approach |
 |---|---:|---|---|
-| Chat rate limit is per `ip\|sessionId` while `sessionId` is client-controlled | 6/3/2 | adding a per-IP cap changes observable abuse behavior and depends on proxy handling of `x-forwarded-for` | verify the deployment proxy first; then keep the session cap and add a separate bounded per-IP hourly cap |
 | Blog taxonomy route duplication (`app/(frontend)/blog/kategorie` ↔ `tag`, `lang-blog.tsx` archive/author/post logic) | 4/3/5 | routes are diverging; extraction churn outweighs benefit | extract a shared taxonomy-route helper next time a third taxonomy or behavior change touches these files |
 | `wit-space.tsx` ↔ `wit-space-small.tsx` verbatim blocks | 5/6/8 | pure visual components; high breakage risk even with visual coverage | refactor only together with dedicated visual cases for both components |
 | Oversized modules (`component-showcase.tsx`, `app/api/image/route.ts`) | 5/5/6 | size alone, no active defect | split when next touched; decide whether showcase code ships in production |

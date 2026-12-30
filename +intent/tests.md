@@ -533,6 +533,17 @@ types:  npx payload generate:types && npx tsc
 - The default control is an icon button whose decorative icons are hidden from assistive technology and whose accessible name states the target action, current mode and system/preset source. (SC-005)
 - Server-rendered markup is disabled until hydration and cannot change the mode before interactivity; after hydration activation applies immediately without reload, while the pre-paint theme script preserves the no-flash initial mode. (SC-006)
 
+### A71 Chat abuse limiting
+
+- Valid `POST /api/chat` messages are limited to 20 per fixed one-hour window
+  for the same client IP and `sessionId`; the 21st returns 429 before upstream
+  forwarding.
+- Valid messages are also limited to 100 per fixed one-hour window for the
+  same client IP when `sessionId` rotates; the 101st returns 429 before
+  upstream forwarding.
+- The client IP is selected from the rightmost `x-forwarded-for` entry, and
+  distinct rightmost IPs are bucketed independently.
+
 ## Not tested
 
 - REST-level publish denial by the bot key — covered by the `beforeChange`
