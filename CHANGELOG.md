@@ -12,6 +12,8 @@ Add entries under `## Unreleased`.
 ## [Unreleased]
 
 - Chat metadata bound: oversized visitor metadata is now measured in serialized UTF-8 bytes before the 2048-byte cap — multi-byte characters can no longer push oversized ancillary data upstream.
+## [0.96.1] - 2026-12-30
+
 - Chat abuse limiting: rotating client-controlled session IDs no longer bypasses the hourly cap; valid messages are limited independently to 20/hour per client IP + session and 100/hour per client IP.
 - Raw markdown HTML hardening: embedded HTML is sanitized with parser-accurate tag and attribute handling, reveal.js comment directives are constrained, rendered output is verified against the reveal markdown pipeline, and unsafe markdown links or executable fence metadata degrade to inert text instead of executable markup.
 - Media visibility hardening: plain-text `media:<id>` mentions outside slide templates no longer count as published image references; exact markdown image placeholders, arr media URLs and intentional slide references still do.
