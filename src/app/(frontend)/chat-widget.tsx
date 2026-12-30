@@ -29,11 +29,13 @@ function getSessionId(): string {
 // The AI disclosure renders as the first message before input is enabled
 // (EU AI Act Art. 50(1)); the session id persists in localStorage.
 export function ChatWidget({
+  avatar,
   disclosure,
   endpoint = '/api/chat',
   greeting,
   title,
 }: {
+  avatar?: string
   disclosure: string
   endpoint?: string
   greeting?: string
@@ -123,6 +125,7 @@ export function ChatWidget({
                 author={message.author}
                 key={index}
                 own={message.own}
+                src={message.own ? undefined : avatar}
                 text={message.text}
               />
             ))}

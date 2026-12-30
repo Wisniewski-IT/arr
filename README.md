@@ -327,7 +327,7 @@ The Ansible integration expects:
 - optionally `CHAT_WEBHOOK_URL` (+ `CHAT_WEBHOOK_SECRET`) to enable the
   visitor chat widget that proxies messages to a chat backend webhook;
   unset means no widget markup and `/api/chat` answers 404. `CHAT_TITLE`,
-  `CHAT_GREETING` and `CHAT_DISCLOSURE` override the widget labels; the
+  `CHAT_GREETING`, `CHAT_DISCLOSURE` and `CHAT_AVATAR` (assistant image path) override the widget labels; the
   disclosure is shown as the first message before any visitor input
   (AI-transparency requirement). Abuse limits: 20 messages/hour per
   session, 100/hour per client IP, 5 concurrent upstream requests.

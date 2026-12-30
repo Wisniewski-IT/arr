@@ -46,6 +46,38 @@ describe('ChatWidget', () => {
     vi.unstubAllGlobals()
   })
 
+  it('renders the avatar image on assistant messages but not on visitor messages', async () => {
+    render(
+      <ChatWidget
+        avatar="/claudia-avatar.png"
+        disclosure={DISCLOSURE}
+        greeting={GREETING}
+        title={TITLE}
+      />,
+    )
+    openPanel()
+    typeAndSend('Hallo')
+    await waitFor(() => {
+      expect(screen.getByText('Antwort vom Backend')).toBeTruthy()
+    })
+    const avatars = Array.from(
+      document.querySelectorAll('.chat-bubble .avatar img'),
+    ) as HTMLImageElement[]
+    expect(avatars.length).toBeGreaterThan(0)
+    expect(
+      avatars.every((img) => img.getAttribute('src')?.includes('claudia-avatar')),
+    ).toBe(true)
+    const ownBubble = document.querySelector('.chat-bubble-own')
+    expect(ownBubble?.querySelector('.avatar img')).toBeNull()
+  })
+
+  it('falls back to initials when no avatar is configured', () => {
+    renderWidget()
+    openPanel()
+    expect(document.querySelector('.chat-bubble .avatar img')).toBeNull()
+    expect(document.querySelector('.chat-bubble .avatar')?.textContent).toBe('A')
+  })
+
   it('renders only the open control until activated', () => {
     renderWidget()
     expect(

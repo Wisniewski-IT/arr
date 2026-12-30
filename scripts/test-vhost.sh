@@ -60,8 +60,18 @@ tar czf - \
 step "Normalising shell script line endings (Windows checkouts can be CRLF)"
 $SSH "$VHOST" "find '$REMOTE_DIR' -name '*.sh' -exec sed -i 's/\r\$//' {} +"
 
-step "Writing test .env on the vhost (no local secrets are copied)"
+step "Writing test .env on the vhost (only CHAT_* is copied from local .env when configured)"
 $SSH "$VHOST" "printf 'PAYLOAD_SECRET=test-secret-not-for-production\nDATABASE_URI=postgresql://payload_test:your-password@postgres:5432/payload_test\n' > '$REMOTE_DIR/.env'"
+# Optional visitor chat on the demo site: CHAT_* values from the local
+# (git-ignored) .env are appended so the widget renders on the vhost.
+# Without them the demo deploys with chat disabled — same as production.
+if [ -f .env ]; then
+  chat_env=$(grep -E '^CHAT_(WEBHOOK_URL|WEBHOOK_SECRET|TITLE|GREETING|DISCLOSURE|AVATAR)=' .env || true)
+  if [ -n "$chat_env" ]; then
+    printf '%s\n' "$chat_env" | $SSH "$VHOST" "cat >> '$REMOTE_DIR/.env'"
+    echo "CHAT_* configuration copied from local .env"
+  fi
+fi
 
 step "Resetting the test database schema"
 $SSH "$VHOST" "cd '$REMOTE_DIR' && docker compose up -d --wait postgres && docker compose exec -T postgres psql -U payload_test -d payload_test -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'"

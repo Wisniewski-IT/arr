@@ -175,6 +175,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         ) : null}
         {process.env.CHAT_WEBHOOK_URL ? (
           <ChatWidget
+            avatar={process.env.CHAT_AVATAR}
             disclosure={
               process.env.CHAT_DISCLOSURE ??
               'Ich bin ein KI-Assistent. Ich arbeite mit einem Sprachmodell, kann Fehler machen und habe keine eigene Entscheidungsbefugnis.'
