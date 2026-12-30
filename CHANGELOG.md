@@ -11,6 +11,10 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.97.0] - 2026-12-30
+
+- Visitor chat: assistant messages can render a configurable avatar image (`CHAT_AVATAR`); the Claudia portrait ships as a stock asset at `/claudia-avatar.png`.
+
 ## [0.96.2] - 2026-12-30
 
 - Chat metadata bound: oversized visitor metadata is now measured in serialized UTF-8 bytes before the 2048-byte cap — multi-byte characters can no longer push oversized ancillary data upstream.
