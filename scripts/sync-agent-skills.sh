@@ -69,6 +69,15 @@ for d in "${skills[@]}"; do names+=("$(basename "$d")"); done
 dupes=$(printf '%s\n' "${names[@]}" | sort | uniq -d)
 [ -z "$dupes" ] || { echo "duplicate skill names: $dupes" >&2; exit 1; }
 
+# Validate skills against the WIT template rules before distributing them -
+# a broken skill must fail here, not in every consuming repository.
+witroot="$(dirname "$(dirname "$src")")"
+validator="$witroot/scripts/validate-skills.py"
+if [ -f "$validator" ]; then
+  if command -v python3 >/dev/null 2>&1; then vpy=python3; else vpy=python; fi
+  "$vpy" -X utf8 "$validator" "$src" >&2 || { echo "error: skill validation failed - fix the skills in +wit before syncing" >&2; exit 1; }
+fi
+
 check_one() {
   local d="$1" name target
   name="$(basename "$d")"; target="$dst/$name"

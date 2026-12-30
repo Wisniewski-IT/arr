@@ -11,6 +11,8 @@ Add entries under `## Unreleased`.
 
 ## [Unreleased]
 
+## [0.97.1] - 2026-12-30
+
 ## [0.97.0] - 2026-12-30
 
 - Visitor chat: assistant messages can render a configurable avatar image (`CHAT_AVATAR`); the Claudia portrait ships as a stock asset at `/claudia-avatar.png`.
