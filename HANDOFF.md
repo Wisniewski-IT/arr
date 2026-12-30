@@ -3,25 +3,29 @@
 State as of branch `nightshift` after the 4-pass security/refactoring run
 (`faa8950`, `335d257`, `ac94a65`, `c031214`; see `REFACTOR_SUMMARY.md`).
 
-## 1. Current-run validation still requiring devansible
+## 1. Current-run validation
 
 Local validation is green (`tsc`, lint/webapp gate, 182/182 DB-free tests,
 media/slide/consent/job focused tests, production build, adversarial smoke and
-fuzz harnesses, staged secret scan). These gates still need the real vhost:
+fuzz harnesses, staged secret scan). `./scripts/test-vhost.sh` passed on
+devansible on 2026-12-30:
 
-| Gate | Status |
+| Gate | Result |
 |---|---|
-| `./scripts/test-vhost.sh` | attempted 2026-12-30; failed before remote mutation because `devansible.wit` did not resolve locally |
-| full PostgreSQL `npm run test:int` | not run here — needs PostgreSQL/Docker |
-| `./scripts/test-image.sh` | not run here — needs Docker; local `npm run build` passed |
-| dev-site/demo-content push | not run here — needs devansible |
-| `bash scripts/test-visual.sh` | not run — depends on the dev site; required because sanitizer normalization can change authored raw-HTML serialization |
+| migrations on fresh schema | pass |
+| full PostgreSQL `npm run test:int` | pass — 23/23 files, 239/239 tests |
+| `./scripts/test-image.sh` | pass — Docker image tests passed, including the Next.js production build |
+| dev site + seed + docs build + tokens + demo push | pass — 24 pages/32 posts/4 jobs/5 applications/20 media pushed |
+| `bash scripts/test-visual.sh` | not run yet — required because sanitizer normalization can change authored raw-HTML serialization |
 | `npm run test:e2e` | still open — run on devansible with a fresh database and shared filesystem |
 
-Run in this order once devansible resolves:
+The scripted publish/push operations emitted non-fatal `revalidatePath`/`revalidateTag`
+static-generation-store invariant warnings; the hooks are fail-open in that
+script context and the pipeline completed successfully.
+
+Run visual validation next:
 
 ```bash
-./scripts/test-vhost.sh
 bash scripts/test-visual.sh
 ```
 

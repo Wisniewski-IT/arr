@@ -67,20 +67,17 @@ Commands actually run locally:
 | temporary deterministic adversarial harness (20 cases) | pass — no dangerous tags, event attributes, `srcdoc`, preview-link or unsafe URL attributes in rendered output; harness deleted |
 | temporary generated adversarial harness (500 combinations) | pass — no dangerous rendered nodes/attributes; harness deleted |
 | `bash scripts/scan-secrets.sh staged` | pass — no leaks found |
+| `./scripts/test-vhost.sh` | pass — fresh migrations; full PostgreSQL integration suite 23/23 files and 239/239 tests; Docker image smoke passed; dev site, docs, tokens and demo push passed (24 pages/32 posts/4 jobs/5 applications/20 media) |
 
-Not validated locally:
+The scripted demo publish/push emitted non-fatal `revalidatePath`/`revalidateTag`
+static-generation-store invariant warnings; the hooks are fail-open in that
+script context and the vhost pipeline exited 0.
 
-- PostgreSQL-backed integration tests (`npm run test:int`).
-- Docker production image smoke test beyond the local Next.js production build.
-- devansible end-to-end/demo-content validation.
-- visual regression.
+Not yet validated:
+
+- visual regression (`bash scripts/test-visual.sh`).
 - real Playwright e2e.
 - production proxy behavior for `x-forwarded-for`.
-
-`./scripts/test-vhost.sh` was attempted on 2026-12-30 and failed before any
-remote mutation because `devansible.wit` did not resolve locally:
-`ssh: Could not resolve hostname devansible.wit: Name or service not known`.
-`bash scripts/test-visual.sh` was not run because the vhost was unavailable.
 
 ## 5. Risk areas
 
@@ -105,8 +102,7 @@ remote mutation because `devansible.wit` did not resolve locally:
 
 ## 6. Open questions and follow-ups
 
-1. Run `./scripts/test-vhost.sh` from a network that resolves devansible, then
-   `bash scripts/test-visual.sh`; review visual diffs before accepting anything.
+1. Run `bash scripts/test-visual.sh`; review visual diffs before accepting anything.
 2. Run real Playwright e2e on devansible using a fresh database and one shared
    filesystem, as documented in `HANDOFF.md`.
 3. Decide whether conditional pass 5 may add a per-IP chat cap after verifying
